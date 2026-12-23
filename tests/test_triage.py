@@ -481,7 +481,7 @@ def test_the_real_sets_are_valid_and_build_without_a_key_in_the_public_file(monk
     assert list(pub["slots"]["A"].values()) == build_queues.SLOTS["A"] and list(pub["slots"]["B"].values()) == build_queues.SLOTS["B"]
     assert [(q["id"], q["slot"], q["title"]) for q in pub["items"].values()][:2] == [("TQ1", "A", "Graded triage queue 1"), ("TQ2", "B", "Graded triage queue 2")]
     card = set(pub["sets"]["TQ1"]["client"])
-    assert card == set(build_queues.CARD) | {"domains", "sites", "agents", "devices"}
+    assert card == set(build_queues.CARD) | {"domains", "sites", "agents", "devices", "ops"}
     text = json.dumps(pub, ensure_ascii=False)
     assert "for row" not in text  # the prompt's "Server for row 41" is resolved to that row's product on the card
     # Nothing of the prompt that states the true-positive rate or names the attack chain reaches the card.
