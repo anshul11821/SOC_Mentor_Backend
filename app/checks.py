@@ -90,17 +90,23 @@ def _all(con: sqlite3.Connection, uid: int, kind: str = KIND) -> dict[str, list[
     for key, passed, score, detail, at in con.execute(
             "SELECT key, passed, score, detail, created_at FROM results WHERE user_id = ? AND kind = ?", (uid, kind)):
         cid, _, n = key.rpartition("#")
-        out.setdefault(cid, []).append({"n": int(n), "started_at": at, "score": score, "passed": passed, "detail": json.loads(detail or "{}")})
+        out.setdefault(cid, []).append({"n": int(n), "started_at": at, "score": score, "passed": passed, "detail": json.loads(detail or "{}"), "was": detail})
     for v in out.values():
         v.sort(key=lambda a: a["n"])
     return out
 
 
-def _store(con: sqlite3.Connection, uid: int, cid: str, a: dict, right: int, total: int, answers: list, pass_mark: int, at: float, timed_out: bool = False) -> None:
+def save(con: sqlite3.Connection, uid: int, kind: str, key: str, a: dict) -> bool:
+    """Writes attempt `a` back, only over the unmarked row it was read from. False when another request (a second tab, an
+    autosave) wrote it in between: nothing is written, so marks are never lost under an older copy."""
+    return con.execute("UPDATE results SET passed = ?, score = ?, detail = ? WHERE user_id = ? AND kind = ? AND key = ? AND score IS NULL AND detail = ?",
+                       (a["passed"], a["score"], json.dumps(a["detail"]), uid, kind, key, a["was"])).rowcount == 1
+
+
+def _store(con: sqlite3.Connection, uid: int, cid: str, a: dict, right: int, total: int, answers: list, pass_mark: int, at: float, timed_out: bool = False) -> bool:
     a["detail"] = {"at": at, "right": right, "total": total, "answers": answers} | ({"timed_out": True} if timed_out else {})
     a["score"], a["passed"] = round(100 * right / total), int(right * 100 >= pass_mark * total)
-    con.execute("UPDATE results SET passed = ?, score = ?, detail = ? WHERE user_id = ? AND kind = ? AND key = ?",
-                (a["passed"], a["score"], json.dumps(a["detail"]), uid, KIND, f"{cid}#{a['n']}"))
+    return save(con, uid, KIND, f"{cid}#{a['n']}", a)
 
 
 def _expire(con: sqlite3.Connection, uid: int, c: dict, atts: list[dict], now: float) -> None:
@@ -265,7 +271,8 @@ def post_submit(cid: str, body: SubmitIn, user: dict = Depends(current_user), co
         answers.append([x.q, sorted(order[p] for p in x.picks)])
     ks = keys()[cid]
     right = sum(set(picks) == set(ks[q]["ans"]) for q, picks in answers)
-    _store(con, user["id"], cid, a, right, len(c["questions"]), answers, c["pass_mark"], now)
+    if not _store(con, user["id"], cid, a, right, len(c["questions"]), answers, c["pass_mark"], now):
+        raise HTTPException(status_code=409, detail="This attempt is not in progress.")  # sent twice: the first one stands
     return {"check": summary(c, atts, None, now), "review": review(user["id"], c, a)}
 
 

@@ -14,6 +14,7 @@ import atexit
 import functools
 import re
 import secrets
+import threading
 
 import psycopg
 from psycopg_pool import ConnectionPool
@@ -21,7 +22,11 @@ from psycopg_pool import ConnectionPool
 from app.config import settings
 
 SCHEMA = "soc"
+# ponytail: five connections. Supabase's free session pooler allows 15 in all, and a deploy runs the old and the new
+# server side by side for a minute.
+SIZE = 5
 _pool: ConnectionPool | None = None
+_lock = threading.Lock()
 
 
 @functools.lru_cache(maxsize=None)  # the app's statements are a small fixed set
@@ -54,66 +59,62 @@ class Row(tuple):
 
 
 class Con:
-    """One request's connection, from the pool."""
+    """One request's way to the database. It holds a pooled connection only while a statement runs or a transaction is
+    open, never while the request waits (for a thread, or 40 s for the AI mentor): five connections serve everybody."""
 
     def __init__(self) -> None:
-        self._con = None
-        self._used = self._open = False
-        self._con = _get().getconn()
+        self._con = None  # set from the first write to the commit
 
     def execute(self, q: str, args=()):
-        write = not q.lstrip()[:6].upper() == "SELECT"
-        args = [_arg(a) for a in args]
-        try:
-            return self._run(q, args, write)
-        except psycopg.OperationalError:
-            if self._used:
-                raise
-            # The first statement on a connection the server had dropped while it was idle: once more on a new one.
-            _get().putconn(self._con)  # a broken one is thrown away by the pool
-            self._con = _get().getconn()
-            return self._run(q, args, write)
+        q, args, read = sql(q), [_arg(a) for a in args], q.lstrip()[:6].upper() == "SELECT"
+        if self._con:
+            return self._con.execute(q, args)
+        for last in (False,) * SIZE + (True,):  # the server may have dropped every idle connection: each is thrown away in turn
+            con = _get().getconn()
+            try:
+                if read:
+                    return con.execute(q, args)  # the rows are fetched here, so the connection can go back
+                con.execute("BEGIN")
+                self._con = con
+                return con.execute(q, args)  # not tried again if this fails: only a lost read or BEGIN is safe to repeat
+            except psycopg.OperationalError:
+                if last or self._con or not con.closed:
+                    raise
+            finally:
+                if con is not self._con:
+                    _get().putconn(con)
 
-    def _run(self, q, args, write):
-        if write and not self._open:
-            self._con.execute("BEGIN")
-            self._open = True
-        cur = self._con.execute(sql(q), args)
-        self._used = True
-        return cur
+    def _end(self, how: str) -> None:
+        con, self._con = self._con, None
+        if con:
+            try:
+                con.execute(how)
+            finally:
+                _get().putconn(con)  # a broken one is thrown away by the pool
 
     def commit(self) -> None:
-        if self._open:
-            self._open = False
-            self._con.execute("COMMIT")
+        self._end("COMMIT")
+
+    def close(self) -> None:
+        try:
+            self._end("ROLLBACK")
+        except psycopg.Error:
+            pass  # the connection is gone, and the open transaction with it
 
     def __del__(self) -> None:  # a script or test that forgot to close must not empty the pool
         self.close()
 
-    def close(self) -> None:
-        con, self._con = self._con, None
-        if con is None:
-            return
-        try:
-            if self._open and not con.closed:
-                con.execute("ROLLBACK")
-        except psycopg.Error:
-            con.close()  # the pool replaces it
-        finally:
-            _get().putconn(con)
-
 
 def _get() -> ConnectionPool:
     global _pool
-    if _pool is None:
-        def ready(con) -> None:
-            con.execute(f"SET search_path TO {SCHEMA}")
-        # ponytail: five connections. Supabase's free session pooler allows 15 in all, and a deploy runs the old and
-        # the new server side by side for a minute.
-        _pool = ConnectionPool(settings.database_url, min_size=1, max_size=5, timeout=20, configure=ready, open=True,
-                               kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": _factory, "connect_timeout": 15})
-        atexit.register(_pool.close)
-    return _pool
+    with _lock:  # the first requests arrive together: one pool, not one each
+        if _pool is None:
+            def ready(con) -> None:
+                con.execute(f"SET search_path TO {SCHEMA}")
+            _pool = ConnectionPool(settings.database_url, min_size=1, max_size=SIZE, timeout=20, configure=ready, open=True,
+                                   kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": _factory, "connect_timeout": 15})
+            atexit.register(_pool.close)
+        return _pool
 
 
 def _factory(cur):

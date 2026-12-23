@@ -221,8 +221,8 @@ def _pct(a: int, b: int) -> int:
     return round(100 * a / b) if b else 0
 
 
-def _mark_part(con: sqlite3.Connection, uid: int, q: dict, a: dict, answers: dict, note: str, at: float, timed_out: bool = False) -> None:
-    """Marks the open part of attempt `a` and, when it was the last, the attempt."""
+def _mark_part(con: sqlite3.Connection, uid: int, q: dict, a: dict, answers: dict, note: str, at: float, timed_out: bool = False) -> bool:
+    """Marks the open part of attempt `a` and, when it was the last, the attempt. False: see checks.save."""
     d = a["detail"]
     n = len(d.get("parts", {})) + 1
     d.setdefault("parts", {})[str(n)] = mark(q["parts"][n - 1], _sets(q, n, a), answers, note) | {"at": at}
@@ -234,8 +234,7 @@ def _mark_part(con: sqlite3.Connection, uid: int, q: dict, a: dict, answers: dic
         if timed_out:
             d["timed_out"] = True
         a["score"], a["passed"] = _pct(d["points"], d["max"]), int(passed(q["kind"], d, _rules(a)))
-    con.execute("UPDATE results SET passed = ?, score = ?, detail = ? WHERE user_id = ? AND kind = ? AND key = ?",
-                (a["passed"], a["score"], json.dumps(d), uid, KIND, f"{q['id']}#{a['n']}"))
+    return checks.save(con, uid, KIND, f"{q['id']}#{a['n']}", a)
 
 
 def _expire(con: sqlite3.Connection, uid: int, q: dict, atts: list[dict], now: float) -> None:
@@ -460,6 +459,9 @@ def post_start(qid: str, user: dict = Depends(current_user), con: sqlite3.Connec
     return {"queue": summary(q, atts, None, now), "paper": paper(q, live, now)}
 
 
+TRIES, BUSY = 5, "The server is busy. Try again in a moment."
+
+
 class AnswerIn(BaseModel):
     ref: str = Field(max_length=20)
     verdict: str | None = Field(None, max_length=20)
@@ -499,21 +501,27 @@ def post_draft(qid: str, body: PartIn, user: dict = Depends(current_user), con: 
     """Replaces the stored draft of the open part with what is sent. The server holds the copy: a reload, another
     device or a clock that runs out all read it."""
     core.hit(f"queue_draft:{user['id']}", 600, 3600)
-    q, _, a, answers, now = _part(qid, body, user, con)
-    a["detail"]["draft"] = {"answers": answers, "note": body.note}
-    con.execute("UPDATE results SET detail = ? WHERE user_id = ? AND kind = ? AND key = ?", (json.dumps(a["detail"]), user["id"], KIND, f"{qid}#{a['n']}"))
-    return {"saved_at": now, "seconds_left": checks._clock(_timed(q, a), a, now)["seconds_left"]}
+    for _ in range(TRIES):  # read again when another request wrote first: _part then refuses if that was the submit
+        q, _, a, answers, now = _part(qid, body, user, con)
+        a["detail"]["draft"] = {"answers": answers, "note": body.note}
+        if checks.save(con, user["id"], KIND, f"{qid}#{a['n']}", a):
+            return {"saved_at": now, "seconds_left": checks._clock(_timed(q, a), a, now)["seconds_left"]}
+    raise HTTPException(status_code=503, detail=BUSY)
 
 
 @router.post("/me/queues/{qid}/submit")
 def post_submit(qid: str, body: PartIn, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """Marks the open part from the body (the body wins over the draft) and returns the review as far as it may be
     read. `next_part` is null when that was the last part: the attempt is then marked."""
-    q, atts, a, answers, now = _part(qid, body, user, con)
-    try:
-        _mark_part(con, user["id"], q, a, answers, body.note, now)
-    except soc.BadAnswer:
-        raise HTTPException(status_code=422, detail="Write the handover note before you submit the day.") from None
+    for _ in range(TRIES):  # an autosave that landed in between does not stop the submit
+        q, atts, a, answers, now = _part(qid, body, user, con)
+        try:
+            if _mark_part(con, user["id"], q, a, answers, body.note, now):
+                break
+        except soc.BadAnswer:
+            raise HTTPException(status_code=422, detail="Write the handover note before you submit the day.") from None
+    else:
+        raise HTTPException(status_code=503, detail=BUSY)
     return {"queue": summary(q, atts, None, now), "review": review(q, atts, a), "next_part": _open_part(a) if a["score"] is None else None}
 
 

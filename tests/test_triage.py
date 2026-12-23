@@ -575,3 +575,29 @@ def test_build_queues_refuses_a_tampered_set(tmp_path):
     assert "does not appear in this day's alerts" in " ".join(build_queues.validate(bad))
     del bad["handover"]
     assert "needs handover" in " ".join(build_queues.validate(bad))
+
+
+# ── Two requests at once ─────────────────────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("qid,note", [("TQ1", None), ("CAP", NOTE.format(ref="CAP1-01"))])
+def test_a_late_autosave_never_wipes_marks_and_an_autosave_never_stops_a_submit(monkeypatch, qid, note):
+    """The other request runs to its end between this one's read and its write. Marks were lost this way (the desk then
+    failed on every page for that learner)."""
+    real, h = checks.save, account()[0]
+
+    def between(other):
+        def save(*a):
+            monkeypatch.setattr(checks, "save", real)
+            assert other().status_code == 200
+            return real(*a)
+        monkeypatch.setattr(checks, "save", save)
+    p = start(h, qid)
+    between(lambda: send(h, p, sheet(p), qid, note))
+    assert send(h, p, sheet(p, "wrong"), qid, note, to="draft").status_code == 409  # the submit stands
+    assert c.get(f"/me/queues/{qid}/attempts/1", headers=h).json()["review"]["right"] == len(sheet(p))
+    assert c.get("/me/queues", headers=h).status_code == c.get("/me/record", headers=h).status_code == 200
+    h = account()[0]
+    p = start(h, qid)
+    between(lambda: send(h, p, sheet(p, "wrong"), qid, note, to="draft"))
+    r = send(h, p, sheet(p), qid, note)  # what was submitted is marked, not the draft
+    assert r.status_code == 200 and r.json()["review"]["right"] == len(sheet(p))

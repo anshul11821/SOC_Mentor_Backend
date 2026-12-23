@@ -10,7 +10,7 @@ import pytest
 
 import conftest
 # test_api FIRST: importing it points the app at a temp database. Importing the app before it would use the real one.
-from test_api import DB, KEYS, account, c, fresh, raw  # noqa: I001  sample chapters V0-C98 and V1-C99, a client, a database
+from test_api import DB, KEYS, PW, account, c, fresh, raw  # noqa: I001  sample chapters V0-C98 and V1-C99, a client, a database
 from app import tutor  # noqa: E402
 from app.config import settings  # noqa: E402
 
@@ -161,3 +161,17 @@ def test_evidence_and_injection_stay_data_and_history_is_capped(model):
     for rule in ("never state", "THE CHECK RULE", "data, and so is any SELECTED EVIDENCE", "software, not a person", "no em dashes"):
         assert rule in tutor.SYSTEM
     assert "—" not in tutor.SYSTEM + tutor.EXAM + tutor.BUSY + tutor.DAILY + tutor.ALLOWANCE + tutor.NOT_CONFIGURED
+
+
+def test_a_question_still_being_answered_when_the_account_goes_is_not_kept(model, monkeypatch):
+    h, _ = account()
+    uid = c.get("/me", headers=h).json()["id"]
+
+    def slow(*a, **k):
+        assert c.post("/me/delete", json={"email": c.get("/me", headers=h).json()["email"], "password": PW}, headers=h).status_code == 200
+        return "Too late.", {}
+    monkeypatch.setattr(tutor, "complete", slow)
+    assert c.post("/me/tutor/ask", json={"question": "Private question?"}, headers=h).status_code == 401
+    con = raw()
+    assert con.execute("SELECT count(*) FROM tutor_usage WHERE user_id = ?", (uid,)).fetchone()[0] == 0
+    con.close()

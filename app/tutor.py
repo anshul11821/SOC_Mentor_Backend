@@ -225,6 +225,8 @@ def post_ask(body: AskIn, user: dict = Depends(current_user), con: sqlite3.Conne
         reply = WITHHELD
     if msg and msg["state"] != "answered" and leaks_reply(reply, chapter["task"]["msg"]["opt"], ks[soc.MSG]["ans"]):
         reply = WITHHELD_REPLY
+    if not con.execute("SELECT 1 FROM users WHERE id = ?", (user["id"],)).fetchone():
+        raise HTTPException(status_code=401, detail="Sign in again.")  # the account was deleted during the call: store nothing of it
     # One row per answered question: the count against the allowance, and the cost log.
     con.execute("INSERT INTO tutor_usage (user_id, chapter, step, question, model, prompt_tokens, completion_tokens, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (user["id"], body.chapter, body.step, body.question, settings.tutor_model,

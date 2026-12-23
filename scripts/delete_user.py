@@ -3,6 +3,8 @@
 
     python scripts/delete_user.py someone@example.com          # shows what would go
     python scripts/delete_user.py someone@example.com --yes    # deletes
+
+For the live site, set DATABASE_URL in the shell first (backend/.env is not read for it). The reply names the database.
 """
 import os
 import sys
@@ -18,9 +20,9 @@ def main(email: str, yes: bool = False) -> str:
     try:
         row = con.execute("SELECT id, email, name, role FROM users WHERE email = ?", (email.strip().lower(),)).fetchone()
         if not row:
-            return f"NO ACCOUNT for {email}."
+            return f"NO ACCOUNT for {email} in {db.where()}."
         n = con.execute("SELECT count(*) FROM results WHERE user_id = ?", (row["id"],)).fetchone()[0]
-        what = f"{row['email']} ({row['name']}, role {row['role']}, {n} result rows)"
+        what = f"{row['email']} ({row['name']}, role {row['role']}, {n} result rows) from {db.where()}"
         if not yes:
             return f"Would delete {what}. Run again with --yes."
         programme.delete_account(con, row["id"], row["email"])

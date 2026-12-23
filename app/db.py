@@ -112,6 +112,11 @@ def connect() -> sqlite3.Connection:
     return con
 
 
+def where() -> str:
+    """Which database this is, for the scripts to say. Never the password."""
+    return f"Postgres at {psycopg.conninfo.conninfo_to_dict(settings.database_url).get('host')}" if pg else f"the file {settings.db_path}"
+
+
 def migrate() -> int:
     """Bring the file to the newest schema. Returns the version it ends at."""
     if pg:

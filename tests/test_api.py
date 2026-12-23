@@ -1004,6 +1004,34 @@ def test_the_model_call_itself_sends_the_key_only_to_groq():
     assert kw["json"]["model"] == settings.tutor_model and "gsk_test" not in json.dumps(kw["json"])
 
 
+# ── The Postgres pool (app/pg.py) ────────────────────────────────────────────────────────────────────────────────────
+
+@pytest.mark.skipif(not db.pg, reason="Postgres only")
+def test_five_connections_serve_everybody_and_a_dropped_one_is_replaced():
+    from concurrent.futures import ThreadPoolExecutor
+    pg, h = db.pg, account()[0]
+    pg._pool.close()
+    pg._pool = None  # as just after a start: requests that arrive together must share one pool
+    with ThreadPoolExecutor(60) as ex:
+        assert set(ex.map(lambda _: c.get("/me", headers=h).status_code, range(60))) == {200}
+    waiting = [db.connect() for _ in range(pg.SIZE * 3)]  # e.g. learners waiting for the AI mentor
+    for con in waiting:
+        con.execute("INSERT INTO visits (day, page, visits) VALUES (?, 'x', 1)", (str(id(con)),))
+        con.commit()
+        assert con.execute("SELECT 1").fetchone()[0] == 1
+    # The server drops every idle connection: the next requests must not notice, reading or writing.
+    for write in (False, True):
+        with pg.psycopg.connect(settings.database_url, autocommit=True) as other:
+            other.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")
+        if write:
+            assert c.post("/visit", json={"page": "landing"}).status_code == 204
+        assert c.get("/me", headers=h).status_code == 200
+    con = db.connect()  # and a transaction never commits by halves
+    con.execute("DELETE FROM visits")
+    con.close()
+    assert waiting[0].execute("SELECT count(*) FROM visits WHERE page = 'x'").fetchone()[0] == len(waiting)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

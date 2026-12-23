@@ -64,6 +64,12 @@ SCANNER = {"TQ1": {"host": "qualys-cloud-scanner", "ip": "203.0.113.50", "role":
 SLOTS = {"A": ["TQ1B", "TQ1EB", "TQ1MB"], "B": ["TQ2B", "TQ2LB"]}
 # current set -> that client's other sets, served in turn on a retake (orgs.next_set).
 OLDER = {"TQ1B": ["TQ1"], "TQ1EB": ["TQ1E"], "TQ1MB": ["TQ1M"], "TQ2B": ["TQ2"], "TQ2LB": ["TQ2L"]}
+# Slips in the wording of a released set's key reason: alert -> (what the frozen seed says, what the learner reads).
+# Only the explanation, put right as the keys file is written; the seed stays as released. Anything that changes a mark
+# (an alert, a verdict, a priority, a cause) is a new set id, as above.
+REASONS = {"TQ1MB-04": ("a company-managed laptop on the card that Okta already knows", "a company-managed computer on the card that Okta already knows"),
+           "TQ2B-10": ("and the country rule refused him", "and the request was blocked (Allowed=false)"),
+           "TQ2B-13": ("This information-only signature has already fired 3,127 times today, and here it is", "The signature is information-only, the network sensor's rule behind it has already fired 3,127 times today, and here it is")}
 TPS = {"A": 3, "B": 2}  # true positives in a set of the slot, so every learner's pair gives the design's 5 in 40
 
 
@@ -265,6 +271,10 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
     keys = {}
     for sid, s in seeds.items():
         keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} | ({"k_also": also(k)} if sid in FRESH and also(k) else {}) for ref, k in s["key"].items()}}
+        for ref in REASONS.keys() & s["key"].keys():
+            was, now = REASONS[ref]
+            assert was in keys[sid]["alerts"][ref]["k_reason"], f"{ref}: the reason to put right is not there"
+            keys[sid]["alerts"][ref]["k_reason"] = keys[sid]["alerts"][ref]["k_reason"].replace(was, now)
         if "handover" in s:
             h = s["handover"]
             keys[sid]["note"] = {"kind": "write"} | queues.NOTE | {

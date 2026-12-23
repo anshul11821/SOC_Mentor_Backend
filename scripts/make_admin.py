@@ -2,6 +2,8 @@
 
     python scripts/make_admin.py you@example.com            # sign up in the web app first, then run this
     python scripts/make_admin.py you@example.com --revoke   # back to an ordinary learner
+
+For the live site, set DATABASE_URL in the shell first (backend/.env is not read for it). The reply names the database.
 """
 import os
 import sys
@@ -17,11 +19,11 @@ def main(email: str, revoke: bool = False) -> str:
     try:
         row = con.execute("SELECT id, role FROM users WHERE email = ?", (email.strip().lower(),)).fetchone()
         if not row:
-            return f"NO ACCOUNT for {email}. Sign up in the web app first."
+            return f"NO ACCOUNT for {email} in {db.where()}. Sign up in the web app first, or set DATABASE_URL if the account is on a server."
         role = "user" if revoke else "admin"
         con.execute("UPDATE users SET role = ? WHERE id = ?", (role, row["id"]))  # read on every request: applies at once
         con.commit()
-        return f"{email}: role {row['role']!r} -> {role!r}"
+        return f"{email}: role {row['role']!r} -> {role!r}, in {db.where()}"
     finally:
         con.close()
 
