@@ -1,5 +1,6 @@
 """SOC 101 alert triage queues: check the generated alert sets and split them into what a learner is sent and the keys.
 
+    python scripts/build_queues.py --check TQ1B    check one set's folder and write nothing
     python scripts/build_queues.py    1. for every set folder in tools/range/out/: run tools/range/check_alerts.py, check
                                          the key against the alerts, write _seed/soc/queues/<SET>.json (the committed
                                          seed: the backend is deployed without tools/). A set with no folder keeps its
@@ -37,7 +38,19 @@ SETS = {"TQ1": ("01-cloudtech-solutions-enterprise.md", 20, 3), "TQ2": ("35-metr
         "CAP3": ("16-globalconnect-customer-solutions.md", 40, None),
         # Switched on 23 Dec 2026, after each passed its blind re-triage (tools/range/out/<SET>/plan.md).
         "TQ1E": ("17-enterprise-shared-services-group.md", 20, 3), "TQ1M": ("39-american-media-networks-corp.md", 20, 3),
-        "TQ2L": ("36-learntech-educational-solutions.md", 20, 2)}
+        "TQ2L": ("36-learntech-educational-solutions.md", 20, 2),
+        # The fresh sets (docs/range/FRESH_SETS.md): the client's records are on the card, not in the queue, and one
+        # alert cannot be settled from the screen.
+        "TQ1B": ("01-cloudtech-solutions-enterprise.md", 20, 3), "TQ1EB": ("17-enterprise-shared-services-group.md", 20, 3),
+        "TQ1MB": ("39-american-media-networks-corp.md", 20, 3), "TQ2B": ("35-metropolitan-research-university.md", 20, 2),
+        "TQ2LB": ("36-learntech-educational-solutions.md", 20, 2)}
+FRESH = ("TQ1B", "TQ1EB", "TQ1MB", "TQ2B", "TQ2LB")
+# The client's own records on a fresh set's card: list -> the fields of each entry, every one a sentence or a value.
+RECORDS = {"changes": ("ref", "window_utc", "who", "what"), "travel": ("ref", "who", "where", "dates"),
+           "scanners": ("name", "address", "schedule"), "service_accounts": ("name", "runs", "from")}
+# A record says what was planned. It never says how to close an alert.
+VERDICT_TALK = re.compile(r"false.?positive|true.?positive|benign|nois[ey]|ignore|safe to|can be closed|expected alert|known issue|\balerts?\b", re.I)
+TICKET = re.compile(r"change request|\bticket\b|travel notice|\bCHG-?\d|\bTRV-?\d", re.I)
 CAP = ("CAP1", "CAP2", "CAP3")
 # The approved vulnerability scanner of each set's client. The prompts' device tables do not list it, so without this the
 # learner cannot tell its alerts from an attack (specialist review, section 6 item 4). Added to the card's devices.
@@ -48,7 +61,9 @@ SCANNER = {"TQ1": {"host": "qualys-cloud-scanner", "ip": "203.0.113.50", "role":
 # client (the TQ1 item), "B" the education client (the TQ2 item). A set that any learner may have attempted is never
 # removed from SETS and never edited in place: a correction is a new set id, named here for that client, and the old
 # id stays built for the attempts made on it (tests/fixtures/queue_sets.json fails the build's tests otherwise).
-SLOTS = {"A": ["TQ1", "TQ1E", "TQ1M"], "B": ["TQ2", "TQ2L"]}
+SLOTS = {"A": ["TQ1B", "TQ1EB", "TQ1MB"], "B": ["TQ2B", "TQ2LB"]}
+# current set -> that client's other sets, served in turn on a retake (orgs.next_set).
+OLDER = {"TQ1B": ["TQ1"], "TQ1EB": ["TQ1E"], "TQ1MB": ["TQ1M"], "TQ2B": ["TQ2"], "TQ2LB": ["TQ2L"]}
 TPS = {"A": 3, "B": 2}  # true positives in a set of the slot, so every learner's pair gives the design's 5 in 40
 
 
@@ -98,6 +113,32 @@ def _when(alert: dict) -> float:
     return datetime.strptime(alert["timestamp"], "%Y-%m-%dT%H:%M:%S.%f%z").timestamp()
 
 
+def also(k: dict) -> str | None:
+    """The second priority a fresh set marks right. The blind analysts split on exactly two things: the early step of a
+    chain (P2 as it fires, P1 once the later step is seen) and the alert nobody can settle. Never on a P1 key: calling
+    a live intrusion P2 is the mistake the queue teaches against."""
+    return {("TP", "P2"): "P1", ("IND", "P3"): "P2", ("IND", "P2"): "P3"}.get((k["verdict"], k["priority"]))
+
+
+def _fresh(seed: dict) -> list[str]:
+    """What a fresh set owes on top of validate(): one unsettled alert, and the client's records on the card."""
+    e, rec = [], seed["client"].get("records")
+    if sum(k.get("verdict") == queues.UNSETTLED[0] for k in seed["key"].values()) != 1:
+        e.append("a fresh set has exactly one alert that cannot be settled (IND, unsettled, P2 or P3)")
+    if not isinstance(rec, dict) or set(rec) != set(RECORDS):
+        return [*e, f"records.json must hold exactly: {', '.join(RECORDS)}"]
+    for name, fields in RECORDS.items():
+        rows = rec[name]
+        if not isinstance(rows, list) or not rows or any(not isinstance(r, dict) or set(r) != set(fields) or not all(isinstance(v, str) and v.strip() for v in r.values()) for r in rows):
+            e.append(f"records.{name}: one or more entries, each with exactly {', '.join(fields)}, all written")
+    e += [f"records.{name}: {len(rec[name])} entries, {lo} to {hi} wanted" for name, lo, hi in (("changes", 3, 6), ("travel", 2, 4)) if not lo <= len(rec[name]) <= hi]
+    e += [f"{x['ref']} quotes {r['ref']}: the learner must match the record by its details" for x in seed["alerts"] for n in ("changes", "travel") for r in rec[n] if r.get("ref") and r["ref"] in json.dumps(x["alert"], ensure_ascii=False)]
+    text = json.dumps(rec, ensure_ascii=False)
+    e += [f"records say how to close an alert: {m!r}" for m in sorted(set(VERDICT_TALK.findall(text)))]
+    e += [f"{x['ref']}: a ticket is an alert in the queue; it belongs in the records" for x in seed["alerts"] if TICKET.search(x["alert"]["rule"]["description"])]
+    return e + (["the records hold an em dash"] if "—" in text else [])
+
+
 def validate(seed: dict) -> list[str]:
     """Every way a seed breaks the contract (spec A2), as plain sentences. Empty = valid. Pure: no file, no process."""
     sid, alerts, key = seed["id"], seed["alerts"], seed["key"]
@@ -108,6 +149,8 @@ def validate(seed: dict) -> list[str]:
         return ["the key's ids are not exactly the alerts' ids, each once, in the alerts' order"]
     for ref, k in key.items():
         if k.get("verdict") not in queues.VERDICTS or k.get("priority") not in queues.PRIORITIES or k.get("cause") not in dict(queues.CAUSES):
+            if sid in FRESH and k.get("verdict") == queues.UNSETTLED[0] and k.get("cause") == queues.UNSETTLED[1][0] and k.get("priority") in ("P2", "P3"):
+                continue
             e.append(f"{ref}: verdict, priority or cause is not in its list")
         elif (k["cause"] == "hostile") != (k["verdict"] == "TP"):
             e.append(f"{ref}: cause 'hostile' and verdict TP must go together")
@@ -118,7 +161,9 @@ def validate(seed: dict) -> list[str]:
     if "—" in json.dumps([key, seed.get("handover")], ensure_ascii=False):
         e.append("the key holds an em dash")
     tps = [ref for ref, k in key.items() if k.get("verdict") == "TP"]
-    slot = next((s for s, ids in SLOTS.items() if sid in ids), None)
+    slot = next((s for s, ids in SLOTS.items() if any(sid in (i, *OLDER.get(i, ())) for i in ids)), None)
+    if sid in FRESH:
+        e += _fresh(seed)
     if slot:  # a client's practice set: the same shape as every other set of its slot, so no learner's queue is easier
         want_tp = TPS[slot]
         if any(key[ref].get("priority") not in ("P1", "P2") for ref in tps):
@@ -177,6 +222,8 @@ def from_folder(sid: str, folder: Path, prompts: Path | None = None, checker: Pa
         client = card(prompt.read_text(encoding="utf-8"))
         if sid in SCANNER:
             client["devices"] = [*client["devices"], SCANNER[sid]]
+        if sid in FRESH:
+            client["records"] = json.loads((folder / "records.json").read_text(encoding="utf-8"))
     except (OSError, ValueError, KeyError, AttributeError) as x:
         return None, errs + [f"cannot read ({x!r})"]
     rows, handover = (key, None) if isinstance(key, list) else (key.get("alerts") or [], key.get("handover"))
@@ -206,7 +253,8 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
     `slots` in the public file is the pool app/orgs.py draws from: slot -> {client tenant label: its current set id}."""
     slots = SLOTS if slots is None else slots
     pub = {"order": [q["id"] for q in items], "items": {q["id"]: q for q in items},
-           "sets": {sid: {"client": s["client"], "alerts": s["alerts"]} for sid, s in seeds.items()},
+           "sets": {sid: {"client": s["client"], "alerts": s["alerts"]} | ({"unsettled": True} if sid in FRESH else {}) for sid, s in seeds.items()},
+           "turns": {s: [s, *(o for o in OLDER.get(s, ()) if o in seeds)] for ids in slots.values() for s in ids},
            "slots": {slot: {seeds[s]["client"]["tenant"]: s for s in ids} for slot, ids in slots.items()}}
     for slot, ids in slots.items():
         assert len(pub["slots"][slot]) == len(ids), f"slot {slot}: two of its sets are the same client"
@@ -216,7 +264,7 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
     assert all(q.get("slot") in (None, *slots) for q in items), "an item names a slot that is not in SLOTS"
     keys = {}
     for sid, s in seeds.items():
-        keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} for ref, k in s["key"].items()}}
+        keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} | ({"k_also": also(k)} if sid in FRESH and also(k) else {}) for ref, k in s["key"].items()}}
         if "handover" in s:
             h = s["handover"]
             keys[sid]["note"] = {"kind": "write"} | queues.NOTE | {
@@ -227,7 +275,7 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
         assert not q["minutes"] or (len(q["parts"]) == 1 and not q["parts"][0]["note"]), f"{q['id']}: only a one-part item without a note is timed"
     # Belt and braces for the one thing a learner must never get: no key field, and no key sentence, in the public file.
     text = json.dumps(pub, ensure_ascii=False)
-    assert not any(f'"{f}"' in text for f in (*(f"k_{f}" for f in KEY_FIELDS), "handover", "must")), "a key field is in the public file"
+    assert not any(f'"{f}"' in text for f in (*(f"k_{f}" for f in KEY_FIELDS), "k_also", "handover", "must")), "a key field is in the public file"
     assert not any(k["reason"] in text for s in seeds.values() for k in s["key"].values()), "a key's reason is in the public file"
     assert "—" not in json.dumps([pub["items"], [s["client"] for s in seeds.values()]], ensure_ascii=False), "an em dash is in learner-facing copy"
     return pub, keys
@@ -280,6 +328,10 @@ def written(seeds: dict[str, dict]) -> str:
 
 
 def main() -> int:
+    if sys.argv[1:2] == ["--check"]:  # one set's folder, nothing written
+        _, errs = from_folder(sys.argv[2], RANGE / "out" / sys.argv[2])
+        print("\n".join(errs) or f"{sys.argv[2]}: sound")
+        return int(bool(errs))
     seeds, bad = {}, 0
     for sid in SETS:
         folder, seed_file = RANGE / "out" / sid, SEED / "soc" / "queues" / f"{sid}.json"

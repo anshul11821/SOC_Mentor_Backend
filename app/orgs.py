@@ -52,6 +52,14 @@ def set_for(p: dict, slot: str, label: str, last: str | None = None) -> str:
     return p["slots"][slot].get(label) or last
 
 
+def next_set(turns: list[str], used: list[str]) -> str:
+    """The client's first set the learner has not been served, else the one served longest ago. `used` is in order."""
+    return next((s for s in turns if s not in used), None) or min(turns, key=lambda s: len(used) - used[::-1].index(s))
+
+
+assert [next_set(["B", "A"], u) for u in ([], ["A"], ["B"], ["B", "A"], ["A", "B"], ["B", "A", "B"])] == ["B", "B", "A", "B", "A", "A"]
+
+
 def mine(con: sqlite3.Connection, uid: int, p: dict) -> dict[str, dict]:
     """slot -> {"tenant": the learner's client label, "set": the set a new attempt is served, "pinned": an attempt
     exists, "queue": the slot's item id, "week"}. {} when the seed has no pool. One query.
@@ -72,15 +80,18 @@ def mine(con: sqlite3.Connection, uid: int, p: dict) -> dict[str, dict]:
         sids = [sid for _, sid in sorted(used.get(slot, []))]
         if sids:
             label = p["sets"][sids[0]]["client"]["tenant"]
-        out[slot] = {"tenant": label, "set": set_for(p, slot, label, sids[-1] if sids else None), "pinned": bool(sids),
+        now = set_for(p, slot, label, sids[-1] if sids else None)
+        out[slot] = {"tenant": label, "set": next_set(p.get("turns", {}).get(now, [now]), sids), "pinned": bool(sids),
                      "queue": items[slot]["id"], "week": items[slot]["week"]}
     return out
 
 
 def cards(con: sqlite3.Connection, uid: int, p: dict) -> list[dict]:
     """The learner's two clients, enterprise first, each with the card a learner may see (build_queues.card: no tier,
-    no queue profile, no scenario material). Nothing of any other client, and no key."""
-    return [{"slot": s, "queue": m["queue"], "week": m["week"], "pinned": m["pinned"], "card": p["sets"][m["set"]]["client"]}
+    no queue profile, no scenario material). Nothing of any other client, and no key. The client's records belong to
+    one alert set, not to the client, so they are read inside that queue and are not sent here."""
+    return [{"slot": s, "queue": m["queue"], "week": m["week"], "pinned": m["pinned"],
+             "card": {f: v for f, v in p["sets"][m["set"]]["client"].items() if f != "records"}}
             for s, m in mine(con, uid, p).items()]
 
 

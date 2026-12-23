@@ -208,6 +208,41 @@ def test_no_key_and_nothing_of_another_clients_set_reaches_a_learner():
     assert c.get("/me/clients", headers={}).status_code == 401 and c.get("/me/queues/TQ1/attempts/1", headers=b).status_code == 404
 
 
+# ── Fresh sets: a retake is the other set, and only a fresh one offers Indeterminate (docs/range/FRESH_SETS.md) ────────
+
+def test_a_retake_is_served_the_other_set_and_indeterminate_is_offered_only_on_the_fresh_one(monkeypatch):
+    fresh = seed("TQ1B", "TTTBF", client="TQ1")
+    fresh["key"]["TQ1B-04"] |= {"verdict": "IND", "priority": "P3", "cause": "unsettled"}
+    pub, keys = build_queues.split(SEEDS | {"TQ1B": fresh}, ITEMS, {"A": ["TQ1B", "TQ1E", "TQ1M"], "B": SLOTS["B"]})
+    assert pub["turns"]["TQ1B"] == ["TQ1B", "TQ1"] and [s for s, x in pub["sets"].items() if x.get("unsettled")] == ["TQ1B"]
+    monkeypatch.setattr(queues, "public", lambda: pub)
+    monkeypatch.setattr(queues, "keys", lambda: keys)
+    h, _, _ = learner("cloudtech")
+
+    def refused(p: dict, qid: str = "TQ1") -> None:
+        ref = p["sets"][0]["alerts"][0]["ref"]
+        assert p["verdicts"] == list(queues.VERDICTS) and p["causes"] == queues.CAUSES and len(p["causes"]) == 10, qid
+        for x in ({"verdict": "IND", "cause": None}, {"verdict": None, "cause": "unsettled"}):
+            for to in ("draft", "submit"):
+                assert send(h, p, [{"ref": ref, "priority": "P3"} | x], qid, to=to).status_code == 422, (qid, x, to)
+
+    p = start(h)
+    assert [s["id"] for s in p["sets"]] == ["TQ1B"] and p["verdicts"] == ["TP", "BTP", "FP", "IND"]
+    assert len(p["causes"]) == 11 and p["causes"][-1] == queues.UNSETTLED[1]
+    assert send(h, p, right(p, keys)[3:4], to="draft").status_code == 200
+    r = send(h, p, right(p, keys))
+    assert (r.status_code, r.json()["review"]["score"]) == (200, 100), r.text
+    first = c.get("/me/queues/TQ1/attempts/1", headers=h).json()
+    refused(p := start(h))  # the retake: the older set, three verdicts
+    assert [s["id"] for s in p["sets"]] == ["TQ1"] and send(h, p, right(p, keys)).status_code == 200
+    assert c.get("/me/queues/TQ1/attempts/1", headers=h).json() == first and [s["id"] for s in first["review"]["parts"][0]["sets"]] == ["TQ1B"]
+    assert [s["id"] for s in c.get("/me/queues/TQ1/attempts/2", headers=h).json()["review"]["parts"][0]["sets"]] == ["TQ1"]
+    assert [s["id"] for s in start(h)["sets"]] == ["TQ1B"]  # and in turn again
+    # Nothing else offers it: the other practice queue, the capstone and the exam.
+    for qid in ("TQ2", "CAP", "L1"):
+        refused(start(h, qid), qid)
+
+
 # ── Pinned once work exists; stored attempts ─────────────────────────────────────────────────────────────────────────
 
 def test_a_learner_keeps_the_client_of_their_first_attempt_whatever_the_pick_says():

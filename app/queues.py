@@ -33,7 +33,10 @@ from app.core import Db, current_user
 
 router = APIRouter()
 KIND = "soc_queue"
-VERDICTS = ("TP", "BTP", "FP")  # Indeterminate stays in the chapter tasks (spec H5)
+VERDICTS = ("TP", "BTP", "FP")
+# A fresh practice set (public file: "unsettled") also offers Indeterminate and the one cause that goes with it. The
+# older sets, the capstone and the exam do not: their keys were written to three verdicts.
+UNSETTLED = ("IND", ["unsettled", "Nothing on this screen settles it: escalate"])
 PRIORITIES = ("P1", "P2", "P3", "P4")
 CAUSES = [["hostile", "Hostile activity"],
           ["authorised_change", "Authorised admin, change or patch-window work"],
@@ -81,6 +84,12 @@ def _item(qid: str) -> dict:
     return q
 
 
+def _choices(sets: list[str]) -> tuple[list[str], list[list[str]]]:
+    """(the verdicts, the causes) a part made of `sets` offers."""
+    more = any(public()["sets"][s].get("unsettled") for s in sets)
+    return [*VERDICTS, *([UNSETTLED[0]] if more else [])], [*CAUSES, *([UNSETTLED[1]] if more else [])]
+
+
 def _yours(q: dict, mine: dict) -> dict:
     """The item as this learner has it (`mine` is orgs.mine). An item with a slot, a practice queue, is on the
     learner's own client: its title names the client, `client` says who that is and `next` is the set a new attempt is
@@ -108,7 +117,8 @@ def _ok(answer: list, k: dict) -> list[bool]:
     # was right about a harmless event: benign; no second event happened: false positive), and the keys use both, so
     # either is marked right. It can never be a true positive.
     verdict = answer[0] == k["k_verdict"] or (k["k_cause"] in ("duplicate", "noisy_rule") and answer[0] in ("BTP", "FP"))
-    return [verdict, answer[1] == k["k_priority"], answer[2] == k["k_cause"]]
+    # k_also, fresh sets only: the neighbouring priority the evidence supports as well (build_queues.also).
+    return [verdict, answer[1] is not None and answer[1] in (k["k_priority"], k.get("k_also")), answer[2] == k["k_cause"]]
 
 
 # ponytail: one check for the duplicate rule.
@@ -116,6 +126,7 @@ assert _ok(["BTP", "P4", "duplicate"], {"k_verdict": "FP", "k_priority": "P4", "
 # The sets key a noisy rule both ways (FP 19, BTP 5), so the same leniency applies; harmless is never TP.
 assert _ok(["BTP", "P4", "noisy_rule"], {"k_verdict": "FP", "k_priority": "P4", "k_cause": "noisy_rule"})[0] is True
 assert _ok(["TP", "P4", "duplicate"], {"k_verdict": "FP", "k_priority": "P4", "k_cause": "duplicate"})[0] is False
+assert [_ok(["TP", p, "hostile"], {"k_verdict": "TP", "k_priority": "P2", "k_cause": "hostile"} | x)[1] for x in ({}, {"k_also": "P1"}) for p in ("P1", "P2", "P3", None)] == [False, True, False, False, True, True, False, False]
 
 
 def _hostile_ok(answer: list, k: dict) -> bool:
@@ -247,8 +258,9 @@ def paper(q: dict, a: dict, now: float) -> dict:
     """The open part of the sitting in progress. Built from the public file and the learner's own draft: no key."""
     n, p, draft = _open_part(a), public(), a["detail"].get("draft") or {}
     part = q["parts"][n - 1]
+    verdicts, causes = _choices(_sets(q, n, a))
     return checks._clock(_timed(q, a), a, now) | {
-        "part": n, "parts_done": list(range(1, n)), "verdicts": list(VERDICTS), "priorities": list(PRIORITIES), "causes": CAUSES,
+        "part": n, "parts_done": list(range(1, n)), "verdicts": verdicts, "priorities": list(PRIORITIES), "causes": causes,
         "note": {"min_words": NOTE["min_words"]} if part["note"] else None,
         "sets": [{"id": sid, "client": p["sets"][sid]["client"], "alerts": p["sets"][sid]["alerts"]} for sid in _sets(q, n, a)],
         "draft": {"answers": draft.get("answers", {}), "note": draft.get("note", "")}}
@@ -428,8 +440,9 @@ def get_queue(qid: str, user: dict = Depends(current_user), con: sqlite3.Connect
 @router.post("/me/queues/{qid}/start")
 def post_start(qid: str, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """Starts the next attempt and stamps its start, or returns the one in progress: one sitting at a time.
-    ponytail: every attempt is the same alerts, and a practice or finished capstone review showed their key, so a
-    second attempt can be passed from memory. More generated sets per item is the upgrade (spec G3).
+    A practice retake is served the client's next set (orgs.next_set). ponytail: each client has two, and the capstone
+    and the exam have one, so a third practice attempt or a second capstone can be passed from memory. More sets is the
+    upgrade (spec G3).
     A practice attempt writes the set it is served into its own row (detail.sets), and reads that ever after."""
     q, atts, closed, now = _mine(qid, user, con)
     if closed:
@@ -471,10 +484,11 @@ def _part(qid: str, body: PartIn, user: dict, con: sqlite3.Connection) -> tuple[
         raise HTTPException(status_code=409, detail="That part is not open.")
     sets = public()["sets"]
     refs = {x["ref"] for sid in _sets(q, body.part, a) for x in sets[sid]["alerts"]}
+    verdicts, causes = _choices(_sets(q, body.part, a))
     answers: dict[str, list] = {}
     for x in body.answers:
-        if x.ref not in refs or x.ref in answers or x.verdict not in (None, *VERDICTS) or x.priority not in (None, *PRIORITIES) \
-                or x.cause not in (None, *(k for k, _ in CAUSES)):
+        if x.ref not in refs or x.ref in answers or x.verdict not in (None, *verdicts) or x.priority not in (None, *PRIORITIES) \
+                or x.cause not in (None, *(k for k, _ in causes)):
             raise HTTPException(status_code=422, detail="An answer is not in this queue.")
         answers[x.ref] = [x.verdict, x.priority, x.cause]
     return q, atts, a, answers, now

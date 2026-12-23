@@ -128,6 +128,37 @@ def test_the_public_file_is_refused_if_a_key_leaks_into_it():
         build_queues.split(leaky, ITEMS, {})
 
 
+def test_a_fresh_set_owes_one_unsettled_alert_and_the_clients_records():
+    good = seed("TQ1B", "TTTBF")
+    good["key"]["TQ1B-04"] |= {"verdict": "IND", "priority": "P3", "cause": "unsettled"}
+    good["client"]["records"] = {name: [{f: f"one {f} {n}" for f in fields} for n in range(3)] for name, fields in build_queues.RECORDS.items()}
+    for x in good["alerts"]:
+        x["alert"]["timestamp"] = "2027-01-18T00:00:00.000+0000"  # validate() reads it
+    assert build_queues._fresh(good) == []
+
+    def broken(change) -> str:
+        x = json.loads(json.dumps(good))
+        change(x)
+        return " | ".join(build_queues._fresh(x))
+
+    assert "exactly one alert that cannot be settled" in broken(lambda x: x["key"]["TQ1B-04"].update(verdict="BTP"))  # none
+    assert "exactly one alert that cannot be settled" in broken(lambda x: x["key"]["TQ1B-05"].update(verdict="IND"))  # two
+    assert "records.json must hold exactly" in broken(lambda x: x["client"]["records"].pop("travel"))
+    assert "records.json must hold exactly" in broken(lambda x: x["client"].pop("records"))
+    assert "say how to close an alert" in broken(lambda x: x["client"]["records"]["changes"][0].update(what="Restart. The alert is benign."))
+    assert "a ticket is an alert in the queue" in broken(lambda x: x["alerts"][0]["alert"]["rule"].update(description="Change request CHG-1042 approved"))
+    assert "records.changes: 2 entries" in broken(lambda x: x["client"]["records"]["changes"].pop())
+    assert "TQ1B-01 quotes CHG-7" in broken(lambda x: (x["client"]["records"]["changes"][0].update(ref="CHG-7"), x["alerts"][0]["alert"].update(full_log="see CHG-7")))
+    # The neighbouring priority is marked right on a fresh set, and only there; the learner is never sent it.
+    good["key"]["TQ1B-01"] |= {"priority": "P2"}
+    pub, keys = build_queues.split(SEEDS | {"TQ1B": good}, ITEMS, {})
+    assert {r: k["k_also"] for r, k in keys["TQ1B"]["alerts"].items() if "k_also" in k} == {"TQ1B-01": "P1", "TQ1B-04": "P2"}
+    assert "k_also" not in json.dumps([pub, {s: k for s, k in keys.items() if s != "TQ1B"}])
+    # IND is in the list on a fresh set only, at P2 or P3.
+    listed = lambda x: not [e for e in build_queues.validate(x) if e.startswith("TQ1B-04:")]  # noqa: E731
+    assert listed(good) and not listed(good | {"key": good["key"] | {"TQ1B-04": good["key"]["TQ1B-04"] | {"priority": "P1"}}})
+
+
 # ── Marking ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_perfect_answers_score_100_and_pass_and_all_wrong_fails():
@@ -482,6 +513,9 @@ def test_the_real_sets_are_valid_and_build_without_a_key_in_the_public_file(monk
     assert [(q["id"], q["slot"], q["title"]) for q in pub["items"].values()][:2] == [("TQ1", "A", "Graded triage queue 1"), ("TQ2", "B", "Graded triage queue 2")]
     card = set(pub["sets"]["TQ1"]["client"])
     assert card == set(build_queues.CARD) | {"domains", "sites", "agents", "devices"}
+    # A fresh set's card also holds the client's records, and it alone offers Indeterminate (docs/range/FRESH_SETS.md).
+    assert all(set(pub["sets"][s]["client"]) == card | {"records"} for s in build_queues.FRESH)
+    assert {s for s, x in pub["sets"].items() if x.get("unsettled")} == set(build_queues.FRESH)
     text = json.dumps(pub, ensure_ascii=False)
     assert "for row" not in text  # the prompt's "Server for row 41" is resolved to that row's product on the card
     # Nothing of the prompt that states the true-positive rate or names the attack chain reaches the card.
