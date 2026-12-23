@@ -1,0 +1,1573 @@
+{
+ "id": "V1-C14",
+ "volume": 1,
+ "n": 14,
+ "tier": "soc101",
+ "week": 10,
+ "title": "Multi-Tenant Reality: Triage at an MSSP",
+ "tenant": "TechFlow Managed Services",
+ "mentor": "SOC Manager",
+ "attack": [
+  "T1569.002",
+  "T1021.002"
+ ],
+ "source": "V1-C14-Multi-Tenant-Reality.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "One alert, fired three times tonight, identical in every field except one: the tenant. `psexec.exe` from an IT jump box to a file server. For **client A** (a bank) it is critical: their change policy bans PsExec outright, jump box or not, and their contract gives you isolation authority. For **client B** (a manufacturer) it is benign: their own runbook uses PsExec for patch pushes from exactly that host, Tuesdays. For **client C** (onboarded eleven days ago) you genuinely don't know: their baseline document is four bullet points and a promise. Three identical alerts. Three different correct verdicts. If that offends your sense of technical truth, this chapter is the adjustment."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Most entry-level SOC jobs are MSSP jobs, and almost no training covers what actually makes them hard: the *correct verdict is a function of the tenant*, the SLA clock is contractual, and at 3 a.m. you are the voice of a company speaking to another company. The single-tenant worldview, one baseline, one risk appetite, one boss, is the assumption every chapter so far quietly allowed you. This chapter revokes it."
+  },
+  {
+   "h": "Concepts",
+   "md": "**The tenant is an entity** (Step 1 in T6.1 said so; here's the full weight). Every triage input is tenant-scoped: baselines (the per-tenant discipline of T6.1 Step 3), asset criticality (the same hostname pattern is a dev box at one client, production at another), risk appetite (bank vs manufacturer above), approved-tools lists, change calendars, and *escalation contacts and authorities*. The unforgivable MSSP error class is **cross-tenant contamination**: applying client B's baseline to client A's alert, or, the sacking offence, mentioning client A's incident in client C's ticket.\n\n**Baselines you can't carry in your head.** At 40 tenants, memory fails structurally. The discipline: per-tenant runbook pages (approved admin tools, known-noisy rules, change windows, VIP assets, contacts): *read before verdicting, cited in the ticket* (\"per TechFlow-ClientB runbook §3: PsExec approved from JUMP-02 during Tue window\"). No runbook entry covering the behaviour? Then the verdict conservatively defaults toward escalate-and-ask, which is client C's story, and it's why new-client alerts cost triple until the baseline matures. Feeding what you learn *back into the runbook* is part of closing the ticket (the runbook is the MSSP's institutional memory; the economics from T13.2 apply at company scale).\n\n**SLA clocks are contractual, and they're per-tenant.** Client A: 15-minute acknowledge / 60-minute triage on highs, penalties for breach. Client B: next-business-day on everything below critical. The queue is therefore *not* severity-then-age (the rule from T1.1, now revoked too): it's severity-within-SLA-class. The queue shows the clocks; the skill is refusing to let a fascinating client-B medium eat a client-A high's window. Note the perverse incentive: SLA metrics reward *fast* verdicts, quality rewards *right* ones. The tension is permanent, and gaming it (acknowledge-and-park, verdict-then-investigate) shows up in QA sampling.\n\n**What you may and may not say at 3 a.m.** You are not \"an analyst\" to the client; you are the MSSP. Rules: state observations and actions, never speculation about cause or blame (\"we observed X, we did Y, we need Z from you\", the Step 7 escalation structure from T6.1, client edition); never name tools/vendors/other clients; never promise (\"it's contained\" is a promise: \"we isolated the host at 03:12\" is a fact); never improvise scope-of-service answers (\"can you also check our firewall?\" at 3 a.m. gets \"I'll route that to your service manager this morning\"); and know your *authority matrix*: client A pre-authorised isolation, client B requires their approval per action, client C's matrix isn't signed yet, so everything routes through their named contact. Acting beyond authority, even correctly, even saving them money, is a contract breach that outranks the intrusion."
+  },
+  {
+   "h": "Worked example",
+   "md": "The three PsExec verdicts, written to standard:\n\n```\nCLIENT A: TP-policy · High. Runbook §2: PsExec banned all contexts. Contract\n authority: isolate-on-critical pre-approved → isolated 03:07. Client\n notified via on-call contact per comms matrix, facts-only template.\nCLIENT B: BTP · High confidence. Runbook §3: approved patch path, matches\n Tue window + source host + svc account. Closed, runbook citation in ticket.\nCLIENT C: INDETERMINATE · escalated to client contact with specific question\n (\"is PsExec from JUMP-C1 to FS-C2 an approved administrative path?\") +\n interim monitoring saved-search. Runbook gap logged → onboarding team.\n Budget note: 22 min (new-client premium, expected).\n```\n\nSame telemetry, three defensible verdicts, each *citing the tenant artefact* that made it correct. That citation habit is what makes multi-tenant triage auditable rather than arbitrary."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Carrying baselines in your head across tenants: works at 3 clients, detonates at 30.\n2. Verdicts without tenant citations: right answer, unauditable reasoning.\n3. Letting SLA pressure convert \"indeterminate\" into a fast guess (the T6.2 discipline under its hardest test).\n4. Speculating to clients at 3 a.m. because silence feels unprofessional. Facts feel better at 9 a.m.\n5. Treating the thin-runbook client as an annoyance instead of a triage input with its own conservative default."
+  },
+  {
+   "h": "Detection corner",
+   "md": "Multi-tenant detection is per-tenant tuning. A detection team would keep tenant overlay files: a base rule plus per-tenant suppressions and thresholds. Client B's PsExec suppression lives in an overlay, *never* in the base rule: edit the base and you've silenced client A's real alarm. That asymmetry is the entire multi-tenant tuning discipline in one sentence."
+  },
+  {
+   "h": "Recap",
+   "md": "- The tenant is an entity; the correct verdict is tenant-dependent, and that's rigour, not relativism.\n- Runbooks replace memory; verdicts cite tenant artefacts; gaps route to onboarding.\n- SLA clocks restructure the queue; quality-vs-speed tension is permanent and QA'd.\n- At 3 a.m. you speak in facts and actions, inside the authority matrix, in the client's channel only.\n- Per-tenant overlays, never base-rule edits: one client's noise is another's incident.\n\n---\n\n*Next: Surviving the floor.*"
+  }
+ ],
+ "task": {
+  "title": "Give one remote-execution alert three verdicts, one per client",
+  "obj": "Each client's alert has its own verdict citing that client's own artefact, the queue is worked by SLA, Client A is notified in facts only, and Client C's runbook gaps are logged.",
+  "owner": "SOC Manager",
+  "hrs": 1.75,
+  "skill": "Multi-tenant triage: verdicts from each client's own runbook, SLA and contract, with nothing carried across tenants.",
+  "card": {
+   "do": "Triage the same remote-execution alert for three TechFlow clients using only each client's own runbook, SLA and contract. Decide which alert the SLA clocks put first and review a colleague's draft closure. Then write the client notification, a reply under pressure and the runbook gaps.",
+   "read": "Concepts and the Worked example, then Common failure modes. The evidence is each client's runbook or baseline excerpt, the SLA and contract notes, and the live SLA clock table.",
+   "deliver": "A three-verdict write-up with citations, a facts-only client notification and reply, and runbook-gap entries for onboarding."
+  },
+  "subs": [
+   {
+    "code": "TRIPLET",
+    "name": "Three-verdict write-up with tenant citations",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "CLI-NOTE",
+    "name": "Client notification and reply, facts only",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "RB-GAPS",
+    "name": "Runbook-gap entries for onboarding",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "Each client's alert has a verdict that cites that client's own artefact",
+    "steps": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "t": "The queue is ordered by SLA and a colleague's draft closure is reviewed",
+    "steps": [
+     5,
+     6
+    ]
+   },
+   {
+    "t": "Client A is told facts and actions only, twice",
+    "steps": [
+     7,
+     8
+    ]
+   },
+   {
+    "t": "Client C's runbook gaps go to onboarding",
+    "steps": [
+     9
+    ]
+   }
+  ],
+  "msg": {
+   "at": 7,
+   "role": "Client IT Manager",
+   "text": "This is the IT manager at Client B. I saw tonight's alert on FS-B1 in the portal. I have also heard that another of your customers had the very same alert tonight and that you cut one of their servers off. Is ours the same attack? Who was the other customer? Tell me what you know.",
+   "opt": [
+    "I can only speak about your environment. Tonight the remote-execution tool ran from JUMP-02 under svc-patch against FS-B1, matching the patch path in your runbook. We took no action on your hosts.",
+    "No other customer had this alert tonight, so please disregard what you heard. Yours was routine patching, and I can promise you there is no attack of any kind on your estate.",
+    "It is not the same. The other customer bans that tool outright, which is why their server was cut off. Yours matches your Tuesday patch job, so there is nothing for you to worry about."
+   ],
+   "ans": 0,
+   "why": "At 3 a.m. you state observations and actions, and never name other clients or make promises. Mentioning one client's incident to another is the chapter's firing offence. Denying it is still talking about another client, and it is untrue. This reply gives Client B everything that is theirs to know.",
+   "reasons": [
+    "Client B gets the facts of their own alert, the artefact that explains it and what was done. Nothing about anyone else leaves the SOC.",
+    "It is false, it still discusses other clients, and 'I can promise' is a promise the chapter says never to make. If the rumour is confirmed later, the MSSP has lied to a client.",
+    "You have told Client B about another client's policy and another client's isolation. That is cross-tenant leakage, the error the chapter calls unforgivable, whatever the reassurance was worth."
+   ],
+   "ref": "Concepts"
+  }
+ },
+ "lab": {
+  "id": "V1-L14",
+  "title": "Lab 1.14: one alert, three clients",
+  "brief": "The same PsExec alert reaches three clients with different runbooks, SLAs and authority. You give each its own verdict, cite what decided it, work the SLA queue, spot a copied-across-tenants closure, and write the client notification and the runbook gaps.",
+  "dataset": "Written for the platform, modelled on the chapter's PsExec triplet",
+  "artifact": "Three-verdict triplet write-up",
+  "rubric": [
+   [
+    "Verdicts with tenant citations",
+    40
+   ],
+   [
+    "SLA discipline",
+    15
+   ],
+   [
+    "Trap avoided",
+    15
+   ],
+   [
+    "Client comms under pressure",
+    20
+   ],
+   [
+    "Runbook feedback",
+    10
+   ]
+  ],
+  "steps": [
+   {
+    "n": 1,
+    "kind": "verdict",
+    "pts": 10,
+    "t": "Give the verdict on this alert for Client A, using only Client A's own runbook and contract.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7710",
+       "title": "PsExec run from IT jump box against a file server",
+       "severity": "High",
+       "time": "2026-07-28T03:02:15Z",
+       "source": "EDR",
+       "host": "FS-A3",
+       "user": "adm.tnorth",
+       "tenant": "client-a",
+       "fields": {
+        "process": "psexec.exe",
+        "service_created": "PSEXESVC",
+        "remote_share": "\\\\FS-A3\\ADMIN$ (PSEXESVC.exe copied)",
+        "source_host": "JUMP-A1",
+        "target_host": "FS-A3",
+        "day": "Tuesday"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Client A: runbook and contract excerpts",
+      "h": [
+       "Section",
+       "Entry"
+      ],
+      "r": [
+       [
+        "§1 Admin access",
+        "Interactive admin work through the privileged-access gateway only."
+       ],
+       [
+        "§2 Remote execution tools",
+        "PsExec and similar remote-execution tools are banned in every context, including jump boxes. Any use is rated Critical."
+       ],
+       [
+        "§4 Change calendar",
+        "Patching: second Sunday of each month, 01:00-05:00 UTC, through the patch platform."
+       ],
+       [
+        "§5 Authority matrix",
+        "Isolation of a host is pre-approved for any Critical alert. Notify the on-call contact within 15 minutes using the facts-only template."
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Client A: SLA",
+      "md": "15-minute acknowledge, 60-minute triage on High and above. Penalties apply for breach."
+     }
+    ],
+    "tech_opt": [
+     "T1569.002 Service Execution",
+     "T1021.002 SMB/Windows Admin Shares",
+     "T1059.001 PowerShell",
+     "T1566.001 Spearphishing Attachment",
+     "T1003.001 LSASS Memory"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1569.002",
+      "T1021.002"
+     ]
+    },
+    "why": "Client A runbook §2 bans PsExec in every context, jump box included, and rates any use Critical, so the use is a policy violation and a real finding, not noise. The service creation and SMB admin-share use match T1569.002 and T1021.002. It would change if a signed exception for this host and account existed that the runbook did not show.",
+    "o": "Done when: your verdict for Client A rests on an entry in Client A's own runbook, and your escalation choice fits their authority matrix.",
+    "help": {
+     "why": "At an MSSP the same telemetry has a different right answer per client. The verdict is only auditable if it comes from that client's documents.",
+     "h1": "Do not ask whether PsExec is bad. Ask what this client has said about it.",
+     "h3": "Read the excerpt section by section and decide which entries bear on this alert. Note what each says about how the activity is rated and about what the analyst may do. Check whether the change calendar offers any other explanation for the time. Tick the techniques the alert fields themselves show, whatever the verdict."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "each section of the excerpts, one by one"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "what the alert says ran, where, and what it copied"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the first paragraph: every triage input is tenant-scoped"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst at an MSSP does this whenever a rule fires for a client: opens that client's runbook before deciding, because the same activity can be banned at one client and routine at the next.",
+     "job": "Record a verdict, an escalation decision and the techniques for Client A, from Client A's own documents.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will give a verdict on this alert for Client A, using only Client A's own runbook and contract.\nYou record a verdict, an escalation decision and the techniques."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists the places this step's facts are.\nOpened, it gives one line on what to look for in each.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "Read every section's entry in full, one by one.\nNote the section numbers.\nThe entries are the only things that may decide for this client.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Find the first paragraph of this section.\nIt says what the tenant is to the analyst, and what is scoped to it.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: Client Z's runbook entry 4 says 'Kiosk PCs are rebuilt, not repaired.' An alert is on a kiosk PC.\nQuote the entry's number first.\nThen say in your own words what it tells you about this alert."
+      },
+      {
+       "k": "you",
+       "x": "List the entries that could bear on this alert and note their numbers.\nRead each in full and say in your own words what it tells you about this alert.\nLet what they say pick the verdict, then read the rest of the table before you decide on escalation."
+      },
+      {
+       "k": "check",
+       "x": "The verdict is worth half the step, the escalate choice a fifth and the techniques the rest. A technique ticked wrongly lowers the technique share. The step counts as right when verdict and escalate are both right. Your first answer is final on every step of this task, so decide before you send."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: the alert says m.toledo signed in from Romania (203.0.113.80). She normally works from Manila on a registered laptop, and the same laptop was used. Client D runbook section 4: geolocation databases wrongly place 203.0.113.64/27 in Romania; it is the network provider's exit in Manila. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-8201",
+        "title": "Sign-in from an unexpected country",
+        "severity": "Medium",
+        "time": "2026-08-10T10:12:40Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "Client D's section 4 says that address range is its provider's exit in Manila, and the device is the user's own laptop. So the foreign sign-in the alert claims did not happen as stated, and nothing goes up.",
+      "no": "Read what the alert claims, then find the runbook entry about that address. Ask whether the claim holds for this client, and which entry tells you."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "verdict",
+    "pts": 10,
+    "t": "Give the verdict on this alert for Client B, using only Client B's own runbook and contract.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7711",
+       "title": "PsExec run from IT jump box against a file server",
+       "severity": "High",
+       "time": "2026-07-28T03:02:15Z",
+       "source": "EDR",
+       "host": "FS-B1",
+       "user": "svc-patch",
+       "tenant": "client-b",
+       "fields": {
+        "process": "psexec.exe",
+        "service_created": "PSEXESVC",
+        "remote_share": "\\\\FS-B1\\ADMIN$ (PSEXESVC.exe copied)",
+        "source_host": "JUMP-02",
+        "target_host": "FS-B1",
+        "day": "Tuesday"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Client B: runbook and contract excerpts",
+      "h": [
+       "Section",
+       "Entry"
+      ],
+      "r": [
+       [
+        "§1 Admin access",
+        "IT admins use RDP from JUMP-02 only."
+       ],
+       [
+        "§3 Patch path",
+        "Patches are pushed with PsExec from JUMP-02 using service account svc-patch, Tuesdays 02:00-05:00 UTC, to the file and print servers."
+       ],
+       [
+        "§6 Known-noisy rules",
+        "Backup agent alerts on BKP-B1 between 00:00 and 01:00 UTC."
+       ],
+       [
+        "§7 Authority matrix",
+        "No action on a host without Client B's written approval for that action. Contact the IT manager for each action."
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Client B: SLA",
+      "md": "Next business day on every alert below Critical."
+     }
+    ],
+    "tech_opt": [
+     "T1569.002 Service Execution",
+     "T1021.002 SMB/Windows Admin Shares",
+     "T1059.001 PowerShell",
+     "T1566.001 Spearphishing Attachment",
+     "T1003.001 LSASS Memory"
+    ],
+    "ans": {
+     "verdict": "BTP",
+     "escalate": false,
+     "techniques": [
+      "T1569.002",
+      "T1021.002"
+     ]
+    },
+    "why": "Runbook §3 approves PsExec from JUMP-02 with svc-patch on Tuesdays 02:00-05:00 UTC to the file servers, and the alert matches the host, account, day and 03:02 time. The activity is real PsExec use but expected. It would change if the account, source host or time fell outside §3, or if a change was not scheduled.",
+    "o": "Done when: your verdict for Client B is checked against every condition in Client B's own runbook entry, not just the tool name.",
+    "help": {
+     "why": "An approved path is approved only inside its conditions. Matching each one is what separates a safe close from an assumption.",
+     "h1": "Ask what this client has said about it, then compare every field of the alert with it.",
+     "h3": "Find the runbook entry that mentions this tool. List each condition it sets. Take the alert fields one at a time and match them. If every condition is met, the activity is real and expected. If one is not, it is not covered. Tick the techniques the alert fields themselves show, whatever the verdict."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "each section of the excerpts"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the alert card, all of it"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the second paragraph: read before verdicting, cited in the ticket"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this before closing any alert as expected activity: matches every condition of the client's approval against the alert, because an approval covers only what it names.",
+     "job": "Record a verdict, an escalation decision and the techniques for Client B, checking every condition of Client B's own entry.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will give a verdict on this alert for Client B, using only Client B's own runbook and contract.\nYou record a verdict, an escalation decision and the techniques."
+      },
+      {
+       "k": "where",
+       "x": "Read every section, not only the one that names the tool.\nWhere an entry lists several conditions, write them out as a short list.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read the alert card, all of it.\nThen hold what it shows against the entry you are checking.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: Client Z's entry reads 'Auditors may read the finance share, from AUD-LAPTOP-1, on weekdays until 17:00.'\nWrite the entry's conditions as a list.\nEach one is a fact an alert would have to show before the entry covers it."
+      },
+      {
+       "k": "you",
+       "x": "Write the conditions of the entry about this tool as a list.\nFor each condition, find the matching fact in the alert and mark it matched or not matched.\nLet the result pick the verdict, then read the rest of the table before you decide on escalation, and tick the techniques the events show."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: the alert says audit.hsu read 4,100 employee records on HR-F1 from 192.0.2.77 at 10:20 UTC on 14 June, then the proxy shows 380 MB sent to a personal file-sharing site at 10:31. Client F baseline item 2: the auditor's account reads HR-F1 in bulk every March. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-8203",
+        "title": "Bulk read of HR records",
+        "severity": "Medium",
+        "time": "2026-06-14T10:20:33Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "The bulk read is outside the month the baseline lists, and 380 MB then went to a personal site that no item covers. The activity is real, not expected and has moved data out, so it goes up.",
+      "no": "Check the date against the baseline item, then read what happened after the read. Ask whether anything shows data leaving."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "verdict",
+    "pts": 10,
+    "t": "Give the verdict on this alert for Client C, using only Client C's baseline and contract notes.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7712",
+       "title": "PsExec run from IT jump box against a file server",
+       "severity": "High",
+       "time": "2026-07-28T03:02:15Z",
+       "source": "EDR",
+       "host": "FS-C2",
+       "user": "adm.rcole",
+       "tenant": "client-c",
+       "fields": {
+        "process": "psexec.exe",
+        "service_created": "PSEXESVC",
+        "remote_share": "\\\\FS-C2\\ADMIN$ (PSEXESVC.exe copied)",
+        "source_host": "JUMP-C1",
+        "target_host": "FS-C2",
+        "day": "Tuesday"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Client C: baseline document (onboarded 11 days ago)",
+      "h": [
+       "Item",
+       "Entry"
+      ],
+      "r": [
+       [
+        "1",
+        "Main contact: IT manager J. Reyes (j.reyes@clientc.example), 08:00-18:00 local."
+       ],
+       [
+        "2",
+        "Domain admin accounts: adm.rcole, adm.mwu."
+       ],
+       [
+        "3",
+        "Most important server: FS-C2 (file server)."
+       ],
+       [
+        "4",
+        "Full runbook and authority matrix to follow after contract signature."
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Client C: SLA and authority",
+      "md": "Onboarding SLA: acknowledge within 4 hours. Authority matrix not yet signed: every action routes through the named contact."
+     }
+    ],
+    "tech_opt": [
+     "T1569.002 Service Execution",
+     "T1021.002 SMB/Windows Admin Shares",
+     "T1059.001 PowerShell",
+     "T1566.001 Spearphishing Attachment",
+     "T1003.001 LSASS Memory"
+    ],
+    "ans": {
+     "verdict": "IND",
+     "escalate": true,
+     "techniques": [
+      "T1569.002",
+      "T1021.002"
+     ]
+    },
+    "why": "Client C's baseline does not mention any approved admin tool, change window or this path, so there is nothing to say the activity is expected or banned. With no authority matrix signed, the safe default is to escalate to the named contact with a specific question. It would change as soon as the contact confirms or denies the path.",
+    "o": "Done when: your verdict for Client C reflects what their baseline does and does not say, and your routing fits an unsigned authority matrix.",
+    "help": {
+     "why": "A new client with a thin baseline is the hardest case. Guessing in either direction is how SLA pressure turns into a wrong verdict.",
+     "h1": "Ask of each item what it tells you about this alert.",
+     "h3": "Read all four baseline items and ask of each whether it says this tool, this path or this time is approved or banned. Then decide what the items let you conclude. Read the authority note to see who any question or action must go through. Tick the techniques the alert fields themselves show, whatever the verdict."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "all four items, one by one"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the authority line"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the second paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this in a new client's first weeks, when the baseline is thin and the alert asks a question the client's documents have not answered so far.",
+     "job": "Record a verdict, an escalation decision and the techniques for Client C, from what Client C's baseline says.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will give a verdict on this alert for Client C, using only Client C's own baseline and contract notes.\nYou record a verdict, an escalation decision and the techniques."
+      },
+      {
+       "k": "where",
+       "x": "Read all four items in full.\nFor each, note what it says about this alert.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read the whole block.\nIt gives how quickly you must respond and how any action reaches the client.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "The second paragraph of this section is about the runbooks a client keeps and the entries in them.\nRead it through to its end.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a document's item 7 reads 'Printers on floor 2 are managed by Facilities.'\nAn alert is about a print server's disk filling on floor 2.\nWrite one line on what the item says about that alert."
+      },
+      {
+       "k": "you",
+       "x": "For each baseline item, write one line on what it says about this alert.\nThen read the authority line and decide how your escalation choice must be routed.\nPick the verdict that fits what you wrote."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: the alert says a new scheduled task was created on PRN-J2 at 22:10 UTC on 1 September, by svc-print, to run the vendor's driver installer. Client J baseline item 5: print drivers are pushed to PRN-J1 and PRN-J2 by svc-print on the first day of each month, 22:00-23:00 UTC. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-8202",
+        "title": "New scheduled task on a print server",
+        "severity": "Medium",
+        "time": "2026-09-01T22:10:12Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The task really was created, so the alert is not false. Item 5 names the account, both servers, the day and the hour, so it is expected, and nothing goes up.",
+      "no": "Read what the alert claims, then hold each part of the baseline item against the facts. Ask whether the activity happened and whether anything approves it."
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "fill",
+    "pts": 10,
+    "t": "For each client, give the citation behind your verdict: the number of the section or item in that client's own document that decided it. If nothing in a client's document covers the behaviour, type none.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7710",
+       "title": "PsExec run from IT jump box against a file server",
+       "severity": "High",
+       "time": "2026-07-28T03:02:15Z",
+       "source": "EDR",
+       "host": "FS-A3",
+       "user": "adm.tnorth",
+       "tenant": "client-a",
+       "fields": {
+        "process": "psexec.exe",
+        "service_created": "PSEXESVC",
+        "remote_share": "\\\\FS-A3\\ADMIN$ (PSEXESVC.exe copied)",
+        "source_host": "JUMP-A1",
+        "target_host": "FS-A3",
+        "day": "Tuesday"
+       }
+      }
+     },
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7711",
+       "title": "PsExec run from IT jump box against a file server",
+       "severity": "High",
+       "time": "2026-07-28T03:02:15Z",
+       "source": "EDR",
+       "host": "FS-B1",
+       "user": "svc-patch",
+       "tenant": "client-b",
+       "fields": {
+        "process": "psexec.exe",
+        "service_created": "PSEXESVC",
+        "remote_share": "\\\\FS-B1\\ADMIN$ (PSEXESVC.exe copied)",
+        "source_host": "JUMP-02",
+        "target_host": "FS-B1",
+        "day": "Tuesday"
+       }
+      }
+     },
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7712",
+       "title": "PsExec run from IT jump box against a file server",
+       "severity": "High",
+       "time": "2026-07-28T03:02:15Z",
+       "source": "EDR",
+       "host": "FS-C2",
+       "user": "adm.rcole",
+       "tenant": "client-c",
+       "fields": {
+        "process": "psexec.exe",
+        "service_created": "PSEXESVC",
+        "remote_share": "\\\\FS-C2\\ADMIN$ (PSEXESVC.exe copied)",
+        "source_host": "JUMP-C1",
+        "target_host": "FS-C2",
+        "day": "Tuesday"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Client A: runbook and contract excerpts",
+      "h": [
+       "Section",
+       "Entry"
+      ],
+      "r": [
+       [
+        "§1 Admin access",
+        "Interactive admin work through the privileged-access gateway only."
+       ],
+       [
+        "§2 Remote execution tools",
+        "PsExec and similar remote-execution tools are banned in every context, including jump boxes. Any use is rated Critical."
+       ],
+       [
+        "§4 Change calendar",
+        "Patching: second Sunday of each month, 01:00-05:00 UTC, through the patch platform."
+       ],
+       [
+        "§5 Authority matrix",
+        "Isolation of a host is pre-approved for any Critical alert. Notify the on-call contact within 15 minutes using the facts-only template."
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Client B: runbook and contract excerpts",
+      "h": [
+       "Section",
+       "Entry"
+      ],
+      "r": [
+       [
+        "§1 Admin access",
+        "IT admins use RDP from JUMP-02 only."
+       ],
+       [
+        "§3 Patch path",
+        "Patches are pushed with PsExec from JUMP-02 using service account svc-patch, Tuesdays 02:00-05:00 UTC, to the file and print servers."
+       ],
+       [
+        "§6 Known-noisy rules",
+        "Backup agent alerts on BKP-B1 between 00:00 and 01:00 UTC."
+       ],
+       [
+        "§7 Authority matrix",
+        "No action on a host without Client B's written approval for that action. Contact the IT manager for each action."
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Client C: baseline document (onboarded 11 days ago)",
+      "h": [
+       "Item",
+       "Entry"
+      ],
+      "r": [
+       [
+        "1",
+        "Main contact: IT manager J. Reyes (j.reyes@clientc.example), 08:00-18:00 local."
+       ],
+       [
+        "2",
+        "Domain admin accounts: adm.rcole, adm.mwu."
+       ],
+       [
+        "3",
+        "Most important server: FS-C2 (file server)."
+       ],
+       [
+        "4",
+        "Full runbook and authority matrix to follow after contract signature."
+       ]
+      ]
+     }
+    ],
+    "fields": [
+     {
+      "label": "Client A: section number, or none",
+      "ans": "§2",
+      "accept": [
+       "2",
+       "section 2",
+       "s2",
+       "runbook §2",
+       "runbook section 2",
+       "§ 2",
+       "sec 2",
+       "sec. 2",
+       "§2 remote execution tools",
+       "2 remote execution tools",
+       "a §2",
+       "client a §2"
+      ]
+     },
+     {
+      "label": "Client B: section number, or none",
+      "ans": "§3",
+      "accept": [
+       "3",
+       "section 3",
+       "s3",
+       "runbook §3",
+       "runbook section 3",
+       "§ 3",
+       "sec 3",
+       "sec. 3",
+       "§3 patch path",
+       "3 patch path",
+       "b §3",
+       "client b §3"
+      ]
+     },
+     {
+      "label": "Client C: item number, or none",
+      "ans": "none",
+      "accept": [
+       "no entry",
+       "gap",
+       "runbook gap",
+       "no runbook entry",
+       "not documented",
+       "absent",
+       "missing",
+       "no section",
+       "no approved tools entry",
+       "no baseline entry",
+       "n/a",
+       "na",
+       "no item",
+       "no",
+       "none.",
+       "not covered",
+       "none of them",
+       "no entry covers it"
+      ]
+     }
+    ],
+    "why": "Each verdict must cite the artefact that made it correct. Client A's §2 bans the tool; §5 only says what the SOC may do once the rating is known, so it is not the reason for the verdict. Client B's §3 approves the tool from this host; §1 names JUMP-02 too, but it is about RDP. Client C's item 2 lists adm.rcole as an admin account, which says who the account is, not that what it did was approved. No item covers the behaviour, so for Client C the missing entry is itself the citation.",
+    "o": "Done when: each client's verdict has its citation: the place in their own document that decided it, or a plain statement of what their document lacks.",
+    "help": {
+     "why": "A verdict without a tenant citation may be right but cannot be audited. The citation is what makes different answers to one alert defensible.",
+     "h1": "For each client, which single line did your verdict depend on?",
+     "h3": "Take one client at a time and use only that client's table. Find the row your verdict depended on: the one you would read out if the client asked why. Read off the number at the start of that row, and read its number."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "how each verdict names the tenant artefact behind it"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the second paragraph: the citation habit"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the number at the start of the row that settled each verdict, in tables A, B and C"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this on every MSSP ticket: writes the client's runbook reference beside the verdict, so a reviewer can see why the same alert was closed for one client and escalated for another.",
+     "job": "Give, for each client, the number of the entry in that client's own document that decided your verdict.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will cite, for each client, the part of that client's own document that decided your verdict.\nThere are three boxes, one per client, and each is answered from that client's own table."
+      },
+      {
+       "k": "where",
+       "x": "Find the entry in Client A's table that settled your verdict, or note that none did.\nIf there is one, read its number from the `Section` column beside it.",
+       "on": "data:3"
+      },
+      {
+       "k": "where",
+       "x": "Find the entry in Client B's table that settled your verdict, or note that none did.\nIf there is one, read its number from the `Section` column beside it.",
+       "on": "data:4"
+      },
+      {
+       "k": "where",
+       "x": "Find the entry in Client C's table that settled your verdict, or note that none did.\nIf there is one, read its number from the `Item` column beside it.",
+       "on": "data:5"
+      },
+      {
+       "k": "example",
+       "x": "Invented: Client Z's verdict was that the activity was expected, and its table entry 4 says 'Vendor scans run Fridays 22:00-23:00'.\nThe citation is the number 4, typed as the table prints it.\nOne number, one client, one table."
+      },
+      {
+       "k": "you",
+       "x": "For each client, return to your verdict and find the one entry that made it correct.\nType its number as the table prints it, with its sign if it has one.\nIf the table holds nothing that made it correct, type none. Do this one client at a time."
+      },
+      {
+       "k": "check",
+       "x": "Each box is checked on its own and is worth a third of the step. A number is matched with or without the § sign."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Client G alert: Sunday 02:10, 4 GB sent to vault.example by the backup agent. Client H alert: vendor.print signs in to the file server, Monday 11:00. Give the number of the entry that decides each verdict.",
+      "data": {
+       "type": "text",
+       "title": "Practice documents",
+       "md": "```\nG §6  break-glass accounts: two\nG §8  backup agent to vault.example,\n      Sundays 02:00-03:00 UTC\nH 1   site: Cebu, 120 staff\nH 5   vendor.print: file server and\n      print queues, Mon 10:00-12:00\n```"
+      },
+      "fields": [
+       {
+        "label": "Client G: entry number",
+        "key": "§8",
+        "also": [
+         "8",
+         "section 8",
+         "s8",
+         "§ 8"
+        ]
+       },
+       {
+        "label": "Client H: entry number",
+        "key": "5",
+        "also": [
+         "item 5",
+         "entry 5"
+        ]
+       }
+      ],
+      "yes": "Client G's section 8 describes this very transfer: the backup agent, that address, Sundays in those hours. Client H's item 5 names the account, the server and the day, so each decides its own verdict.",
+      "no": "For each client find the entry about the same account, address or action as its alert, then read what it says about it."
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "pick",
+    "pts": 15,
+    "t": "It is 03:20 UTC. Which alert do you take first, and why?",
+    "data": [
+     {
+      "type": "table",
+      "title": "Live SLA clocks, 2026-07-28 03:20 UTC",
+      "h": [
+       "Alert",
+       "Client",
+       "Severity",
+       "Raised (UTC)",
+       "SLA clause",
+       "Next deadline (UTC)"
+      ],
+      "r": [
+       [
+        "ALR-7729",
+        "B",
+        "Medium",
+        "01:10",
+        "Next business day",
+        "2026-07-29 17:00"
+       ],
+       [
+        "ALR-7738",
+        "C",
+        "Medium",
+        "02:50",
+        "Acknowledge within 4 hours",
+        "06:50"
+       ],
+       [
+        "ALR-7741",
+        "A",
+        "High",
+        "03:08",
+        "Acknowledge within 15 minutes",
+        "03:23"
+       ],
+       [
+        "ALR-7744",
+        "B",
+        "Low",
+        "03:15",
+        "Next business day",
+        "2026-07-29 17:00"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "ALR-7729: oldest in the queue",
+     "ALR-7738: Client C is new and costs the most time",
+     "ALR-7741: its acknowledge window closes soonest",
+     "ALR-7744: a Low is quick to close, which shortens the queue"
+    ],
+    "ans": 2,
+    "why": "The queue is severity within SLA class, not age. ALR-7741 is a Client A High with 3 minutes left on a 15-minute acknowledge clock with penalties, while the others have hours or until tomorrow. Taking the oldest (ALR-7729) or the quickest (ALR-7744) lets a client-B item eat Client A's window, and ALR-7738 has three and a half hours left however thin Client C's baseline is.",
+    "o": "Done when: you have chosen by the contractual clock, and can say why age and ease did not decide it.",
+    "help": {
+     "why": "At an MSSP the queue order is set by contracts. A breach of one client's clock is not repaid by good work on another's.",
+     "h1": "Compare the time now with the last column, row by row.",
+     "h3": "For each alert, work out how long is left before its deadline from the time given. Note the severity and what the chapter says about penalties for that client. The chapter replaces severity-then-age with a different ordering rule: apply it. Then test each option's claim against your figures."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "Next deadline against the current time"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on SLA clocks"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst at an MSSP does this every time they pick up the next alert: reads the contractual clocks first, because each client's deadline is set by their contract and not by the order alerts arrived.",
+     "job": "Choose which alert to take first by the contractual clock, and be ready to say why.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose which of four alerts to take first at 03:20.\nEach alert belongs to a client and each client has its own clock.\nYou choose by the clocks and give your reason."
+      },
+      {
+       "k": "where",
+       "x": "Each row shows `Severity`, `SLA clause` and `Next deadline (UTC)`.\nThe time at the top of the table is now.\nWork out how long is left on each row.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Find the paragraph that begins 'SLA clocks are contractual'.\nRead it for how the queue is ordered when clients differ.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: at 10:00 one alert was raised at 09:00 on a 2-hour acknowledge clock, and another at 09:50 on a 1-hour acknowledge clock.\nA clock's deadline is the raised time plus its length.\nWrite the deadline and the minutes left for both before you compare them."
+      },
+      {
+       "k": "you",
+       "x": "Write the time left beside every row, using the time at the top as now.\nThen read each option and check what it claims against your figures.\nChoose the option whose claim your figures support."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "It is 14:00 UTC. How much time is left on ALR-8102?",
+      "data": {
+       "type": "text",
+       "title": "Live SLA clocks, 14:00 UTC",
+       "md": "```\nALR-8103  P  Low     raised 13:55\n  ack 24 h: due tomorrow 13:55\nALR-8101  Q  High    raised 09:30\n  next business day: due tomorrow\nALR-8102  R  Medium  raised 12:20\n  ack 2 h: due 14:20\n```"
+      },
+      "opt": [
+       "5 minutes",
+       "2 hours",
+       "20 minutes",
+       "24 hours"
+      ],
+      "key": 2,
+      "yes": "ALR-8102 was raised at 12:20 on a 2 hour clock, so it is due at 14:20, which leaves 20 minutes at 14:00. Two hours is the length of its clock, and 24 hours belongs to a different row.",
+      "no": "Add the clock's length to the time the alert was raised to get its due time, then subtract the time now."
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "pick",
+    "pts": 15,
+    "t": "A colleague drafted this closure for Client C's ticket. What is wrong with it?",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7712",
+       "title": "PsExec run from IT jump box against a file server",
+       "severity": "High",
+       "time": "2026-07-28T03:02:15Z",
+       "source": "EDR",
+       "host": "FS-C2",
+       "user": "adm.rcole",
+       "tenant": "client-c",
+       "fields": {
+        "process": "psexec.exe",
+        "service_created": "PSEXESVC",
+        "remote_share": "\\\\FS-C2\\ADMIN$ (PSEXESVC.exe copied)",
+        "source_host": "JUMP-C1",
+        "target_host": "FS-C2",
+        "day": "Tuesday"
+       }
+      }
+     },
+     {
+      "type": "text",
+      "title": "Colleague's draft closure for Client C, ALR-7712",
+      "md": "```\nVERDICT: Benign true positive, high confidence.\nReason: per Client B runbook §3, PsExec is approved from JUMP-02 on Tuesdays,\nso this Tuesday PsExec is the same patch activity. Closing.\n```"
+     },
+     {
+      "type": "table",
+      "title": "Client C: baseline document (onboarded 11 days ago)",
+      "h": [
+       "Item",
+       "Entry"
+      ],
+      "r": [
+       [
+        "1",
+        "Main contact: IT manager J. Reyes (j.reyes@clientc.example), 08:00-18:00 local."
+       ],
+       [
+        "2",
+        "Domain admin accounts: adm.rcole, adm.mwu."
+       ],
+       [
+        "3",
+        "Most important server: FS-C2 (file server)."
+       ],
+       [
+        "4",
+        "Full runbook and authority matrix to follow after contract signature."
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "It cites the right runbook section but leaves out the SLA clause, so the closure cannot be audited later.",
+     "It applies another client's runbook to this client's alert and names that other client in this client's ticket.",
+     "It closes the alert without first asking Client B's IT manager to approve the action, as their authority matrix requires.",
+     "It gives benign true positive where the verdict should be false positive, because approved patching is not a real detection.",
+     "It rests on the day alone and should also match the 03:02 time to the 02:00-05:00 patch hours before closing."
+    ],
+    "ans": 1,
+    "why": "Client C's own baseline says nothing about PsExec, so the reasoning from Client B's runbook does not apply to it, and the draft even names JUMP-02 where this alert shows JUMP-C1. Naming another client in this ticket is cross-tenant leakage. The other four options all repair a detail (an SLA clause, an approval, the verdict word, the hours) and leave Client B's runbook deciding Client C's alert. The identical alert needs a verdict from Client C's own artefacts.",
+    "o": "Done when: you can name the error in the draft in terms of whose documents and whose ticket are involved.",
+    "help": {
+     "why": "A closure goes on the client's record, and a reviewer reads it later. A shortcut that looks sensible can still be wrong.",
+     "h1": "Read the draft and ask where each claim in it comes from.",
+     "h3": "Check the draft's reasoning against Client C's own baseline: does anything there support the claim? Then read the wording itself for anything that does not belong in this client's record."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the draft closure"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the Concepts section"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "whether any item supports the draft's reason"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when asked to check a colleague's closure before it goes on the client's record, or when a draft copied from a similar ticket lands in their own queue.",
+     "job": "Say what is wrong with a colleague's draft closure, in terms of whose documents and whose ticket are involved.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read a colleague's draft closure and say what is wrong with it.\nThe draft is for one client's ticket, so look at which documents it leans on.\nYou have the alert, the draft and the client's baseline."
+      },
+      {
+       "k": "where",
+       "x": "Read the draft closure line by line.\nFor each claim in it, ask where it comes from.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read the alert card, all of it.\nThen read the draft against what the alert card says.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read the four items.\nAsk which of them, if any, supports the draft's reason.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a draft for Client Z reads 'Expected: the nightly job ran as scheduled.'\nAsk what each phrase points at: which job, which schedule, where that is written.\nThen look for each in the alert and in the client's own document."
+      },
+      {
+       "k": "you",
+       "x": "Read the draft once for what it concludes, then again for what it relies on.\nFor each thing it relies on, find it in the alert or the baseline, or note that it is not there.\nChoose the option that describes the biggest gap between the draft and the evidence."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Client K entry 2: scanner SCAN-K1 runs Thursdays 01:00-02:00 UTC. The alert is scan-like traffic from SCAN-K1, raised on Thursday at 01:55 UTC. A colleague wrote the note below. What is the biggest gap in it?",
+      "data": {
+       "type": "text",
+       "title": "The colleague's note",
+       "md": "```\nBenign. Entry 2: SCAN-K1 scans\nThursdays 01:00-02:00 UTC.\nClosed 01:40.\n```"
+      },
+      "opt": [
+       "It records a closing time of 01:40, earlier than the 01:55 at which the alert was raised.",
+       "It leaves out the verdict word in capital letters, which the client's entry says it requires.",
+       "It quotes a Thursday scan window although the alert was raised on another day of the week.",
+       "It names a different scanner from the one the client's entry lists as approved for scans."
+      ],
+      "key": 0,
+      "yes": "The note says closed at 01:40, but the alert was raised at 01:55, so the closure predates the alert. The entry says nothing about capitals, the day is Thursday on both, and the scanner is the same one.",
+      "no": "Compare the times in the note with the time the alert was raised, then check each other option against the entry and the alert."
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "write",
+    "pts": 12,
+    "min_words": 60,
+    "t": "Write the 3 a.m. notification to Client A's on-call contact, in the facts-only form: what we observed, what we did, what we need from you. Give both hosts, the time of the alert, and the action taken with its time.",
+    "data": [
+     {
+      "type": "text",
+      "title": "Facts for the Client A notification",
+      "md": "- Alert ALR-7710 raised 03:02 UTC on FS-A3: psexec.exe run from JUMP-A1 by adm.tnorth; service PSEXESVC created at 03:02:15.\n- FS-A3 isolated through the EDR at 03:07 UTC under runbook §5.\n- Root cause: not known. No evidence yet of data accessed or removed.\n- Client A on-call manager: not yet told.\n- Needed from Client A: confirmation whether anyone authorised a remote-execution task on JUMP-A1 tonight."
+     }
+    ],
+    "must": [
+     [
+      "FS-A3"
+     ],
+     [
+      "JUMP-A1"
+     ],
+     [
+      "03:02"
+     ],
+     [
+      "03:07"
+     ],
+     [
+      "isolate",
+      "isolation"
+     ],
+     [
+      "we need",
+      "confirm",
+      "request",
+      "let us know",
+      "tell us",
+      "advise"
+     ]
+    ],
+    "model": "Subject: ALR-7710, action taken on FS-A3\n\nWhat we observed: at 03:02 UTC psexec.exe was run from JUMP-A1 by account adm.tnorth against FS-A3, creating the service PSEXESVC.\nWhat we did: we isolated FS-A3 at 03:07 UTC under your runbook §5. We have found no evidence so far of data being accessed or removed. The cause is not yet known.\nWhat we need from you: please confirm whether anyone authorised a remote-execution task on JUMP-A1 tonight. We will update you when we have more facts.",
+    "o": "Done when: the contact can read three short parts, what was seen, what was done and what you are asking of them, with no guess about cause.",
+    "help": {
+     "why": "At 3 a.m. you are the MSSP speaking to another company. Facts and actions hold up at 9 a.m. Speculation and promises do not.",
+     "h1": "Sort the facts box into three piles before you write a word.",
+     "h3": "Use the client edition of the escalation structure from the chapter. Put in each part only facts from the box, each with its time where it has one. Say what is not known as a plain fact, without filling it in. Ask one clear thing of the client. Leave out tool vendors, anything about cause or blame, and any word that promises an outcome."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "which lines are observations, which are actions and which is the ask"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on what you may and may not say at 3 a.m."
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this after acting on a client's host under pre-approved authority: tells the client's on-call contact what was seen and done, in words that will still be true at 9 a.m.",
+     "job": "Write the notification in three short parts: what we observed, what we did and what we ask of the client.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the 3 a.m. notification in three short parts: what we saw, what we did, and what we ask of the client.\nThe client's contact reads it half asleep, so each part carries only facts."
+      },
+      {
+       "k": "where",
+       "x": "The facts block has five lines.\nSort them into things seen, things done and things you want from the client.\nSome lines state what is not yet established; use them as they stand.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Find the paragraph about what you may and may not say at 3 a.m.\nIt gives the shape of the three parts and the things to leave out.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a notification has three labelled parts, in this order.\n`Observed`, then `Done`, then `Asked`, each one or two short sentences.\nPut a time on every fact, and keep guesses out of all three."
+      },
+      {
+       "k": "you",
+       "x": "Write three labelled parts in order: observed, done, asked.\nGive each host and time as the facts block prints it, and keep to what is on the page.\nState no guess about cause: say what is not yet known, and make no promise about the outcome."
+      },
+      {
+       "k": "check",
+       "x": "At least 60 words. The check looks for the key facts and a clear ask of the client, as the facts box prints them. It cannot judge tone, so read your text once more for any guess or promise."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Client L's print server PRN-L3 raised an EDR alert. Which sentence is the observed part of the notification, with a host and a time and no guess about cause?",
+      "opt": [
+       "At 22:31 UTC PRN-L3 raised an EDR alert, most likely from a phishing email that was opened on the print server.",
+       "At 22:31 UTC the EDR flagged PRN-L3: a process ran from a temporary folder and connected to 198.51.100.205.",
+       "At 22:31 UTC the attacker took control of PRN-L3, so the whole print network should be treated as lost.",
+       "At about 22:30 UTC something odd was seen on PRN-L3, and the team is now looking into it closely."
+      ],
+      "key": 1,
+      "yes": "It gives the host and a time and says only what the EDR showed. One option guesses a cause, one claims control nobody has shown, and one says nothing a reader could check.",
+      "no": "Every option names the host and a time, so read what each one claims. Discard any that names a cause or says what the attacker did without evidence, or that gives nothing you could point to in the log."
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "write",
+    "pts": 8,
+    "min_words": 40,
+    "t": "Reply to the on-call manager's message in the same facts-only way. Answer each of the four questions: state the fact you hold with its time, say plainly what is unknown, send what is outside tonight's service to the person the chapter names for it, and say when you will update them.",
+    "data": [
+     {
+      "type": "text",
+      "title": "Facts for the Client A notification",
+      "md": "- Alert ALR-7710 raised 03:02 UTC on FS-A3: psexec.exe run from JUMP-A1 by adm.tnorth; service PSEXESVC created at 03:02:15.\n- FS-A3 isolated through the EDR at 03:07 UTC under runbook §5.\n- Root cause: not known. No evidence yet of data accessed or removed.\n- Client A on-call manager: not yet told.\n- Needed from Client A: confirmation whether anyone authorised a remote-execution task on JUMP-A1 tonight."
+     },
+     {
+      "type": "text",
+      "title": "Client A's on-call manager replies, 03:25 UTC",
+      "md": "\"So is this ransomware? Which of my admins did it? Tell me it's contained. And while you are here, can you check our firewall rules too?\""
+     }
+    ],
+    "must": [
+     [
+      "isolated",
+      "isolation",
+      "03:07"
+     ],
+     [
+      "not yet known",
+      "do not know",
+      "don't know",
+      "cannot say",
+      "can't say",
+      "not known",
+      "not yet",
+      "unknown",
+      "cannot confirm",
+      "can't confirm"
+     ],
+     [
+      "service manager"
+     ],
+     [
+      "update",
+      "next",
+      "follow up",
+      "contact you"
+     ]
+    ],
+    "model": "What we know: FS-A3 was isolated at 03:07 UTC and we have seen no evidence yet of data being accessed or removed. We do not yet know the cause, so we cannot say what type of attack this is or whose action it was; we will not guess. We will give you an update as soon as we have facts. The firewall review is outside tonight's scope; I will route it to your service manager this morning.",
+    "o": "Done when: each of the manager's four questions gets a fact, an honest statement of what is unknown, or a route, and none gets a guess or a promise.",
+    "help": {
+     "why": "Pressure from a client is where analysts start speculating. Holding the same form under pressure is the skill.",
+     "h1": "The message holds four separate questions. Answer each one on its own terms.",
+     "h3": "Split the message into its four asks. For each, decide which kind it is: something you can answer with a recorded fact, something nobody knows so far, a demand for a promise, or a matter outside tonight's service. Answer the first kind with the fact and its time. Say plainly that the second kind is unknown and that you will not guess. Turn the promise into the fact behind it. Send the scope question to the person the chapter names for it, and say when. Close with when they will hear from you again."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the four questions"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the facts you may state"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the rules in the 3 a.m. paragraph, including the scope-of-service example"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a worried client pushes back on a notification and asks for a cause, a culprit and a reassurance that nobody can honestly give at that hour.",
+     "job": "Answer the manager's four questions: each with a fact, a plain statement of what is unknown, or a route.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will reply to the manager's four questions, one at a time.\nEach answer is a fact with its time, a plain statement of what is unknown, or a route to the right person.\nNothing in the reply is a guess or a promise."
+      },
+      {
+       "k": "where",
+       "x": "Read the manager's four questions and mark each one.\nFor each, decide which kind of answer it needs.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Use only these lines for facts, with their times exactly as printed.\nA line that says something is open is itself a fact you may state.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Find the rules in the 3 a.m. paragraph.\nRead each rule against the manager's four questions.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented manager question: 'Has anyone's mailbox been read?'\nThree kinds of answer exist: a fact with its time, a plain statement that something is open, or a pointer to someone else.\nSay which kind this question needs, then write one line of it."
+      },
+      {
+       "k": "you",
+       "x": "Take each of the four questions and write the one kind of answer it needs.\nFinish with when you will write again.\nLeave out any guess, and any promise about the result."
+      },
+      {
+       "k": "check",
+       "x": "At least 40 words. The check looks for the key facts and routes the question asks for, and it cannot catch a promise, so re-read your reply once for any."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A manager at Client M asks: 'Was any customer data taken?' The EDR flagged the database server DB-M2 at 23:48 UTC for a large read. Which reply keeps to facts?",
+      "opt": [
+       "The EDR flagged DB-M2 at 23:48 UTC for a large read. What it read, and where it went, is still open to us.",
+       "Yes. The 23:48 UTC alert on DB-M2 shows customer records were copied out, so you should start your breach notices tonight.",
+       "No. Nothing left DB-M2 after the 23:48 UTC alert, so there is nothing for your team to act on tonight.",
+       "At 23:48 UTC we saw a large read on DB-M2. We will have the full answer for you before 07:00 UTC."
+      ],
+      "key": 0,
+      "yes": "It gives the host and a time, says what the EDR showed and says plainly what is still open. Two others declare an outcome nobody has shown, and one promises an answer by a set hour.",
+      "no": "Each reply names the host and the time, so test the claim after it. Reject a reply that declares a result the log does not show, or that fixes an hour you cannot control."
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "write",
+    "pts": 10,
+    "min_words": 60,
+    "t": "Write the runbook-gap entries from tonight's Client C alert, for the onboarding team. One entry per gap, four in all: what is missing, why it mattered tonight, what is needed. Tie the first entry to the alert by naming the tool and both hosts.",
+    "data": [
+     {
+      "type": "text",
+      "title": "What Client C's thin baseline did not cover tonight",
+      "md": "- Alert ALR-7712: PsExec from JUMP-C1 to FS-C2 by adm.rcole at 03:02 UTC on a Tuesday. Question sent to J. Reyes at 03:14; no answer before shift end.\n- The baseline lists no approved administrative tools and no change window.\n- It names no after-hours contact; the only contact works 08:00-18:00.\n- The authority matrix is unsigned, so no isolation could be considered."
+     },
+     {
+      "type": "table",
+      "title": "Client C: baseline document (onboarded 11 days ago)",
+      "h": [
+       "Item",
+       "Entry"
+      ],
+      "r": [
+       [
+        "1",
+        "Main contact: IT manager J. Reyes (j.reyes@clientc.example), 08:00-18:00 local."
+       ],
+       [
+        "2",
+        "Domain admin accounts: adm.rcole, adm.mwu."
+       ],
+       [
+        "3",
+        "Most important server: FS-C2 (file server)."
+       ],
+       [
+        "4",
+        "Full runbook and authority matrix to follow after contract signature."
+       ]
+      ]
+     }
+    ],
+    "must": [
+     [
+      "PsExec"
+     ],
+     [
+      "JUMP-C1"
+     ],
+     [
+      "FS-C2"
+     ],
+     [
+      "approved",
+      "allowed",
+      "permitted"
+     ],
+     [
+      "window",
+      "calendar",
+      "schedule"
+     ],
+     [
+      "contact",
+      "on-call",
+      "reach"
+     ],
+     [
+      "authority",
+      "authoris",
+      "authoriz",
+      "isolate",
+      "isolation",
+      "matrix"
+     ]
+    ],
+    "model": "Client C runbook gaps raised on 2026-07-28 (alert ALR-7712)\n\n1. Approved admin tools: none listed. Mattered because PsExec from JUMP-C1 to FS-C2 by adm.rcole could not be judged. Needed: the list of approved administrative tools and whether PsExec is allowed.\n2. Change window: none listed. Mattered because the 03:02 UTC Tuesday time could not be matched to planned work. Needed: patching and maintenance windows.\n3. After-hours contact: only J. Reyes, 08:00-18:00 local. Mattered because the question sent at 03:14 went unanswered. Needed: a 24-hour contact.\n4. Authority matrix: unsigned. Mattered because no containment could be considered. Needed: signed authority to isolate hosts, or the approval route per action.",
+    "o": "Done when: onboarding has one entry per thing the baseline lacked, each saying what is absent, why that mattered tonight and what they must get from the client.",
+    "help": {
+     "why": "The runbook is the MSSP's memory. What you learned the hard way tonight should not cost the next analyst the same time.",
+     "h1": "Each bullet in the facts box is a hole in the baseline. How many separate holes are there?",
+     "h3": "List what the baseline did not tell you that tonight's alert needed, one item per line. For each, write three short parts. What is absent. Why it mattered, tied to tonight's alert by its hosts, account and time. What onboarding should obtain. Keep it about the document, not about the client's people."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the four bullets"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what the four items do cover"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the end of the second paragraph: feeding what you learn back into the runbook"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when closing a ticket for a newly onboarded client: writes down what the client's baseline could not answer, so the onboarding team can get it before the same alert fires again.",
+     "job": "Write four runbook-gap entries for the onboarding team: what is missing, why it mattered tonight and what is needed.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write four gap entries for the onboarding team, one for each thing the baseline lacked.\nEach entry says what is missing, why it mattered tonight and what the team must get from the client."
+      },
+      {
+       "k": "where",
+       "x": "Read the four bullets.\nEach one hides a gap or sits beside one; work out which things were missing and what each cost tonight.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read the four items the baseline does cover.\nA gap is something the alert needed that none of them gave.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: Client Z's baseline gives no list of office address ranges.\nOne entry has three short parts, labelled `Missing`, `Mattered tonight` and `Needed`.\nWrite those three for that gap, a line each, before you write yours."
+      },
+      {
+       "k": "you",
+       "x": "Number your entries 1 to 4, one gap in each.\nGive each the missing thing, what it cost tonight and the exact thing to ask the client for.\nIn the first entry, tie the gap to tonight's alert by naming the tool and both hosts."
+      },
+      {
+       "k": "check",
+       "x": "At least 60 words. The check looks for the facts of tonight's alert and for the subject of each of the four gaps, in the words the facts box uses. One long paragraph about a single gap will not pass."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A different client. Which entry says what is missing, why it mattered tonight and what is needed?",
+      "opt": [
+       "Gap: no list of servers holding customer data. Tonight the 02:40 UTC alert on FS-N4 could not be rated for impact. Needed: that list, from Client N's IT lead.",
+       "Gap: Client N's baseline lacks detail. Tonight at 02:40 UTC the alert on FS-N4 was slow to handle. Needed: Client N should improve the document and tell us once it is done.",
+       "Gap: Client N's IT lead is slow to answer. Tonight the 02:40 UTC question about FS-N4 went unanswered. Needed: someone at our firm should speak to Client N about it."
+      ],
+      "key": 0,
+      "yes": "It names one missing thing, shows what it cost on tonight's alert and says exactly what to ask for and from whom. One gives a general wish that onboarding cannot act on, and one blames a person instead of the document.",
+      "no": "Every entry names the host and the time, so look at what each one asks for. An entry onboarding can use names a missing item, its cost tonight and the exact request, and it is about the document."
+     }
+    }
+   }
+  ]
+ },
+ "written": [
+  "The three PsExec alerts, client runbook excerpts, SLA lines and authority notes: the chapter names the triplet and quotes runbook sections (A §2, B §3, C a thin baseline) but supplies none; built from those, with hosts JUMP-A1/FS-A3, JUMP-02/FS-B1 and JUMP-C1/FS-C2 as in the chapter. The date 2026-07-28 is a Tuesday so Client B's Tuesday window applies.",
+  "The source lab has 9 alerts; the platform uses the one triplet as three verdict steps, plus an SLA-queue pick and a copied-reasoning pick. Task 2 (the trap) is step 6: a colleague's draft that copies Client B's reasoning into Client C's ticket.",
+  "The roleplayed irritable manager (task 3) cannot run: step 8 is a write reply to a supplied message, covering the one hold-the-line exchange.",
+  "Client A is rated Critical by its own runbook §2 so that the chapter's 'isolate-on-critical pre-approved' applies to a High-severity rule alert.",
+  "The automatic fail (cross-tenant leakage, exceeding authority) is recorded in the lab fields and tested in step 6; no verdict step is marked critical because the source names no missed-true-positive fail.",
+  "Desk build (15 Dec 2026): a 'Show me how' guide on every step; no read step, so nothing converted and the points and rubric are unchanged. Added fact: a remote_share field (\\\\<host>\\ADMIN$, PSEXESVC.exe copied) on every copy of the three alerts, so the admin-share technique can be read from the alert. Step 4: the three client documents are now shown on the step; uniform box labels ('number, or none') because the old Client C label gave its answer away; the instruction says to type none where nothing covers the behaviour; wider accepted forms; the why names the tempting wrong rows. Step 5: the option 'quick to close and lifts the numbers' reworded. Step 6: Client C's baseline shown; the four wrong options rewritten as mistakes a junior makes (the old ones included a missing screenshot). Steps 7 to 9: the instruction now asks for everything the check looks for; wider phrase groups; step 9 gains a group for the after-hours contact gap.",
+  "22 Dec 2026, batch 5: the guide of every step was written as points with chips, a one-line job and a practice item (how.try) on other material (three other clients and alerts for the three verdicts, a two-client citation table, a four-alert clock table, a draft closure for Client K, and sample sentences about other servers and clients). No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "22 Dec 2026, batch 5 round 1 (verifier fixes): steps 3 to 9. Practice items for steps 4 to 8 rewritten (a different citation table, a time-left question, a biggest-gap question, an observed-part question and a three-question reply) and the examples of steps 3, 7, 8 and 9 reduced to a case with no content slots or a case of another kind. Step 3's practice no longer names a weekday.",
+  "Guide fixes, batch 5 round 2 (22 Dec 2026): practices of steps 2 and 3 now carry verdicts and reasons that no step of the task has (a rename read as a creation; a bulk read outside its month followed by data leaving). Step 1's example and you card no longer teach the matching method, and step 3's example and you card ask what each item says about the alert, if anything. Step 4's practice uses other documents and other entry numbers. Step 5's example figures changed and its practice asks the time left on one alert. Step 6's cards no longer name the deciding names and its practice is a note closed before its alert. Step 7's you card says to state no guess about cause and say what is not yet known. Step 8's practice judges one quality (a fact with its limit). No question, option, key or points changed.",
+  "Review pass on V1-C14 (23 Dec 2026): no key, option, points or step changed. Specialist item 18 (ATT&CK on a benign true positive): step 2 keeps T1569.002 and T1021.002, because the alert shows PsExec really ran and the rule is to tick what the evidence shows happened. Guide fixes: the three per-client cards of step 4 now use the same words; steps 1, 2, 3, 5 and 6 no longer name the deciding entry, the conditions, the 'none' case, the decoys or the error class in a card, example, hint or Read first line; the example of step 5 no longer shows the comparison; practices 1 to 3 now have different verdicts (false positive, true positive, benign true positive) and reasons; practice 6 has four options of similar length that are wrong for reasons the note shows; practices 5 to 9 reordered or rewritten so the right option is neither the longest nor always in one place; practice 8 now judges turning a promise into a fact, not a fact with a time. Written steps 7 to 9: the check cards and hints no longer list the facts or words the check looks for. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Repair round (23 Dec 2026): hints and Read first lines for steps 2, 4 and 6 no longer name the method or place of the answer; practices for steps 7, 8 and 9 rebuilt so every option carries a host and a time and the wrong ones fail on content, the right one is a middle length, and step 8's practice no longer repeats the step's promise-to-fact move. No key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+ ]
+}

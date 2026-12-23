@@ -1,0 +1,53 @@
+{
+ "role": "A",
+ "native": "enterprise-shared-services-group",
+ "terms": {
+  "Enterprise Shared Services Group": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "Enterprise Shared Services": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions",
+   "american-media-networks-corp": "American Media Networks"
+  },
+  "ESSG": {
+   "cloudtech-solutions-enterprise": "CloudTech",
+   "american-media-networks-corp": "American Media"
+  },
+  "EssgTemplates": {
+   "cloudtech-solutions-enterprise": "CloudTechTemplates",
+   "american-media-networks-corp": "AmericanMediaTemplates"
+  },
+  "ESSG-DB-0033": {
+   "cloudtech-solutions-enterprise": "BER-DB-0033",
+   "american-media-networks-corp": "BUD-DB-0033"
+  },
+  "ESSG-FS-0120": {
+   "cloudtech-solutions-enterprise": "BER-FS-0120",
+   "american-media-networks-corp": "BUD-FS-0120"
+  },
+  "ESSG-WS-0214": {
+   "cloudtech-solutions-enterprise": "BER-WS-0214",
+   "american-media-networks-corp": "BUD-WS-0214"
+  },
+  "ESSG-WS-0302": {
+   "cloudtech-solutions-enterprise": "BER-WS-0302",
+   "american-media-networks-corp": "BUD-WS-0302"
+  },
+  "ESSG-WS-0411": {
+   "cloudtech-solutions-enterprise": "BER-WS-0411",
+   "american-media-networks-corp": "BUD-WS-0411"
+  },
+  "ESSG-WS-0502": {
+   "cloudtech-solutions-enterprise": "BER-WS-0502",
+   "american-media-networks-corp": "BUD-WS-0502"
+  },
+  "ESSG-WS-0777": {
+   "cloudtech-solutions-enterprise": "BER-WS-0777",
+   "american-media-networks-corp": "BUD-WS-0777"
+  }
+ },
+ "written": [
+  "Term map for T2.1 (Windows in One Sitting): the company name (long, short and bare ESSG), the compound EssgTemplates and every whole ESSG host name now in the chapter and its key, each with a written form for CloudTech Solutions Enterprise and American Media Networks Corp. Hosts take the target's head office site code (BER, BUD) and keep the chapter's role and number. Names are the five client cards'; the compound forms (CloudTechTemplates, AmericanMediaTemplates) are ours. No chapter file edited."
+ ]
+}

@@ -1,0 +1,2295 @@
+{
+  "id": "V1-C12",
+  "volume": 1,
+  "n": 12,
+  "tier": "soc101",
+  "week": 9,
+  "title": "SIEM Mechanics",
+  "tenant": "Enterprise Shared Services Group",
+  "mentor": "Detection Engineer (guest)",
+  "source": "V1-C12-SIEM-Mechanics.md",
+  "read": [
+    {
+      "h": "Cold open",
+      "md": "Search: `index=main user=J.RASHID EventCode=4624`. Results: zero. Conclusion available to the lazy: Jamal never logged in. Conclusions actually consistent with zero results: the field is `User` not `user`; the value is stored with the domain in front, `ESS\\j.rashid`; 4624 lives in a security index, not the default one; the search head's time picker was set to \"Last 15 minutes\" from a previous search; the forwarder on that host has been down since Thursday; and, least likely of all six, Jamal never logged in. \"No results\" is the most misread sentence in the SOC."
+    },
+    {
+      "h": "Why this matters",
+      "md": "Every verdict you'll ever write rests on searches, and the corroboration discipline from T6.1 (\"silence is not exoneration\") is only usable if you can *diagnose* silence. This chapter is the mechanic's tour: how events get in, how they get mangled, what a search actually does, and why the same question costs 2 seconds or 20 minutes depending on how you phrase it."
+    },
+    {
+      "h": "Concepts",
+      "md": "**The ingest path and its failure points.** Source → collection (agent/forwarder/API pull) → parsing (fields extracted) → normalisation (fields renamed to a schema) → indexing (stored, timestamped) → search. Failures by stage: collection down (silent gap, check source liveness: `| tstats latest(_time) where index=* by sourcetype`), parsing broken (events present but fields empty: search the raw text instead), normalisation drift (vendor update renamed `src_ip` to `SourceIP`, the root cause of lie 3 in T7.1), indexing lag (events arrive minutes late: your \"last 15 minutes\" search ran before the events landed), and licence/quota drops (the ugliest: events silently discarded at volume caps).\n\n**Index-time vs search-time.** Index-time: which bucket the event lives in and its timestamp, cheap to filter on (index, sourcetype, time window). Search-time: field extractions computed *while you search*, flexible, and the reason the same field can behave differently across sourcetypes. Practical consequence: **narrow by index/sourcetype/time first** (the cheap axes), then by extracted fields, then by regex/wildcards (the expensive ones).\n\n**Why searches are slow: the cost model.** The engine reads every event your cheap filters admit, then evaluates the expensive parts on each. `index=* \"j.rashid\" earliest=0` reads the entire estate's history; `index=wineventlog sourcetype=WinEventLog:Security EventCode=4624 earliest=-24h Account_Name=j.rashid*` reads one day of one sourcetype. Wildcard-leading terms (`*rashid`), bare keywords across all indexes, and unbounded time ranges are the three classic self-inflicted wounds. At MSSP scale (T14.1), the wound is shared: your runaway search degrades the cluster every client is using.\n\n**Case, wildcards, and the value-shape problem.** Every SIEM has its own rules (Splunk field *names* case-sensitive, values not; KQL `==` vs `=~`); the durable habit is: **look at one raw event first** (`| head 1`, or the alert's raw excerpt) and copy the actual field names and value shapes from it: never type field names from memory.\n\n**The diagnostic ladder for zero results**, run in order, 30 seconds total:\n1. Widen time (lag? wrong window?)\n2. Drop the last filter, re-run (which term killed it?)\n3. `| head 1` on index+sourcetype alone (is data flowing at all?)\n4. Check field name/shape against a raw event (extraction problem?)\n5. Check source liveness (collection gap? If so, that's a *finding*, per T6.1)"
+    },
+    {
+      "h": "Worked example",
+      "md": "Five broken searches from another queue, diagnosed:\n\n```\n1) index=authlog usr=T.ALVES action=sudo → wrong index and wrong\n field name: fix = index=linux_auth user_name=\"t.alves\" action=sudo\n2) sourcetype=mailgw subject=*refund*.iso earliest=-5m → indexing lag: the\n gateway batch-loads every 30 min; widen to -75m: 3 results appear\n3) index=vpn client_ip=* | stats ... → parser broke after gateway upgrade\n (fields empty since Wed): search raw: index=vpn \"10.55.\" + report the\n parsing defect (T7.1 discipline)\n4) index=* \"m.okoro@client.example\" earliest=-30d → runs 11 minutes: scope\n to the mail and auth sourcetypes, -3d: 4s, same answer\n5) index=gcp_audit method=SetIamPolicy principal=svc-deploy → the name is in\n protoPayload.authenticationInfo.principalEmail and it's nested: use the raw\n event to find the real path\n```\n\nPattern across all five: the fix begins by *looking at what's actually stored*, not at what you remember the schema being."
+    },
+    {
+      "h": "Common failure modes",
+      "md": "1. Reading zero results as ground truth about the world.\n2. Typing field names from memory instead of from a raw event.\n3. Unbounded time + all indexes + leading wildcard: the search that takes down the Tuesday.\n4. Not knowing your sources' ingest lag, and searching windows that haven't filled yet.\n5. Fixing your search and *not filing* the parsing/collection defect you found on the way."
+    },
+    {
+      "h": "Detection corner",
+      "md": "Detection health depends on this chapter: a rule searching a broken field silently detects nothing forever. A detection team would run every rule against known-true datasets partly to catch exactly this. A rule such as `log_source_silent_beyond_sla.yml` alerts on liveness: the rule version of the silent-source step."
+    },
+    {
+      "h": "Recap",
+      "md": "- Zero results has six explanations; \"it didn't happen\" is the least likely.\n- Ingest path: collect → parse → normalise → index → search; each stage fails differently.\n- Filter cheap axes first (index, sourcetype, time); expensive last (wildcards, regex).\n- Copy field names from raw events, never from memory.\n- Run the diagnostic ladder before every \"not found\" claim in a ticket, and file the defects you find."
+    }
+  ],
+  "task": {
+    "title": "Diagnose five empty searches and report a silent source",
+    "obj": "Each of the five searches has a diagnosis you can defend from a raw event, two questions are answered with a search you typed and ran, and the source that has gone quiet is escalated.",
+    "owner": "Detection Engineer",
+    "hrs": 1.5,
+    "skill": "Diagnosing a zero-result SIEM search and writing searches that are cheap on a shared cluster.",
+    "card": {
+      "do": "Work out why five searches on the Enterprise Shared Services tenant returned nothing or never finished, using what each returned and one raw event. Type and run a search of your own for two questions. Then read a liveness table, find the source that has gone quiet and write it up.",
+      "read": "Concepts, above all the ingest path, the cost model and the diagnostic ladder, then the Worked example. The evidence is the source table, each search with its result and raw event, the events table you search, and the liveness table.",
+      "deliver": "Five diagnoses, two searches you typed and a two-line escalation for the silent source."
+    },
+    "subs": [
+      {
+        "code": "SRCH-DIAG",
+        "name": "Diagnoses of the five searches",
+        "fmt": "Platform (automatic)"
+      },
+      {
+        "code": "GAP-ESC",
+        "name": "Escalation for the silent source",
+        "fmt": "Platform (automatic)"
+      }
+    ],
+    "krs": [
+      {
+        "t": "Each of the five searches has a diagnosis taken from what is stored",
+        "steps": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "t": "Two questions are answered with a search you typed, and the costly habits are named",
+        "steps": [
+          7,
+          8,
+          11
+        ]
+      },
+      {
+        "t": "The silent source is found and escalated",
+        "steps": [
+          9,
+          10
+        ]
+      }
+    ],
+    "msg": {
+      "at": 5,
+      "role": "L2 Analyst",
+      "text": "Quick sanity check while you are in the ESS tenant. I am closing an EDR ticket and need one line for it. I ran index=edr process_name=certutil.exe earliest=-7d and got zero results. So I am about to write 'certutil did not run on any ESS host this week'. Is that fine to write?",
+      "opt": [
+        "Fine to write. The index is the right one and seven days is a wide window, so zero results there means certutil did not run on any ESS host this week. I would close it.",
+        "Not yet. process_name has been empty in index=edr since the agent update on 31 July, so that search cannot match. Search the raw text for certutil, then write what that shows.",
+        "Not yet. Widen the window to 30 days first, to be safe. If that search still returns zero, you can then write that certutil did not run on any ESS host this week."
+      ],
+      "ans": 1,
+      "why": "Zero results is not a fact about the world until the ladder has been run. This search filters on a field that has been empty since 31 July, so it would return nothing whether or not certutil ran. The chapter's fix for a broken extraction is to search the raw text.",
+      "reasons": [
+        "A ticket now states that something did not happen on the strength of a search that could not have found it. If certutil did run, the record says the opposite of the truth.",
+        "The L2 runs a search that can actually match, and the ticket records what was really stored. The parsing defect also gets a second witness.",
+        "Widening the time is ladder step 1, but the field is empty for the whole week in question. The answer for this week stays zero for the wrong reason."
+      ],
+      "ref": "Concepts"
+    },
+    "converted": true
+  },
+  "lab": {
+    "id": "V1-L12",
+    "title": "Lab 1.12: why did the search return nothing?",
+    "brief": "You will diagnose five broken searches from what each returned and a raw event, type and run a search for two questions, and find a silent log source. You will finish with a before-and-after set of diagnoses and an escalation for the gap.",
+    "dataset": "Written for the platform: five broken searches with their results and raw events, two questions with an events table to search, and a liveness table for the ESS tenant",
+    "artifact": "The five diagnoses and the silent-source escalation",
+    "rubric": [
+      [
+        "Five fixes with diagnosis",
+        53
+      ],
+      [
+        "Efficient answers",
+        22
+      ],
+      [
+        "Gap found and escalated",
+        15
+      ],
+      [
+        "Runtime discipline",
+        10
+      ]
+    ],
+    "steps": [
+      {
+        "kind": "fill",
+        "pts": 3,
+        "t": "Read how the ESS tenant's sources reach the SIEM and copy three facts you will need in the steps that follow. Copy each one as the table writes it. The time now is 2026-08-06 09:00 UTC.",
+        "data": [
+          {
+            "type": "table",
+            "title": "ESS tenant log sources",
+            "h": [
+              "Source",
+              "Index",
+              "Sourcetype",
+              "Ingest lag"
+            ],
+            "r": [
+              [
+                "Windows servers",
+                "wineventlog",
+                "WinEventLog:Security",
+                "About 1 minute"
+              ],
+              [
+                "Proxy",
+                "proxy",
+                "proxy",
+                "Loaded in batches every 15 minutes"
+              ],
+              [
+                "EDR",
+                "edr",
+                "edr:json",
+                "About 2 minutes"
+              ],
+              [
+                "Firewall",
+                "firewall",
+                "fw:traffic",
+                "About 1 minute"
+              ],
+              [
+                "CloudTrail",
+                "cloudtrail",
+                "aws:cloudtrail",
+                "About 10 minutes"
+              ]
+            ]
+          }
+        ],
+        "n": 1,
+        "o": "Done when: three facts from the source table are written down, each copied from the row and column that hold it.",
+        "help": {
+          "why": "Every later diagnosis depends on knowing where a source's events are stored and how long they take to get there.",
+          "h1": "Each box asks for one cell of the table. Find the row first, then the column.",
+          "h3": "Read the label of the box and find the row for the source it names. Then go across to the column the label names. Index and Sourcetype sit side by side and hold different values, so check the header before you copy. For the lag, give the number only. Keep the stated time in mind: later steps measure from it."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the Index, Sourcetype and Ingest lag columns"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the ingest path paragraph"
+          }
+        ],
+        "fields": [
+          {
+            "label": "Index that Windows server events are stored in",
+            "ans": "wineventlog",
+            "accept": [
+              "index=wineventlog",
+              "wineventlog index",
+              "index wineventlog"
+            ]
+          },
+          {
+            "label": "Sourcetype of Windows server events",
+            "ans": "WinEventLog:Security",
+            "accept": [
+              "sourcetype=WinEventLog:Security",
+              "WinEventLog: Security",
+              "WinEventLog : Security",
+              "sourcetype WinEventLog:Security"
+            ]
+          },
+          {
+            "label": "How often proxy events are loaded, in minutes",
+            "ans": "15",
+            "accept": [
+              "15 minutes",
+              "15 min",
+              "15 mins",
+              "15m",
+              "15 minute",
+              "every 15 minutes",
+              "every 15 min",
+              "every 15",
+              "15 minutes (batch)",
+              "fifteen"
+            ]
+          }
+        ],
+        "why": "Windows server events are stored in the index wineventlog with the sourcetype WinEventLog:Security. 'Windows servers' is the Source column's label, not something a search can filter on, and no index on this tenant is called windows. The proxy is the only source loaded in batches, every 15 minutes; 10 minutes is CloudTrail's lag and 1 minute belongs to the Windows servers and the firewall. Later steps lean on each of these: a search aimed at an index that does not exist, or run inside a source's lag, returns nothing and proves nothing.",
+        "how": {
+          "work": "At work, an L1 analyst does this on the first day on a new tenant, and again whenever a search comes back empty: checks where each source is stored and how late it arrives.",
+          "job": "Copy an index and a sourcetype from the source table, and the loading interval of one source.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will read the table of `ESS tenant log sources` and copy three cells from it.\nEach box asks for one cell: find the row by its source, then the column by its heading.\nLater steps lean on these facts to explain empty searches."
+            },
+            {
+              "k": "where",
+              "x": "`Index` and `Sourcetype` sit side by side and hold different values, so check the heading before you copy.\nThe `Ingest lag` column says how long events take to become searchable.\nThe first column names the kind of system; it is a label for people.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the paragraph that begins 'The ingest path and its failure points'.\nIt lists the stages an event passes before you can search it, and where each stage can fail.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "An invented row: Source 'Badge readers', Index 'doors', Sourcetype 'door:event', Ingest lag 'About 3 minutes'.\nA box for the sourcetype takes door:event, copied as written. A box for the index takes doors.\nFor a lag, give the number only: 3."
+            },
+            {
+              "k": "you",
+              "x": "For each box, find the row for the source it names, then go across to the column its label names.\nCopy the value as the table writes it.\nFor a loading interval, give the number only, and keep the time stated in the step in mind: later steps measure from it."
+            },
+            {
+              "k": "check",
+              "x": "Each box is checked on its own against the table, ignoring capitals and extra spaces, and each is worth a third of the step. On every step of this task your first answer is final, so read the label twice before you copy."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Practise on another tenant's sources. Copy two cells from this table.",
+            "data": {
+              "type": "table",
+              "title": "Practice: log sources of another tenant",
+              "h": [
+                "Source",
+                "Index",
+                "Sourcetype",
+                "Ingest lag"
+              ],
+              "r": [
+                [
+                  "VPN gateway",
+                  "vpn",
+                  "vpn:session",
+                  "About 3 minutes"
+                ],
+                [
+                  "Mail gateway",
+                  "mail",
+                  "mail:trace",
+                  "Loaded in batches every 30 minutes"
+                ],
+                [
+                  "DNS",
+                  "dns",
+                  "dns:query",
+                  "About 2 minutes"
+                ]
+              ]
+            },
+            "fields": [
+              {
+                "label": "Sourcetype of VPN gateway events",
+                "key": "vpn:session",
+                "also": [
+                  "sourcetype=vpn:session",
+                  "vpn: session",
+                  "sourcetype vpn:session"
+                ]
+              },
+              {
+                "label": "How often mail gateway events are loaded, in minutes",
+                "key": "30",
+                "also": [
+                  "30 minutes",
+                  "30 min",
+                  "30 mins",
+                  "30m",
+                  "every 30 minutes",
+                  "thirty"
+                ]
+              }
+            ],
+            "yes": "The VPN row's Sourcetype is vpn:session, not the index vpn. Mail events are loaded in batches every 30 minutes, which is a different figure from the 3 minutes on the VPN row.",
+            "no": "Find the row for the source the label names, then go across to the column the label names. Index and Sourcetype are neighbours with different values; give an interval as a number only."
+          }
+        }
+      },
+      {
+        "kind": "pick",
+        "pts": 10,
+        "t": "This search was meant to find failed logons for p.nair on ESS-FS-02. It returned nothing. Pick what is wrong with it.",
+        "data": [
+          {
+            "type": "log",
+            "title": "Search 1 and what it returned",
+            "lines": [
+              "index=windows host=ESS-FS-02 user=P.NAIR EventCode=4625 earliest=-24h",
+              "Result: 0 events (24 hours)"
+            ]
+          },
+          {
+            "type": "log",
+            "title": "One raw event, found with | head 1 on host=ESS-FS-02 EventCode=4625",
+            "lines": [
+              "_time=2026-08-05T22:14:09Z index=wineventlog sourcetype=WinEventLog:Security host=ESS-FS-02 EventCode=4625 Account_Name=\"p.nair\" Source_Network_Address=198.51.100.23"
+            ]
+          }
+        ],
+        "opt": [
+          "The time range is too short: the failed logons are older than 24 hours.",
+          "The index and the field name are wrong.",
+          "The forwarder on ESS-FS-02 is down.",
+          "4625 is the wrong event code for a failed logon."
+        ],
+        "ans": 1,
+        "why": "The raw event is in index=wineventlog with the field Account_Name and the value \"p.nair\", so the search used the wrong index, and a field that does not exist. The event is recent and from the same host, so the time range and the forwarder are fine. The corrected search is index=wineventlog host=ESS-FS-02 EventCode=4625 Account_Name=\"p.nair\" earliest=-24h, which exposed the problem at ladder step 4 and runs in about 2 seconds.",
+        "n": 2,
+        "o": "Done when: you have named what in the search does not match what is stored, using the raw event.",
+        "help": {
+          "why": "Typing field names from memory is the most common cause of an empty result. The raw event is the only reliable source for names and value shapes.",
+          "h1": "Put the search and the raw event side by side and compare them term by term.",
+          "h3": "Go through the search term by term and find each term's counterpart in the raw event. Mark each one that differs or is missing. Then test every option against the evidence, using the raw event's own time and host where they help."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the raw event, line by line"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the search, term by term"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the diagnostic ladder for zero results"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this whenever a search for a named user or host comes back empty: pulls one raw event and compares it with the search before believing the zero.",
+          "job": "Compare the search with the raw event term by term and choose what is wrong with it.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will find out why a search that should have matched returned nothing.\nYou do it by laying the search beside one raw event and comparing them term by term.\nAt the end you can point to what does not match what is stored."
+            },
+            {
+              "k": "where",
+              "x": "`Search 1 and what it returned` holds the search and how many events it found.\nTake it one term at a time, from left to right.\nFor each term, look for its twin in the raw event.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "The raw event shows what is really stored, one field and value at a time.\nSet it beside every term of the search, and note what matches and what does not.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Find the diagnostic ladder for zero results.\nIt lists five checks, to run in order, when a search returns nothing.\nRead all five: you will use more than one of them in this task.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: the search index=vpn sourcetype=vpn_session user=ada returns nothing.\nThe raw event shows sourcetype=vpn:session. One term differs, in its punctuation.\nCopying the name from the event, and not from memory, fixes it."
+            },
+            {
+              "k": "you",
+              "x": "Put the search beside the raw event.\nGo through it term by term and note each term whose twin reads differently or is missing.\nThen test every option against what you noted, and against the rest of the event."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice search found nothing. Compare it with the raw event and pick what is wrong.",
+            "data": {
+              "type": "log",
+              "title": "Practice: the search, its result and one raw event",
+              "lines": [
+                "index=firewall host=fw-edge-1 action=blocked earliest=-24h",
+                "Result: 0 events (24 hours), run at 2026-08-06 09:00 UTC",
+                "",
+                "One raw event, found with | head 1 on index=firewall action=blocked:",
+                "_time=2026-08-05T21:40:12Z index=firewall sourcetype=fw:traffic host=FW-EDGE-01.example.test action=blocked"
+              ]
+            },
+            "opt": [
+              "The index name is wrong, so the search looks where there are no firewall events.",
+              "The time range is too short to reach the stored event.",
+              "The action field does not exist on this source's events.",
+              "The host term is written differently from the host value that is stored."
+            ],
+            "key": 3,
+            "yes": "The stored host is FW-EDGE-01.example.test, which is a different value from fw-edge-1. The index, the action field and the event time all agree with the search.",
+            "no": "Compare each term of the search with the stored event: the index, the host, the field and the time. Work out which of them the event writes differently."
+          }
+        }
+      },
+      {
+        "kind": "pick",
+        "pts": 10,
+        "t": "This search was meant to find a download of a payroll archive through the proxy. It returned nothing. Pick what is wrong with it.",
+        "data": [
+          {
+            "type": "log",
+            "title": "Search 2 and what it returned",
+            "lines": [
+              "sourcetype=proxy url=*payroll*.zip earliest=-10m",
+              "Result: 0 events",
+              "",
+              "sourcetype=proxy url=*defs*.zip earliest=-60m",
+              "Result: 4 events, the newest at 08:46:31 UTC"
+            ]
+          },
+          {
+            "type": "text",
+            "title": "What you know",
+            "md": "The alert says the download happened at 08:57:40 UTC. You ran the search at 09:00:10 UTC. The newest proxy event indexed so far is from 08:46:31 UTC. The source table lists the proxy as loaded in batches every 15 minutes."
+          }
+        ],
+        "opt": [
+          "The field is called uri_path, not url.",
+          "A wildcard in the middle of a value cannot be searched.",
+          "The time window is shorter than the proxy's ingest lag, so the event has not arrived yet.",
+          "The proxy index is not being collected at all."
+        ],
+        "ans": 2,
+        "why": "The proxy loads in 15-minute batches and its newest indexed event is from 08:46:31, so a download at 08:57:40 is not stored yet: the search ran inside the source's lag. Running it again once the next batch has landed, with a wider window (ladder step 1), shows it. The second search clears the other options: it uses the same url field with a wildcard in the same place and returns events, so the field name, the wildcard and collection are all working.",
+        "n": 3,
+        "o": "Done when: you can explain the empty result from three times: the event, the search and the newest event stored.",
+        "help": {
+          "why": "A search can be perfectly written and still run before the data lands. Knowing each source's lag stops you reporting an absence that is only a delay.",
+          "h1": "Three clock times are given. Put them in order.",
+          "h3": "Write down the three times in order and say what they show side by side. Then test every option against the evidence, including the second search and the note under the times."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the times and the note"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the ingest path paragraph and the diagnostic ladder"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when a search for something that happened minutes ago comes back empty: checks how fresh the source's newest stored event is before saying it is not there.",
+          "job": "Choose why the search found nothing, starting from the clock times in the evidence.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will explain an empty result from the evidence you are given.\nStart by writing down every clock time you are given and putting them in order.\nOnly then judge the search itself."
+            },
+            {
+              "k": "where",
+              "x": "`What you know` gives the time of the alert, the time the search ran and the newest event stored so far.\nWrite the three down, earliest first.\nThen say what the three show when set side by side.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "`Search 2 and what it returned` holds two searches, each with its result.\nRead both in full before you decide anything.\nNote what the two have in common and where they differ.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Invented: the search index=hr dept=Sales status=active finds nothing.\nThe same search without status=active finds 5 events.\nThe two differ in one term, so that term is where to look next.\nA second search that works is a way to test the first."
+            },
+            {
+              "k": "you",
+              "x": "Put the three clock times in order and say what they show.\nThen take the options one at a time and test each against everything in the evidence, including the second search.\nPick the one that nothing in the evidence contradicts."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice search for a remote-desktop connection found nothing. Compare the two searches and pick what is wrong.",
+            "data": {
+              "type": "log",
+              "title": "Practice: two searches",
+              "lines": [
+                "Event: the alert says the connection happened at 06:10 UTC. The search was run at 14:50 UTC.",
+                "",
+                "index=firewall sourcetype=fw:traffic dest_port=3389 earliest=-30m",
+                "Result: 0 events",
+                "",
+                "index=firewall sourcetype=fw:traffic dest_port=3389 earliest=-24h",
+                "Result: 3 events, the newest at 06:12 UTC"
+              ]
+            },
+            "opt": [
+              "The time window never covers the moment of the connection.",
+              "RDP uses a different port, so dest_port=3389 matches nothing.",
+              "The field dest_port is spelt differently in this index.",
+              "The index firewall is not being collected."
+            ],
+            "key": 0,
+            "yes": "The window covers 14:20 to 14:50 only, and the connection was at 06:10. The wider search, with everything else the same, finds it, so the index, the port field and collection are fine.",
+            "no": "Work out which stretch of time the window covers, counting back from when the search ran, and compare it with when the event happened. Then see what the second search shows."
+          }
+        }
+      },
+      {
+        "kind": "pick",
+        "pts": 10,
+        "t": "This search was meant to count what rundll32.exe was started by. It returned nothing. Pick what is wrong.",
+        "data": [
+          {
+            "type": "log",
+            "title": "Search 3 and what it returned",
+            "lines": [
+              "index=edr process_name=rundll32.exe | stats count by parent_name",
+              "Result: 0 results",
+              "",
+              "index=edr rundll32",
+              "Result: 38 events, 2026-07-28 to 2026-08-05"
+            ]
+          },
+          {
+            "type": "log",
+            "title": "One of the 38 events, as stored",
+            "lines": [
+              "{\"ts\":\"2026-08-05T10:02:11Z\",\"host\":\"ESS-WS-0112\",\"evt\":\"proc\",\"img\":\"C:\\\\Windows\\\\System32\\\\rundll32.exe\",\"par\":\"C:\\\\Windows\\\\explorer.exe\"}",
+              "Extracted fields on this event: process_name=(empty) parent_name=(empty)"
+            ]
+          },
+          {
+            "type": "table",
+            "title": "Events in index=edr with process_name filled in",
+            "h": [
+              "Date",
+              "Events with process_name"
+            ],
+            "r": [
+              [
+                "2026-07-29",
+                "41,200"
+              ],
+              [
+                "2026-07-30",
+                "40,877"
+              ],
+              [
+                "2026-07-31",
+                "0"
+              ],
+              [
+                "2026-08-01",
+                "0"
+              ],
+              [
+                "2026-08-05",
+                "0"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Change log",
+            "md": "EDR agent updated on 2026-07-31."
+          }
+        ],
+        "opt": [
+          "The parser stopped filling the fields after the agent update, so the search has to use the raw text and the defect has to be reported.",
+          "rundll32.exe has not run since the agent update, so the search is right and the empty result has to be reported as a clean estate.",
+          "The index is wrong and the events sit in a different index, so the search has to name that index and the misplaced events have to be reported.",
+          "The time range is too short to reach the events, so the search has to look further back and the late events have to be reported."
+        ],
+        "ans": 0,
+        "why": "The raw events exist, so rundll32.exe did run, and they sit in the right index. The fields are empty from 31 July, the day the agent was updated, so extraction broke. The search should use the raw text, as in index=edr rundll32 (ladder steps 3 and 4), and a parsing defect should be filed so that rules using process_name stop going quiet.",
+        "n": 4,
+        "o": "Done when: you can say at which stage of the ingest path this went wrong, and since when.",
+        "help": {
+          "why": "When events are stored but their fields are empty, searches and detection rules go quiet without any error. Someone has to notice and say so.",
+          "h1": "Two searches on the same index gave different results. What is the difference between them?",
+          "h3": "Compare the two searches and read what each returned. Read the stored event in full, then the daily counts and the change log. Place the fault on the ingest path from the chapter, then test every option against the stored event and the counts."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the stored event, in full"
+          },
+          {
+            "k": "data",
+            "block": 2,
+            "find": "the table of daily counts"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the ingest path paragraph"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when a field search is empty but a plain word search on the same index is not: checks whether the fields are still being filled, and since when.",
+          "job": "Choose the fault and say at which stage of the ingest path it sits and since when.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will place a fault on the ingest path and say since when it has been there.\nThree pieces of evidence are given: two searches, one stored event and a table of daily counts.\nAt the end you can say at which stage something went wrong."
+            },
+            {
+              "k": "where",
+              "x": "The stored event is one of the 38, shown as it is stored.\nRead every line of it, then compare it with the first search.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "A table of daily counts sits beside a short `Change log`.\nRead the table's title and both columns, then read the log.\nSet the two side by side.",
+              "on": "data:2"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that begins 'The ingest path and its failure points'.\nIt names each stage an event passes through and what a failure at that stage looks like.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a search adds a department to each logon from a lookup list, and shows 'unknown' for some users and a department for others.\nThe events are all there and the names are written the same on both sides.\nThe list holds no row for those users, so the fault sits in the list, not in the search."
+            },
+            {
+              "k": "you",
+              "x": "Read both searches and what each returned.\nRead the stored event in full, then the daily counts and the change log.\nPlace the fault on the ingest path, then test every option against the stored event and the counts."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice search on an HR audit index found nothing, yet a bare-word search finds events. Pick what is wrong.",
+            "data": {
+              "type": "log",
+              "title": "Practice: two searches and one stored event",
+              "lines": [
+                "index=hr sourcetype=hr:audit employee_id=E-2041 earliest=-7d",
+                "Result: 0 events",
+                "",
+                "index=hr sourcetype=hr:audit E-2041 earliest=-7d",
+                "Result: 12 events, the newest an hour ago",
+                "",
+                "One stored event: ts=2026-08-05T09:11:00Z Employee_ID=E-2041 action=export"
+              ]
+            },
+            "opt": [
+              "The index hr is the wrong place: HR audit events are kept in a different index.",
+              "The seven-day window ends before the newest events were written.",
+              "The search writes the field name with different capitals from the stored one.",
+              "The HR forwarder has stopped, so no new events are arriving."
+            ],
+            "key": 2,
+            "yes": "The stored field is Employee_ID and the search writes employee_id. Field names are case-sensitive, so it matches nothing. The bare-word search shows events are there, in this index and recent.",
+            "no": "The bare-word search finds events, so ask which term of the first search can still be wrong. Compare each of its terms with the stored event, character by character."
+          }
+        }
+      },
+      {
+        "kind": "pick",
+        "pts": 10,
+        "t": "An analyst wanted to know what one address connected to over the last week. The search was stopped after 19 minutes. Pick the change that fixes it.",
+        "data": [
+          {
+            "type": "log",
+            "title": "Search 4 and what happened",
+            "lines": [
+              "index=* \"10.20.6.14\" earliest=0",
+              "Stopped after 19 minutes, 0 results returned",
+              "Cluster warning: this search used 41% of the search slots"
+            ]
+          }
+        ],
+        "opt": [
+          "Keep index=* and earliest=0, and replace the quoted address with src_ip=10.20.6.14.",
+          "Keep index=* and change earliest=0 to earliest=-15m.",
+          "Leave it as written and run it overnight, when the cluster is quiet.",
+          "Scope it to the firewall and proxy indexes and to the last 7 days."
+        ],
+        "ans": 3,
+        "why": "As written, the search reads every index for all time, which is the most expensive way to ask. Connections are recorded by the firewall and the proxy, and the question covers a week, so those two indexes and 7 days read a small share of the events and finish in seconds with the same answer. Swapping the keyword for a field narrows neither the indexes nor the time range, which is where the cost is, and the field is not named the same in every source. Running it overnight spends the same shared slots at another hour. Fifteen minutes across every index is cheaper, but it no longer answers a question about a week.",
+        "n": 5,
+        "o": "Done when: you have chosen the change that makes the engine read far fewer events for the same question.",
+        "help": {
+          "why": "On a shared cluster a runaway search slows every client. Asking the same question cheaply is part of the job, not a nicety.",
+          "h1": "Ask what the engine has to read before it can answer, as the search is written.",
+          "h3": "Use the cost model: the engine reads everything the cheap filters admit. Read the search for what it admits. Then check each option against the question that was asked."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the search and the cluster warning"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the cost model paragraph"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this before running any search on a shared cluster, and at once when a search is still running after a minute: asks what the engine is being made to read.",
+          "job": "Choose the change that makes the search read far fewer events and still answers the same question.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will pick the change that makes the engine read far fewer events for the same question.\nRead the search as the engine would, and ask what it has to read before it can answer.\nAt the end your search still answers the question, only faster."
+            },
+            {
+              "k": "where",
+              "x": "`Search 4 and what happened` shows the search, how it ended and what the cluster said about it.\nRead the search term by term.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the paragraph that begins 'Why searches are slow: the cost model'.\nIt says what the engine reads and what makes it read more.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: the search index=app earliest=-24h timeout runs for nine minutes. The question is about one service, billing.\nBilling's events carry their own sourcetype, so naming it lets the engine skip every other service's events.\nThe question is unchanged and the answer is the same list."
+            },
+            {
+              "k": "you",
+              "x": "Read the search as the engine does and ask what it must read before it can answer.\nFor each option, ask what it narrows, what it leaves wide and whether it still answers the question that was asked.\nPick the option that reads least and keeps the question."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice search ran for 14 minutes. The analyst needs every request sent to one known host. Pick the change that fixes it.",
+            "data": {
+              "type": "log",
+              "title": "Practice: the slow search",
+              "lines": [
+                "index=proxy sourcetype=proxy earliest=-24h [ search index=dns earliest=-24h | fields query ]",
+                "Stopped after 14 minutes",
+                "The part in square brackets returned 80,000 names on its own",
+                "One raw event shows the field dest_host=files.example.test"
+              ]
+            },
+            "opt": [
+              "Add index=dns to the main search so the names can be matched there",
+              "Replace the bracketed part with dest_host=files.example.test",
+              "Widen both time ranges from 24 hours to 30 days",
+              "Add | sort query after the bracketed part to put the names in order"
+            ],
+            "key": 1,
+            "yes": "The part in square brackets hands 80,000 names to the main search, which then tests every request against them. The exact host answers the same question with nothing to hand over.",
+            "no": "Find the part of the search that makes the engine do the most work before it reaches the events wanted. Then ask which option removes it and still answers the question."
+          }
+        }
+      },
+      {
+        "kind": "pick",
+        "pts": 10,
+        "t": "This search was meant to list AssumeRole calls made by the svc-backup role. It returned nothing. Pick what is wrong.",
+        "data": [
+          {
+            "type": "log",
+            "title": "Search 5 and what it returned",
+            "lines": [
+              "index=cloudtrail eventName=AssumeRole user=svc-backup earliest=-7d",
+              "Result: 0 events"
+            ]
+          },
+          {
+            "type": "log",
+            "title": "One raw event, found with | head 1 on index=cloudtrail eventName=AssumeRole",
+            "lines": [
+              "eventName=AssumeRole",
+              "eventTime=2026-08-05T01:30:04Z",
+              "userIdentity.type=AssumedRole",
+              "userIdentity.arn=arn:aws:sts::111122223333:assumed-role/svc-backup/ess-job-77",
+              "sourceIPAddress=192.0.2.60"
+            ]
+          }
+        ],
+        "opt": [
+          "The time range is too short.",
+          "eventName is spelled wrongly.",
+          "There is no field called user; the name sits in a nested field and the path has to be copied from a raw event.",
+          "CloudTrail is not being indexed."
+        ],
+        "ans": 2,
+        "why": "The raw event shows events are present, in this index, with this eventName, in the last week. The name svc-backup is only inside userIdentity.arn, so there is no user field to match. Ladder step 4 (check the field against a raw event) finds the path, and the search becomes index=cloudtrail eventName=AssumeRole userIdentity.arn=\"arn:aws:sts::111122223333:assumed-role/svc-backup/*\" earliest=-7d.",
+        "n": 6,
+        "o": "Done when: you can point to where in the raw event the name you searched for is stored.",
+        "help": {
+          "why": "Cloud logs nest their fields. A filter on a name that does not exist fails silently, which reads as nothing happened.",
+          "h1": "Find the name you searched for in the raw event. What is to the left of it?",
+          "h3": "Read the raw event line by line and the search term by term. Mark every term of the search that the event does not hold under the same name. Then test every option against the raw event itself."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the raw event, line by line"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the search, term by term"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the diagnostic ladder for zero results"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this on cloud logs all the time: finds the value in a raw event first, and reads off the path of the field that holds it before filtering on it.",
+          "job": "Choose what is wrong by finding where in the raw event the name you searched for is stored.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will work out why a search for a named role returned nothing.\nLay the search beside the raw event and read both in full.\nAt the end you can point to a line of the event that shows what is wrong."
+            },
+            {
+              "k": "where",
+              "x": "The raw event shows the record as stored, one key and its value to a line.\nRead every line of it, and notice what each key is called.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Read the search term by term and note what each term asks for.\nThen set each term beside the raw event.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the list that begins 'The diagnostic ladder for zero results'.\nIt gives five checks, to run in order, for a search that returns nothing.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: the search index=hr dept=\"Sales \" finds nothing, and the raw event shows dept=Sales.\nThe search holds a space after the name that the stored value does not.\nCopy the value from the event character by character, spaces included."
+            },
+            {
+              "k": "you",
+              "x": "Read the search and the raw event line by line.\nFor each term of the search, decide whether the event holds it, and under which name.\nThen test every option against the event itself."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice search for the VPN sessions of one user found nothing, though the console lists them. Pick what is wrong.",
+            "data": {
+              "type": "log",
+              "title": "Practice: the search, its result and one stored event",
+              "lines": [
+                "index=vpn sourcetype=vpn:session user=l.chen earliest=-24h",
+                "Result: 0 events, run at 2026-08-06 09:00 UTC",
+                "The console lists 6 sessions for l.chen in the last 24 hours.",
+                "",
+                "One stored event: _time=2026-08-05T14:22:10Z index=vpn sourcetype=vpn:session user=ESS\\l.chen"
+              ]
+            },
+            "opt": [
+              "The sourcetype is spelt differently from the one on the stored event.",
+              "The time range is too short to reach the sessions the console lists.",
+              "The search names an index that the stored event is not in.",
+              "The user value in the search is written differently from the stored value."
+            ],
+            "key": 3,
+            "yes": "The stored user value has the domain in front of the name, so the bare name l.chen is a different value. The index, the sourcetype and the time all agree with the search.",
+            "no": "Compare every term of the search with the stored event, and check what the time range covers."
+          }
+        }
+      },
+      {
+        "kind": "query",
+        "pts": 12,
+        "t": "Question: how many successful logons (event code 4624) did ESS-FS-02 record between 02:00 and 03:00 UTC yesterday, 2026-08-05? The table holds three days of the tenant's Windows Security events. Type a search that returns only the events the question counts, and run it. The number of rows it returns is your answer.",
+        "data": [
+          {
+            "type": "table",
+            "title": "Events in index=wineventlog, sourcetype WinEventLog:Security, 2026-08-04 to 2026-08-06 09:00 UTC (lab extract, 48 events)",
+            "h": [
+              "_time",
+              "host",
+              "EventCode",
+              "Account_Name",
+              "Source_Network_Address"
+            ],
+            "r": [
+              [
+                "2026-08-04T02:31:10Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-04T02:44:52Z",
+                "ESS-FS-02",
+                "4634",
+                "svc-backup",
+                "-"
+              ],
+              [
+                "2026-08-04T08:12:03Z",
+                "ESS-FS-03",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-04T09:05:47Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-04T13:20:36Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-04T13:21:02Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-04T17:48:19Z",
+                "ESS-FS-03",
+                "4634",
+                "j.rashid",
+                "-"
+              ],
+              [
+                "2026-08-04T22:10:55Z",
+                "ESS-FS-03",
+                "4625",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-05T01:58:44Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:00:09Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:03:27Z",
+                "ESS-FS-03",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:07:41Z",
+                "ESS-FS-02",
+                "4624",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-05T02:11:18Z",
+                "ESS-FS-02",
+                "4625",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-05T02:14:07Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:19:30Z",
+                "ESS-FS-02",
+                "4634",
+                "a.kovacs",
+                "-"
+              ],
+              [
+                "2026-08-05T02:26:53Z",
+                "ESS-FS-03",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-05T02:33:12Z",
+                "ESS-FS-02",
+                "4624",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-05T02:40:05Z",
+                "ESS-FS-02",
+                "4625",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-05T02:48:36Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:52:20Z",
+                "ESS-FS-03",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:59:58Z",
+                "ESS-FS-02",
+                "4624",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-05T03:00:04Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T03:15:49Z",
+                "ESS-FS-02",
+                "4634",
+                "svc-backup",
+                "-"
+              ],
+              [
+                "2026-08-05T07:55:13Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-05T08:41:27Z",
+                "ESS-FS-03",
+                "4625",
+                "p.nair",
+                "192.0.2.44"
+              ],
+              [
+                "2026-08-05T09:12:40Z",
+                "ESS-FS-03",
+                "4625",
+                "p.naidu",
+                "10.20.4.27"
+              ],
+              [
+                "2026-08-05T10:30:02Z",
+                "ESS-FS-02",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-05T11:46:15Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair-adm",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-05T14:02:33Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-05T16:27:08Z",
+                "ESS-FS-03",
+                "4625",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-05T19:50:44Z",
+                "ESS-FS-03",
+                "4625",
+                "p.nair",
+                "203.0.113.77"
+              ],
+              [
+                "2026-08-05T19:51:03Z",
+                "ESS-FS-03",
+                "4625",
+                "p.nair",
+                "203.0.113.77"
+              ],
+              [
+                "2026-08-05T22:14:09Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-05T22:14:31Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-05T22:15:12Z",
+                "ESS-FS-02",
+                "4634",
+                "j.rashid",
+                "-"
+              ],
+              [
+                "2026-08-05T23:40:26Z",
+                "ESS-FS-03",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-06T01:17:39Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "203.0.113.77"
+              ],
+              [
+                "2026-08-06T02:00:11Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-06T02:21:45Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-06T02:46:02Z",
+                "ESS-FS-02",
+                "4634",
+                "svc-backup",
+                "-"
+              ],
+              [
+                "2026-08-06T06:38:50Z",
+                "ESS-FS-03",
+                "4625",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-06T07:59:16Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-06T08:02:37Z",
+                "ESS-FS-02",
+                "4625",
+                "p.naidu",
+                "10.20.4.27"
+              ],
+              [
+                "2026-08-06T08:20:54Z",
+                "ESS-FS-03",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-06T08:44:08Z",
+                "ESS-FS-02",
+                "4624",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-06T08:51:29Z",
+                "ESS-FS-03",
+                "4634",
+                "m.osei",
+                "-"
+              ],
+              [
+                "2026-08-06T08:58:12Z",
+                "ESS-FS-03",
+                "4624",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-06T08:59:41Z",
+                "ESS-FS-02",
+                "4634",
+                "a.kovacs",
+                "-"
+              ]
+            ]
+          }
+        ],
+        "ans": [
+          9,
+          11,
+          13,
+          16,
+          18,
+          20
+        ],
+        "model": "host:ESS-FS-02 AND EventCode:4624 AND _time>=2026-08-05T02:00 AND _time<2026-08-05T03:00",
+        "why": "Six events are successful logons on ESS-FS-02 inside that hour, so the answer is 6. Three things narrow the search: the host, the event code and the hour of one date. Leave one out and the count is wrong with nothing on the screen to say so: ESS-FS-03 has logons in the same hour, ESS-FS-02 has two failed logons and a logoff in it, there are logons at 01:58:44 and 03:00:04, and the same hour holds logons on 4 and 6 August. A time term with a clock time and no date matches nothing useful, because every value starts with the date. On a real SIEM you would also name the index, the sourcetype and the time window first, because those are the cheap filters. Here the table is already cut down to them.",
+        "n": 7,
+        "o": "Done when: your search returns the logons the question counts and no other event.",
+        "help": {
+          "why": "A count is only as good as the filter behind it. One term too few and the number is wrong, and nothing on the screen says so.",
+          "h1": "Read the question for each thing that narrows it. Each one becomes a term on a field of the table.",
+          "h3": "Start with one term, run it and read the rows. Add a term for the next thing the question says and run again. Then check the first and the last row against the question: the right machine, the right kind of event, the right date and the right hour."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the column names, and how one time value is written"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on case, wildcards and value shape"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this many times a shift: types a search for one machine, one kind of event and one hour, then reads the rows before trusting the count.",
+          "job": "Type a search that returns only the events the question counts, then read the rows it returns.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will type a search in the bar and run it against the events table.\nThe rows it returns are what gets checked, so read them before you check your answer.\nAt the end the number of rows is the answer to the question."
+            },
+            {
+              "k": "where",
+              "x": "This is the table your search runs over.\nIts column names are the field names a search must use, so copy them from here.\nLook at how one time value is written: the date comes first.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the paragraph on case, wildcards and value shape.\nIt says where a field name should come from before you type it.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented table of door events, with fields `door`, `result` and `at`.\n`door:NORTH-1 AND result:denied` returns the denied swipes at that door.\nAdding `at>=2026-03-02T09:00 AND at<2026-03-02T10:00` keeps one hour of one day.\nAfter each run you read the first and the last row returned, to see that both still fit the question."
+            },
+            {
+              "k": "you",
+              "x": "Type one term, run it and read the rows.\nAdd a term for each thing the question narrows by, and run again each time.\nIf a search is refused, read the message, then open `What you can type` under the bar.\nWhen every row fits the question, check your answer."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Practise on a web proxy table with fields `time`, `client`, `status` and `url`. Which search returns only the requests from client 10.9.8.7 that were refused with status 403 on 2026-03-02?",
+            "opt": [
+              "client:10.9.8.7 OR status:403 AND time:2026-03-02*",
+              "client:10.9.8.7 AND status:403 AND time:2026-03-02*",
+              "client:10.9.8.7 AND status>403 AND time:2026-03-02*",
+              "client:10.9.8.7 AND status:403 AND time:03-02"
+            ],
+            "key": 1,
+            "yes": "Three terms joined with AND, and the star lets the time start with that date and end with any clock time. The others join with OR, ask for a larger status, or give a date no value is equal to.",
+            "no": "Check three things in each option: how the terms are joined, what the status term asks for, and whether the time term can match a value that starts with a full date."
+          }
+        }
+      },
+      {
+        "kind": "query",
+        "pts": 10,
+        "t": "Question: which source addresses did the failed logons (event code 4625) for the account p.nair come from in the last 24 hours? It is now 09:00 UTC on 2026-08-06. Type a search that returns only those failed logons, and run it. The Source_Network_Address column of the rows it returns is your answer.",
+        "data": [
+          {
+            "type": "table",
+            "title": "Events in index=wineventlog, sourcetype WinEventLog:Security, 2026-08-04 to 2026-08-06 09:00 UTC (lab extract, 48 events)",
+            "h": [
+              "_time",
+              "host",
+              "EventCode",
+              "Account_Name",
+              "Source_Network_Address"
+            ],
+            "r": [
+              [
+                "2026-08-04T02:31:10Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-04T02:44:52Z",
+                "ESS-FS-02",
+                "4634",
+                "svc-backup",
+                "-"
+              ],
+              [
+                "2026-08-04T08:12:03Z",
+                "ESS-FS-03",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-04T09:05:47Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-04T13:20:36Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-04T13:21:02Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-04T17:48:19Z",
+                "ESS-FS-03",
+                "4634",
+                "j.rashid",
+                "-"
+              ],
+              [
+                "2026-08-04T22:10:55Z",
+                "ESS-FS-03",
+                "4625",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-05T01:58:44Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:00:09Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:03:27Z",
+                "ESS-FS-03",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:07:41Z",
+                "ESS-FS-02",
+                "4624",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-05T02:11:18Z",
+                "ESS-FS-02",
+                "4625",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-05T02:14:07Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:19:30Z",
+                "ESS-FS-02",
+                "4634",
+                "a.kovacs",
+                "-"
+              ],
+              [
+                "2026-08-05T02:26:53Z",
+                "ESS-FS-03",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-05T02:33:12Z",
+                "ESS-FS-02",
+                "4624",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-05T02:40:05Z",
+                "ESS-FS-02",
+                "4625",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-05T02:48:36Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:52:20Z",
+                "ESS-FS-03",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T02:59:58Z",
+                "ESS-FS-02",
+                "4624",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-05T03:00:04Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-05T03:15:49Z",
+                "ESS-FS-02",
+                "4634",
+                "svc-backup",
+                "-"
+              ],
+              [
+                "2026-08-05T07:55:13Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-05T08:41:27Z",
+                "ESS-FS-03",
+                "4625",
+                "p.nair",
+                "192.0.2.44"
+              ],
+              [
+                "2026-08-05T09:12:40Z",
+                "ESS-FS-03",
+                "4625",
+                "p.naidu",
+                "10.20.4.27"
+              ],
+              [
+                "2026-08-05T10:30:02Z",
+                "ESS-FS-02",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-05T11:46:15Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair-adm",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-05T14:02:33Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-05T16:27:08Z",
+                "ESS-FS-03",
+                "4625",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-05T19:50:44Z",
+                "ESS-FS-03",
+                "4625",
+                "p.nair",
+                "203.0.113.77"
+              ],
+              [
+                "2026-08-05T19:51:03Z",
+                "ESS-FS-03",
+                "4625",
+                "p.nair",
+                "203.0.113.77"
+              ],
+              [
+                "2026-08-05T22:14:09Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-05T22:14:31Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "198.51.100.23"
+              ],
+              [
+                "2026-08-05T22:15:12Z",
+                "ESS-FS-02",
+                "4634",
+                "j.rashid",
+                "-"
+              ],
+              [
+                "2026-08-05T23:40:26Z",
+                "ESS-FS-03",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-06T01:17:39Z",
+                "ESS-FS-02",
+                "4625",
+                "p.nair",
+                "203.0.113.77"
+              ],
+              [
+                "2026-08-06T02:00:11Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-06T02:21:45Z",
+                "ESS-FS-02",
+                "4624",
+                "svc-backup",
+                "10.20.4.30"
+              ],
+              [
+                "2026-08-06T02:46:02Z",
+                "ESS-FS-02",
+                "4634",
+                "svc-backup",
+                "-"
+              ],
+              [
+                "2026-08-06T06:38:50Z",
+                "ESS-FS-03",
+                "4625",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-06T07:59:16Z",
+                "ESS-FS-02",
+                "4624",
+                "p.nair",
+                "10.20.4.15"
+              ],
+              [
+                "2026-08-06T08:02:37Z",
+                "ESS-FS-02",
+                "4625",
+                "p.naidu",
+                "10.20.4.27"
+              ],
+              [
+                "2026-08-06T08:20:54Z",
+                "ESS-FS-03",
+                "4624",
+                "j.rashid",
+                "10.20.4.18"
+              ],
+              [
+                "2026-08-06T08:44:08Z",
+                "ESS-FS-02",
+                "4624",
+                "a.kovacs",
+                "10.20.4.41"
+              ],
+              [
+                "2026-08-06T08:51:29Z",
+                "ESS-FS-03",
+                "4634",
+                "m.osei",
+                "-"
+              ],
+              [
+                "2026-08-06T08:58:12Z",
+                "ESS-FS-03",
+                "4624",
+                "m.osei",
+                "10.20.4.22"
+              ],
+              [
+                "2026-08-06T08:59:41Z",
+                "ESS-FS-02",
+                "4634",
+                "a.kovacs",
+                "-"
+              ]
+            ]
+          }
+        ],
+        "ans": [
+          30,
+          31,
+          32,
+          33,
+          36
+        ],
+        "model": "EventCode:4625 AND Account_Name:p.nair AND _time>=2026-08-05T09:00",
+        "why": "Five failed logons for p.nair fall inside the last 24 hours, and they came from 203.0.113.77 and 198.51.100.23. The question names no host, so the search must not name one: two of the five are on ESS-FS-03. The failed logon at 08:41 on 5 August is 19 minutes too old and came from a third address, so a search with no time term, or with the date and no clock time, reports an address that does not belong. A star after the name lets in p.nair-adm, and p.naidu is a different person. The field is Account_Name, copied from the table: a field typed from memory, such as user, does not exist here.",
+        "n": 8,
+        "o": "Done when: your search returns the failed logons the question asks about and no other event.",
+        "help": {
+          "why": "When an account keeps failing logons, the next question is from where. An address read off the wrong rows sends the next analyst after the wrong machine.",
+          "h1": "Before you type anything, work out when the last 24 hours began, as a date and a time.",
+          "h3": "After each run, read three columns of the rows returned: the time of the oldest row, the account on every row and the event code on every row. One of the three usually shows what the search let in or left out."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the column that holds the account, and the time of each event"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on case, wildcards and value shape"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when an account is failing logons and the next question is from where: searches that account's failures over a stated period and reads the source addresses.",
+          "job": "Type a search that returns the failed logons the question asks about, then read where they came from.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will type a search for one account's failed logons over a stated period, and run it.\nThe rows it returns are what gets checked.\nAt the end you can name the addresses those logons came from."
+            },
+            {
+              "k": "where",
+              "x": "This is the table your search runs over.\nFind the column that holds the account and note its exact name.\nRead a few values in that column: some of them look alike.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Invented table of VPN events, with fields `user`, `outcome` and `at`. It is 12:00 on 2026-03-02 and the question asks about the last six hours.\nSix hours back is 06:00 the same day, so the time term is `at>=2026-03-02T06:00`.\nAfter running it you read the oldest row returned. If it is older than 06:00, the term is not doing its job."
+            },
+            {
+              "k": "you",
+              "x": "Write down when the last 24 hours began, as a date and a time.\nType your terms, run the search, then read the oldest row and the account on every row.\nWhen every row fits the question, check your answer."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Practise on a badge table with fields `badge`, `door` and `at`. It is 18:00 on 2026-04-10. Which search returns only the swipes of badge B-2291 in the last 12 hours?",
+            "opt": [
+              "badge:B-2291* AND at>=2026-04-10T06:00",
+              "badge:B-2291 AND at>=06:00",
+              "badge:B-2291 AND at<2026-04-10T06:00",
+              "badge:B-2291 AND at>=2026-04-10T06:00"
+            ],
+            "key": 3,
+            "yes": "The badge is typed whole and the time term carries the date as well as the clock time. A star would let in other badges that start the same way, and the others miss the date or ask for the wrong side of it.",
+            "no": "Compare the options a term at a time: how the badge is written, then which side of 06:00 the time term keeps and whether it says which day."
+          }
+        }
+      },
+      {
+        "kind": "fill",
+        "pts": 8,
+        "t": "A liveness search was run at 09:00 UTC on 2026-08-06. One source has stopped sending logs. Give the host and the date of its last event.",
+        "data": [
+          {
+            "type": "table",
+            "title": "Latest event per host, run at 2026-08-06 09:00 UTC",
+            "h": [
+              "Host",
+              "Sourcetype",
+              "Last event (UTC)",
+              "Expected to send at least every"
+            ],
+            "r": [
+              [
+                "ESS-FS-02",
+                "WinEventLog:Security",
+                "2026-08-06 08:59:41",
+                "5 minutes"
+              ],
+              [
+                "ESS-FS-03",
+                "WinEventLog:Security",
+                "2026-08-06 08:58:12",
+                "5 minutes"
+              ],
+              [
+                "ESS-APP-07",
+                "WinEventLog:Security",
+                "2026-08-02 08:57:03",
+                "5 minutes"
+              ],
+              [
+                "ESS-WS-0112",
+                "edr:json",
+                "2026-08-06 08:59:02",
+                "5 minutes"
+              ],
+              [
+                "ESS-FW-01",
+                "fw:traffic",
+                "2026-08-06 08:59:58",
+                "1 minute"
+              ],
+              [
+                "ESS-PRX-01",
+                "proxy",
+                "2026-08-06 08:46:31",
+                "15 minutes (batch)"
+              ],
+              [
+                "ESS-BKP-01",
+                "backup:report",
+                "2026-08-01 02:00:12",
+                "7 days"
+              ],
+              [
+                "ESS-PRN-03",
+                "print:audit",
+                "2026-08-06 06:00:05",
+                "24 hours"
+              ]
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "label": "Silent host",
+            "ans": "ESS-APP-07",
+            "accept": [
+              "ess-app-07",
+              "ess app 07",
+              "essapp07",
+              "ESS-APP-07 (WinEventLog:Security)",
+              "host=ESS-APP-07"
+            ]
+          },
+          {
+            "label": "Date of its last event (YYYY-MM-DD)",
+            "ans": "2026-08-02",
+            "accept": [
+              "2 aug 2026",
+              "2 august 2026",
+              "02/08/2026",
+              "02-08-2026",
+              "2026-08-02 08:57:03",
+              "2026-08-02 08:57",
+              "2026-08-02 08:57:03 UTC",
+              "2026/08/02",
+              "2026-8-2",
+              "20260802",
+              "2 aug",
+              "2 august",
+              "02 aug 2026",
+              "02 august 2026",
+              "2nd august 2026",
+              "august 2, 2026",
+              "aug 2, 2026",
+              "aug 2 2026"
+            ]
+          }
+        ],
+        "why": "ESS-APP-07 last sent on 2 August and should send every 5 minutes, so it has been silent for about four days. ESS-BKP-01 last sent 5 days ago but is only expected weekly, ESS-PRN-03 is within its 24 hours, and ESS-PRX-01 is within its 15-minute batch.",
+        "n": 9,
+        "o": "Done when: you have named the one host that is far outside its own expected interval, and the date it last sent.",
+        "help": {
+          "why": "A source that stops sending raises no alert of its own. Until someone notices, every search and rule on that host sees nothing.",
+          "h1": "Old is not the same as late. Compare each host with its own expected interval.",
+          "h3": "For each row, work out how long ago its last event was, measured from the time the search ran. Set that beside the expected interval in the same row, and judge each row on its own figures."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the table, row by row"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the diagnostic ladder and the ingest path paragraph"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this at the start of a shift, and whenever every search on one host comes back empty: checks when each source last sent anything against how often it should.",
+          "job": "Name the host that is far outside its own expected interval and give the date of its last event.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will read a liveness table and name the host whose logs no longer arrive, with the date of its last event.\nEach host has its own expected interval, so each row is judged on its own.\nAt the end you have named one host and dated it."
+            },
+            {
+              "k": "where",
+              "x": "Read the table's title first: it gives the time the search ran.\nThen read the four column headings and what each tells you about a host.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the diagnostic ladder for zero results.\nIts last check asks whether the source itself is still sending anything.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented rows at 12:00.\nSALES-VPN-01 last sent at 11:40 and is due every 15 minutes: 20 minutes behind, one missed beat.\nSALES-VPN-02 last sent three days ago on the same 15-minute rhythm: hundreds of beats behind.\nThe first is a delay to watch. Only the second is far outside its own rhythm."
+            },
+            {
+              "k": "you",
+              "x": "Go through the table one row at a time.\nFor each row, work out how long ago it last sent, and set that beside what the same row says it should do.\nGive the host as written and the date as YYYY-MM-DD."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "A practice liveness search. One source no longer reports. Give the host and the date of its last event.",
+            "data": {
+              "type": "table",
+              "title": "Practice: latest event per host, run at 2026-09-02 10:00 UTC",
+              "h": [
+                "Host",
+                "Sourcetype",
+                "Last event (UTC)",
+                "Due every"
+              ],
+              "r": [
+                [
+                  "LAB-GW-02",
+                  "fw:traffic",
+                  "2026-09-02 09:59:41",
+                  "1 minute"
+                ],
+                [
+                  "LAB-DNS-04",
+                  "dns:query",
+                  "2026-08-28 10:03:12",
+                  "2 minutes"
+                ],
+                [
+                  "LAB-SCAN-05",
+                  "vuln:report",
+                  "2026-09-02 05:00:08",
+                  "6 hours"
+                ],
+                [
+                  "LAB-WS-0150",
+                  "edr:json",
+                  "2026-09-02 09:58:30",
+                  "5 minutes"
+                ]
+              ]
+            },
+            "fields": [
+              {
+                "label": "Host whose logs no longer arrive",
+                "key": "LAB-DNS-04",
+                "also": [
+                  "lab-dns-04",
+                  "lab dns 04",
+                  "host=LAB-DNS-04"
+                ]
+              },
+              {
+                "label": "Date of its last event (YYYY-MM-DD)",
+                "key": "2026-08-28",
+                "also": [
+                  "2026-08-28 10:03:12",
+                  "2026-08-28 10:03",
+                  "28 august 2026",
+                  "28 aug 2026",
+                  "28/08/2026",
+                  "2026/08/28",
+                  "20260828"
+                ]
+              }
+            ],
+            "yes": "LAB-DNS-04 last sent on 28 August against a 2-minute rhythm, so it is days behind. LAB-SCAN-05 is about 5 hours old but is only due every 6 hours.",
+            "no": "Work out each row's wait against its own interval, not against the other rows, and then see which row is far outside it."
+          }
+        }
+      },
+      {
+        "kind": "write",
+        "pts": 7,
+        "min_words": 25,
+        "t": "Write the two-line escalation for the silent source, as you would put it in the ticket. Line one: the host, the date of its last event and the fact that it has stopped sending. Line two: what the SOC cannot see meanwhile, and what you want checked on the collection side.",
+        "must": [
+          [
+            "ess-app-07"
+          ],
+          [
+            "2 aug",
+            "2026-08-02",
+            "four days",
+            "4 days",
+            "02 aug",
+            "2nd aug",
+            "aug 2",
+            "august 2",
+            "02/08",
+            "2/8",
+            "four-day",
+            "4-day"
+          ],
+          [
+            "silent",
+            "no events",
+            "stopped sending",
+            "not sending",
+            "gap",
+            "stopped",
+            "quiet",
+            "no logs",
+            "no log",
+            "not sent",
+            "sent no",
+            "sent nothing",
+            "nothing since"
+          ],
+          [
+            "forwarder",
+            "collection",
+            "agent",
+            "log source",
+            "collector",
+            "forwarding"
+          ],
+          [
+            "incident",
+            "until explained",
+            "unexplained",
+            "blind",
+            "no visibility",
+            "cannot see",
+            "can't see",
+            "can not see",
+            "unable to see",
+            "visibility",
+            "no coverage"
+          ]
+        ],
+        "model": "ESS-APP-07 (Windows Security log source) has sent no events since 2026-08-02 08:57 UTC, about four days, against an expected interval of 5 minutes. A silent source is a finding in its own right: please check the forwarder and collection path, and note that we have no visibility of this host for the gap.",
+        "n": 10,
+        "o": "Done when: two lines tell the reader which host, since when, how that compares with what is expected, and what you want done.",
+        "help": {
+          "why": "A quiet host is a finding in its own right. If it is not written up, the next analyst's empty search on that host will be read as good news.",
+          "h1": "The reader was not looking at the liveness table. Give them the fact, then the ask.",
+          "h3": "Line one is what you observed. Line two is what follows from it and what you ask for. Use only facts from the table, and give a reader who never saw it enough to act."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the row for the host you named in the last step"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the diagnostic ladder and the ingest path paragraph"
+          },
+          {
+            "k": "read",
+            "sec": "Detection corner",
+            "find": "the liveness rule"
+          }
+        ],
+        "data": [
+          {
+            "type": "table",
+            "title": "Latest event per host, run at 2026-08-06 09:00 UTC",
+            "h": [
+              "Host",
+              "Sourcetype",
+              "Last event (UTC)",
+              "Expected to send at least every"
+            ],
+            "r": [
+              [
+                "ESS-FS-02",
+                "WinEventLog:Security",
+                "2026-08-06 08:59:41",
+                "5 minutes"
+              ],
+              [
+                "ESS-FS-03",
+                "WinEventLog:Security",
+                "2026-08-06 08:58:12",
+                "5 minutes"
+              ],
+              [
+                "ESS-APP-07",
+                "WinEventLog:Security",
+                "2026-08-02 08:57:03",
+                "5 minutes"
+              ],
+              [
+                "ESS-WS-0112",
+                "edr:json",
+                "2026-08-06 08:59:02",
+                "5 minutes"
+              ],
+              [
+                "ESS-FW-01",
+                "fw:traffic",
+                "2026-08-06 08:59:58",
+                "1 minute"
+              ],
+              [
+                "ESS-PRX-01",
+                "proxy",
+                "2026-08-06 08:46:31",
+                "15 minutes (batch)"
+              ],
+              [
+                "ESS-BKP-01",
+                "backup:report",
+                "2026-08-01 02:00:12",
+                "7 days"
+              ],
+              [
+                "ESS-PRN-03",
+                "print:audit",
+                "2026-08-06 06:00:05",
+                "24 hours"
+              ]
+            ]
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this as soon as a source is found quiet: writes it up for whoever owns collection, because every search and rule on that host sees nothing until it is fixed.",
+          "job": "Write two lines for the ticket: the host and since when, then what is missing and what you want checked.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write a two-line escalation for the ticket.\nLine one says what you found. Line two says what follows from it and what you want done.\nAt the end a reader who never saw the table can act on it."
+            },
+            {
+              "k": "where",
+              "x": "Read the row for the host you named in the last step, across all four columns.\nUse only facts from the table.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that begins 'The ingest path and its failure points'.\nRead how an event travels from its source to a search.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "where",
+              "x": "Read the Detection corner.\nIt describes a standing rule that watches for this kind of fault.",
+              "on": "reading:Detection corner"
+            },
+            {
+              "k": "example",
+              "x": "Invented two lines for another host.\n'FIN-KMS-04 (key management audit log) reported last at 2026-07-17 09:12 UTC and is due every 30 minutes.'\n'Nothing about key use reaches any search for that stretch. Please check how its records get to the SIEM.'"
+            },
+            {
+              "k": "you",
+              "x": "Write two lines for a colleague who has not seen the table.\nLine one: what you found, with the facts that let them check it. Line two: what follows from it and what you want done.\nKeep to facts from the table, and write at least 25 words in all."
+            },
+            {
+              "k": "check",
+              "x": "The check reads your two lines for the facts a reader needs to act on them, and it needs at least 25 words. It cannot judge your wording, so compare yours with the model answer shown afterwards."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Practise on another source. Which note would let a reader who has not seen the table act on it?",
+            "data": {
+              "type": "table",
+              "title": "Practice: latest event for one host, run at 2026-07-14 09:00 UTC",
+              "h": [
+                "Host",
+                "Sourcetype",
+                "Last event (UTC)",
+                "Expected to send at least every"
+              ],
+              "r": [
+                [
+                  "LAB-DB-14",
+                  "db:audit",
+                  "2026-07-11 22:40:05",
+                  "5 minutes"
+                ]
+              ]
+            },
+            "opt": [
+              "LAB-DB-14 (database audit log) last sent an event on 2026-07-14 at 06:15 UTC and is due every 5 minutes. Please check how its logs reach the SIEM and when the last event was written.",
+              "LAB-DB-14 (database audit log) is broken and needs a restart. Please restart the host and tell me when the logs are back.",
+              "LAB-DB-14 (database audit log) last sent an event on 2026-07-11 at 22:40 UTC, due every 5 minutes. Its audit trail is missing since then, so please check how its logs reach the SIEM.",
+              "LAB-DB-14 (database audit log) is a little behind its 5-minute rhythm, which is normal for a database, so I suggest waiting a day and looking again."
+            ],
+            "key": 2,
+            "yes": "It gives the host, the time of the last event and the expected interval, as the table has them, and asks for one specific check. One note has the wrong time, one dismisses the delay and one asks for the wrong action.",
+            "no": "Check each note against the table: do its facts match, and does it ask for something a reader could do? Look for the note that passes both tests."
+          }
+        }
+      },
+      {
+        "kind": "multi",
+        "pts": 10,
+        "t": "Tick every search habit that makes a search expensive for everyone using the shared SIEM.",
+        "opt": [
+          "Starting a term with a wildcard, such as *rashid",
+          "Filtering by index, sourcetype and time before anything else",
+          "An unbounded time range, such as earliest=0",
+          "A bare keyword across every index",
+          "Copying field names from a raw event",
+          "Running | head 1 on index and sourcetype to see what is stored",
+          "Ending a value with a wildcard, such as Account_Name=j.rashid*, in a search already narrowed to one index, one sourcetype and 24 hours"
+        ],
+        "ans": [
+          0,
+          2,
+          3
+        ],
+        "why": "A leading wildcard, an unbounded time range and a bare keyword across all indexes each make the engine read far more events than the question needs, and at shared scale they slow the cluster for every client. The other three habits are the cheap, safe ones the chapter recommends. The trailing wildcard is the tempting wrong tick: it is still a wildcard, but it is the last term of the chapter's own cheap search, where index, sourcetype and a one-day window have already cut down what is read. Where the wildcard sits and how much is left to read decide the cost, not the wildcard character.",
+        "n": 11,
+        "o": "Done when: only the habits that make the engine read more than the question needs are ticked.",
+        "help": {
+          "why": "On a platform shared by many clients, your search habits are everyone's performance.",
+          "h1": "Sort the options into habits that narrow what is read and habits that widen it.",
+          "h3": "For each habit, ask what it does to the number of events the engine must read. Does it keep that number down, or force a wide read? Some of the options are ways of looking at what is stored before you search, and cost almost nothing."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the cost model paragraph"
+          },
+          {
+            "k": "read",
+            "sec": "Common failure modes",
+            "find": "item 3"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this as a habit check before pressing run on a shared SIEM, and when reviewing a colleague's saved search that keeps timing out.",
+          "job": "Tick every search habit that makes the engine read far more events than the question needs.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will tick the search habits that make a search expensive for everyone on the shared SIEM.\nA habit costs when it makes the engine read more events than the question needs.\nAt the end you have ticked only the costly ones, and none of the cheap ones."
+            },
+            {
+              "k": "where",
+              "x": "Read the paragraph on why searches are slow, and the one before it on index-time and search-time.\nBetween them they say what costs and what does not.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "where",
+              "x": "Read item 3 of the list.\nThen ask of each option whether it reads more than a question needs.",
+              "on": "reading:Common failure modes"
+            },
+            {
+              "k": "example",
+              "x": "Invented habits. 'Sorting every event of an index before keeping the ones wanted' makes the engine order everything first: costly.\n'Naming the one host wanted before the first pipe' narrows first: cheap.\nAsk of each habit whether it narrows or widens what is read."
+            },
+            {
+              "k": "you",
+              "x": "Take each habit in turn and ask what it does to the number of events the engine must read.\nTick those that make it read more than the question needs.\nLeave out those that keep that number down."
+            },
+            {
+              "k": "check",
+              "x": "Each correct tick earns a share of the points. Each tick on a habit that does not belong takes one correct tick away, so ticking every option scores nothing. The step is marked right only when your ticks are exactly the set."
+            }
+          ],
+          "try": {
+            "kind": "multi",
+            "q": "Practice: tick every habit that makes a search expensive for everyone using the shared SIEM.",
+            "opt": [
+              "Setting the time range to the exact hour the alert names",
+              "Writing NOT status=200 to find failures, instead of naming the failure codes wanted",
+              "Using | stats count instead of listing every event when only a total is needed",
+              "Applying a regular expression to every event of an index before narrowing by any field",
+              "A short subsearch limited to one index and one hour, used to fetch a few host names"
+            ],
+            "key": [
+              1,
+              3
+            ],
+            "yes": "A NOT filter and a regular expression on every event make the engine read and test far more than the question needs. Naming the exact hour and counting rather than listing narrow the work, and a short, limited subsearch is cheap.",
+            "no": "Ask of each habit what it does to the number of events the engine must read or test. Habits that narrow first are cheap; habits that make it test everything, or read what is not wanted, cost."
+          }
+        }
+      }
+    ]
+  },
+  "written": [
+    "The five broken searches, their results, raw events and extraction counts: the chapter gives the five patterns (wrong index and field, ingest lag, parsing break, unscoped search, nested field) as a worked example but not the lab's own searches, so these are new variants on the ESS tenant. Users p.nair and svc-backup, hosts ESS-FS-02, ESS-WS-0112 and the addresses are invented; addresses use the 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 ranges.",
+    "The platform has no query tool, so each broken search is shown with what it returned and the raw event, and the learner picks what is wrong. The corrected search and the runtime difference are given in the feedback, not typed or timed. The corrected searches are not graded as text.",
+    "The two live questions became picks between four searches, because the platform cannot run a search or time it; the options include the unbounded, leading-wildcard and truncated versions the chapter warns about.",
+    "The collection gap: the liveness table and its expected intervals (including the 15-minute proxy batch, a weekly backup and a daily print audit as decoys) are written for the lab; the chapter says only that one host stopped sending four days ago. The two-line escalation is a write step.",
+    "The ingest-lag table in the first step is written for the lab; the lags are plausible values. The proxy's 15-minute batch is the lab's figure: the source chapter's worked example said 10 minutes, and the reading was changed to 15 (one phrase, 'batch-loads every 15 min') so the learner does not meet two figures for the same source.",
+    "The runtime-discipline weight is a multi step on the three self-inflicted wounds, because runtimes cannot be measured on the page.",
+    "The chapter header says ATT&CK focus 'none', so the attack field is left out.",
+    "Desk build (15 Dec 2026): every step has a 'Show me how' guide. Step 1 changed from read-and-tick to a three-box fill on the source table (3 points, taken from step 8, now 10; rubric 53/22/15/10). Step 3: a second proxy search that returns events, and the proxy's batch interval, added to the evidence so the field-name, wildcard and collection options can be ruled out from the screen; its 'why' no longer says a wider window alone shows an event that is not stored yet. Step 5: the instruction now says what was being asked and over what period; the options 'Add more wildcards', 'Run it again overnight' and 'earliest=now' replaced by a field filter across every index, an overnight run as written, and a 15-minute window across every index. Step 9: more accepted forms of the host and date. Step 10: the liveness table is shown again, the instruction says what each line must hold, and the check accepts more wordings. Step 11: a seventh option (a trailing wildcard inside a scoped search, the chapter's own cheap example) added as a wrong tick. Options reordered on steps 3, 4, 5 and 6 so the best answer is not always the second (now positions 1, 2, 0, 3, 2, 1, 0 across the seven picks). Reading, Worked example, search 2: 'every 10 min' changed to 'every 15 min' to agree with the lab table. Step 10 model answer: 'an incident until it is explained' replaced by 'a finding in its own right', the word the reading teaches.",
+    "22 Dec 2026, guide round 7: every step gained a job, cards written as points and a practice item (how.try), all on other material and each on a different failing term: a host stored as a full name, a window that misses the event, a field name in capitals, a leading wildcard, a field renamed by an update, two cost questions about WS-0150 and j.lopez, a liveness table (LAB-APP-09), a note about LAB-DB-14 and five habits. No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "22 Dec 2026, guide batch 1 round 1 (verifier fixes): cards for steps 2 to 6, 8, 10 and 11 no longer list or paraphrase the step's right parts; examples for steps 3 to 6, 8, 9, 10 and 11 now show a trap the step does not have; practice items rebuilt for steps 6 (time zone), 7 (NOT filter, where after a full read, a 30-day subsearch), 8 (a firewall question), 9 (a daily decoy and an identity provider that went quiet, 15 minutes) and 11 (habits the step does not list). No question, option, key or points of a step changed.",
+    "23 Dec 2026, specialist and verifier fixes, written by the platform and not reviewed by a practising SOC analyst. Reading: the Splunk example now writes sourcetype=WinEventLog:Security as the lab does; the cold open no longer counts a lower-case value as a cause (Splunk matches values without regard to case) and its worked example 1 says only wrong index and wrong field name; the count of explanations is six in the cold open and the recap. Step 2: the right option and its feedback no longer say the value was in capitals; its key (option 2 of 4) is unchanged. Guide: every card of steps 2 to 11 reworded so none points at the answer, a later answer, or the column or paragraph that settles it; step 3 example and step 6 reading pointer replaced; practice items moved so no two neighbouring ones share a right position and none matches its step (3, 0, 2, 1, 3, 0, 2), step 6 practice now turns on a value with a domain in front, step 9 practice on a two-minute source five days behind with a six-hour decoy, step 10 practice has four sample notes whose facts can be checked against the table; the lists of checked facts removed from the step 10 guide and check line and the count from the step 11 check line; Read first wording in the steps 3 to 10 sources no longer names the cause; the practice questions say Practise. No step id, order, kind, points or key of a step changed.",
+    "23 Dec 2026, repair round on V1-C12 after a fresh read. Reading: the worked example is now five other broken searches (a Linux auth index, a mail gateway with a 30-minute batch, a VPN parser break, an 11-minute all-index search for an email address, a nested cloud audit field) with their own indexes, fields, figures and fixes, so no fix matches a lab option; the cold open no longer names the Windows index. Steps 3 and 5: the guide sources no longer point at the worked example. Step 4: the four options are now the same shape (cause, fix and a report clause) and the hint and you card no longer say to look for the option that deals with everything found. Steps 7 and 8: the wrong options now name index, sourcetype and a window like the right one, so only the flaw differs (bare keywords and a week, leading wildcard, no time limit or all indexes, head 1000 before the host filter, grouping before the account filter); step 7's stem now says the search user's time zone is UTC; step 8's hints no longer say where the filter sits or point at search 1's raw event, and its example is a sort cost, not filter-first against filter-after. Step 5's explanation now says a field swap narrows neither indexes nor time range; step 6's corrected search is now the full quoted ARN pattern, with no leading wildcard. No key, step id, order, kind or points changed.",
+    "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Steps 7 and 8 changed from a pick between four ready-made searches to a search the learner types and runs: same step numbers, same points (12 and 10), same two questions. New evidence for both: a 48-row extract of the tenant's Windows Security events for 2026-08-04 to 2026-08-06 09:00 UTC, with the stored field names of the step 2 raw event (which is one of its rows), last events that agree with the liveness table, and no ESS-APP-07. The decoys are invented: logons on ESS-FS-03, failed logons and logoffs in the hour, logons at 01:58:44 and 03:00:04, the same hour on 4 and 6 August, a failed logon for p.nair 19 minutes outside the 24 hours from a third address, and the accounts p.naidu and p.nair-adm. Step 7 now states the event code and step 8 states the time now. The search bar takes field:value terms as the Wazuh dashboard does, not the SPL the reading shows, and the step says the index, sourcetype and window are already applied. What is no longer asked on these two steps: choosing the cheapest of four searches; steps 5 and 11 still test cost. Task text changed to match: obj, card.do, card.read, card.deliver, the second key result, lab.brief and lab.dataset. Guides and practice items for both steps rewritten for a typed search, on door, proxy, VPN and badge tables."
+  ]
+}

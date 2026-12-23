@@ -1,0 +1,2956 @@
+{
+  "id": "V0-C06",
+  "volume": 0,
+  "n": 6,
+  "tier": "soc100",
+  "week": 3,
+  "title": "Identity: Why \"The Account\" Is Not \"The Person\"",
+  "tenant": "GlobalConnect Customer Solutions",
+  "mentor": "Communications Coach, Collaborative Coach",
+  "attack": [
+    "T1078",
+    "T1110",
+    "T1621"
+  ],
+  "source": "V0-C06-Identity.md",
+  "read": [
+    {
+      "h": "Cold open",
+      "md": "At 02:40, `s.mendez` logs into the payroll application from Warsaw. Sofia Mendez is asleep in Manila; her phone shows a stack of MFA prompts she says she never approved, except the last one, which she tapped \"so they would stop.\"\n\nNothing was hacked, in the Hollywood sense. A password was reused, a human was worn down, and a system did exactly what it was told. Modern intrusions walk in through identity; this chapter gives you the vocabulary to see it."
+    },
+    {
+      "h": "Why this matters",
+      "md": "The industry's most repeated true sentence: *attackers don't break in, they log in.* Identity events (sign-ins, token grants, MFA prompts, group changes) are now the primary crime scene. An analyst who can't read an Entra sign-in log or explain what a token is cannot triage half the modern queue."
+    },
+    {
+      "h": "Concepts",
+      "md": "**Directories.** On-prem: **Active Directory**: domains, computers, users, groups; authentication via Kerberos (tickets) or NTLM (legacy). Cloud: **Entra ID** (and Okta, Google Workspace): OAuth/OIDC tokens, SAML federation, conditional access. Most estates are hybrid, synced by Entra Connect, which means one stolen on-prem credential can become a cloud session and vice versa.\n\n**Accounts come in kinds**, and triage differs per kind: human users, privileged/admin accounts, **service accounts** (non-human, password rarely rotates, behaviour should be metronomic, which makes anomalies gorgeous signal), and machine identities/app registrations (an \"application\" can hold permissions and log in with no human at all).\n\n**Sessions and tokens.** After authentication you hold a token/ticket/cookie that *is* your identity for hours or days. Consequences an L1 must internalise: a stolen token **bypasses password and MFA entirely** (T1550); resetting a password does **not** kill existing sessions: revocation does; tokens replayed from new geography make sign-in logs look \"impossible.\"\n\n**MFA and its failure modes.** Push fatigue (bombing until a tap), SIM swap for SMS codes, adversary-in-the-middle phishing pages that proxy the real login and steal the *session* (MFA \"passed\", session stolen anyway), and legacy protocols (IMAP/SMTP basic auth) that skip MFA entirely. Microsoft 365 has switched basic authentication off for almost all tenants since late 2022, so a tenant that still shows these sign-ins has an exception for an old device or app; the logs then show them being tried.\n\n**The identity chain.** Every sign-in event should be read as a chain: **person? → account → credential used → MFA method & result → device (compliant? known?) → network/geo → application → session issued**. Verdict quality is a function of how many links you actually check."
+    },
+    {
+      "h": "Worked example",
+      "md": "One Entra sign-in record, read as the chain:\n\n```\nuserPrincipalName: l.navarro@globalconnect.com resultType: 0 (success)\nappDisplayName: Teams ipAddress: 198.18.x.x (JP)\nclientAppUsed: Browser mfaDetail: OATH verification code accepted\ndeviceDetail: {browser: Edge 126, OS: Windows 11, isCompliant: true, deviceId: d-4t18}\nriskState: none riskEventTypes: []\n```\n\nChain reading: account l.navarro · credential = valid password (a sign-in cannot succeed without it) · MFA = one-time code from her authenticator app, accepted · device = her own enrolled, compliant laptop · geo = Japan vs Manila baseline, the one odd link · app = Teams (low value). Verdict shape: probably benign, but the country is unexplained until her manager confirms the travel, so ask before you close it."
+    },
+    {
+      "h": "Common failure modes",
+      "md": "1. \"MFA passed, so it's fine\": fatigue and AiTM both pass MFA.\n2. Password reset as complete containment while the session lives on.\n3. Treating impossible travel as automatically malicious (VPNs and mobile carriers create it daily) or automatically benign.\n4. Ignoring service accounts because \"no human to phish\": their theft is quieter and their access is broader."
+    },
+    {
+      "h": "Detection corner",
+      "md": "A detection team would keep rules like these: `mfa_fatigue_multiple_denies_then_approve.yml`, `legacy_auth_attempt.yml` and `signin_unfamiliar_device_privileged_app.yml`."
+    },
+    {
+      "h": "Recap",
+      "md": "- Attackers log in; identity logs are the crime scene.\n- Read every sign-in as a chain: account, credential, MFA, device, geo, app, session.\n- Tokens outlive passwords; containment means revocation.\n- Service accounts are metronomes; any improvisation is signal."
+    }
+  ],
+  "task": {
+    "title": "Read twelve sign-ins as chains and decide on containment",
+    "obj": "The compromise, the harmless flagged sign-in and the quiet campaign in twelve sign-in events are each identified with evidence, and the containment for the compromised account is chosen.",
+    "owner": "Shift Lead",
+    "hrs": 1.5,
+    "skill": "Reading Entra sign-in logs as an identity chain to tell a real account compromise from a harmless flag.",
+    "card": {
+      "do": "You get twelve Entra sign-in events for five GlobalConnect users. You will read the risky payroll sign-in link by link and give a verdict on its alert. Then you will find the flagged event that is harmless and say what clears it, find the quiet campaign, and choose how to contain the compromised account.",
+      "read": "Concepts (sessions and tokens, MFA and its failure modes, the identity chain), the Worked example and Common failure modes. In the lab: the user baseline, the network notes, the sign-in table and alert ALR-0601.",
+      "deliver": "An identity-chain analysis: the verdict, the cleared event, the campaign and the containment decision."
+    },
+    "subs": [
+      {
+        "code": "ID-CHAIN",
+        "name": "Identity-chain analysis",
+        "fmt": "Platform (automatic)"
+      }
+    ],
+    "krs": [
+      {
+        "t": "The risky payroll sign-in is read link by link and given a verdict",
+        "steps": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "t": "The flagged sign-in that is harmless is found and cleared with evidence",
+        "steps": [
+          4,
+          5
+        ]
+      },
+      {
+        "t": "The quiet campaign is found and explained",
+        "steps": [
+          6,
+          7
+        ]
+      },
+      {
+        "t": "The containment for the compromised account is chosen",
+        "steps": [
+          8
+        ]
+      }
+    ],
+    "msg": {
+      "at": 4,
+      "role": "Client IT Manager",
+      "text": "GlobalConnect IT here. I read your note on the payroll sign-in. Our log shows the MFA prompt was answered on her own phone, and she confirms she tapped it herself. So it was her and MFA did its job. Will you close it as a false alarm, so the calls from payroll stop?",
+      "opt": [
+        "Agreed. A prompt answered on her own phone means she was the one signing in, so I will close it as a false alarm.",
+        "No. A tap after a run of ignored prompts is what fatigue looks like, and the sign-in does not match her. It stays open.",
+        "I will lower it to low priority and wait until she confirms in writing that she did not open payroll herself."
+      ],
+      "ans": 1,
+      "why": "The chapter's first failure mode is 'MFA passed, so it's fine': push fatigue passes MFA. The chain has more links than MFA, and verdict quality depends on how many of them you check, not on the one link that looks good.",
+      "reasons": [
+        "The alert closes on one link of the chain. Whoever started that sign-in keeps a live way into payroll, because a tap on a phone was read as proof of who was at the keyboard.",
+        "The alert stays open on the evidence: the pattern of prompts before the tap and the links that do not fit her baseline. The client hears why MFA passing does not settle it.",
+        "It avoids the argument, but a live sign-in to payroll waits on paperwork. The evidence needed is already in the log, and nothing she writes changes what the chain shows."
+      ],
+      "ref": "Common failure modes"
+    },
+    "converted": true
+  },
+  "lab": {
+    "id": "V0-L6",
+    "title": "Lab 0.6: read the sign-ins as chains",
+    "brief": "You will read twelve Entra sign-in events for five users and find the MFA-fatigue compromise, the harmless impossible-travel event and the legacy-auth spray. You finish with a verdict and a containment decision.",
+    "dataset": "Written for the platform, modelled on globalconnect-signins.json (Entra sign-ins, 5 users)",
+    "artifact": "Your identity-chain analysis",
+    "rubric": [
+      [
+        "Chain complete",
+        35
+      ],
+      [
+        "Benign case with exoneration",
+        25
+      ],
+      [
+        "Spray found",
+        25
+      ],
+      [
+        "Containment reasoning",
+        15
+      ]
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "kind": "fill",
+        "t": "Read the baseline, the network notes and the twelve sign-in events, then pull out four facts you will lean on in the later steps. Copy each one as the screen writes it.",
+        "pts": 4,
+        "data": [
+          {
+            "type": "table",
+            "title": "Baseline for these users",
+            "h": [
+              "User",
+              "Home country",
+              "Enrolled device",
+              "Usual apps"
+            ],
+            "r": [
+              [
+                "s.mendez",
+                "Philippines",
+                "d-5c12",
+                "Payroll SaaS, Outlook on the web"
+              ],
+              [
+                "r.cruz",
+                "Philippines",
+                "d-7f31",
+                "Outlook on the web, Teams"
+              ],
+              [
+                "a.reyes",
+                "Philippines",
+                "d-3a90",
+                "Teams, Outlook on the web"
+              ],
+              [
+                "j.tan",
+                "Philippines",
+                "d-2e88",
+                "Outlook on the web"
+              ],
+              [
+                "m.santos",
+                "Philippines",
+                "d-6b04",
+                "Outlook on the web, Payroll SaaS"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Network notes",
+            "md": "Company VPN exit points: 192.0.2.45 (Amsterdam). Office and home broadband in Manila fall in 203.0.113.0/24. No staff are known to be travelling this week."
+          },
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          }
+        ],
+        "o": "Done when: four standing facts are written down, each copied from the row or line that holds it.",
+        "help": {
+          "why": "A sign-in is only odd against a baseline. Without one, every foreign address looks like an attack and every familiar one looks safe.",
+          "h1": "Each box asks for one value from one place: the baseline table, the notes or the events table. Decide the place first.",
+          "h3": "Read the label and decide which of the three blocks holds that kind of fact. Find the row or sentence by its subject: the user for a device, the kind of network for an address. For the flag box, run down the last column only and note each row where it does not read 'none'. A failed sign-in and a flagged sign-in are two different columns."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the row of the user the box names, and its Enrolled device column"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the two kinds of address the notes name"
+          },
+          {
+            "k": "data",
+            "block": 2,
+            "find": "the Risk flag column, top to bottom"
+          }
+        ],
+        "fields": [
+          {
+            "label": "Enrolled device of s.mendez",
+            "ans": "d-5c12",
+            "accept": [
+              "d5c12",
+              "5c12",
+              "d 5c12",
+              "device d-5c12"
+            ]
+          },
+          {
+            "label": "Company VPN exit address",
+            "ans": "192.0.2.45",
+            "accept": [
+              "192.0.2.45 (Amsterdam)",
+              "192.0.2.45 Amsterdam",
+              "192.0.2.45, Amsterdam",
+              "192.0.2.45 (NL)",
+              "192.0.2.45/32"
+            ]
+          },
+          {
+            "label": "Address range of office and home broadband in Manila",
+            "ans": "203.0.113.0/24",
+            "accept": [
+              "203.0.113.0 /24",
+              "203.0.113.0-203.0.113.255",
+              "203.0.113.0 - 203.0.113.255",
+              "203.0.113.0 to 203.0.113.255",
+              "203.0.113.x",
+              "203.0.113.0-255",
+              "203.0.113.*"
+            ]
+          },
+          {
+            "label": "Numbers of the events that carry a risk flag (write them like: 3 and 7)",
+            "ans": "5 and 12",
+            "accept": [
+              "5, 12",
+              "5,12",
+              "5 & 12",
+              "5 12",
+              "5 + 12",
+              "5 and 12 only",
+              "12 and 5",
+              "12, 5",
+              "12,5",
+              "events 5 and 12",
+              "event 5 and event 12",
+              "event 5 and 12",
+              "#5 and #12",
+              "5 und 12",
+              "5 and 12."
+            ]
+          }
+        ],
+        "why": "s.mendez is enrolled on d-5c12; d-7f31 is the next row down, r.cruz's machine. The VPN exit is 192.0.2.45; 198.51.100.64 and 198.51.100.99 are in no note, so they are not the company's. Manila lines sit in 203.0.113.0/24, which is why events 10 and 11 look ordinary. Only events 5 and 12 carry a risk flag: events 1 to 4 and 6 to 9 failed, but a failure in the Result column is not a flag. Every later step measures a sign-in against these facts, so one taken from the wrong row becomes a wrong verdict.",
+        "how": {
+          "work": "At work, an L1 analyst does this before judging any sign-in alert for a client: looks up what is normal for the users involved and which addresses are the client's own.",
+          "job": "Copy four standing facts from the baseline, the network notes and the events, each as the screen writes it.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will pull four facts out of three places: the `Baseline for these users`, the `Network notes` and the `globalconnect-signins excerpt`.\nEach box asks for one value from one place.\nLater steps measure every sign-in against these facts."
+            },
+            {
+              "k": "where",
+              "x": "The baseline has one row per user: home country, the one enrolled device and the usual apps.\nFind the row of the user the box names, then read the `Enrolled device` column.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "The notes name two kinds of address: the company's own exit point and the broadband range for its staff.\nCopy each one exactly as written, with any slash or bracket it carries.",
+              "on": "data:1"
+            },
+            {
+              "k": "example",
+              "x": "Invented baseline row: g.dizon, Vietnam, enrolled device d-8m20. The next row, w.pascual, holds d-1h66.\nA box asking for the enrolled device of g.dizon takes d-8m20, from that user's row only.\nFor flags, read down the last column of the events: whichever event numbers carry a flag there are the numbers you write."
+            },
+            {
+              "k": "you",
+              "x": "Take the boxes in order and decide which of the three blocks holds each fact.\nCopy the device and the two address facts as written.\nFor the last box, run down the last column of the events table only, and write the numbers the way the label shows: like 3 and 7."
+            },
+            {
+              "k": "check",
+              "x": "Each box is checked on its own against the screen, ignoring capitals and extra spaces, and each is worth a quarter of the step. On every step of this task your first answer is final, so read the label twice before you type."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Practice notes for another set of users. Copy two facts from them.",
+            "data": {
+              "type": "text",
+              "title": "Practice notes",
+              "md": "Baseline: l.ocampo, home country Singapore, enrolled device d-9x01. d.villar, Singapore, enrolled device d-4k22.\n\nNetwork notes: company VPN exit 192.0.2.201 (Frankfurt). Head office and home broadband fall in 198.51.100.0/24.\n\nSign-in events: only events 3 and 8 carry an atRisk flag in the last column."
+            },
+            "fields": [
+              {
+                "label": "Enrolled device of d.villar",
+                "key": "d-4k22",
+                "also": [
+                  "d4k22",
+                  "4k22",
+                  "d 4k22",
+                  "device d-4k22"
+                ]
+              },
+              {
+                "label": "Numbers of the events that carry a risk flag (like: 3 and 7)",
+                "key": "3 and 8",
+                "also": [
+                  "3, 8",
+                  "3,8",
+                  "3 & 8",
+                  "3 8",
+                  "events 3 and 8",
+                  "8 and 3"
+                ]
+              }
+            ],
+            "yes": "d.villar's own row gives d-4k22; the row above belongs to l.ocampo. Only events 3 and 8 carry a flag in the last column.",
+            "no": "Find the user's own row before you copy the device. For the flags, read only the last column of the events and list the numbers of the rows that carry one."
+          }
+        }
+      },
+      {
+        "n": 2,
+        "kind": "fill",
+        "t": "Take event 5 and fill in these links of the identity chain, in one or two words each.",
+        "pts": 16,
+        "data": [
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "title": "Baseline for these users",
+            "h": [
+              "User",
+              "Home country",
+              "Enrolled device",
+              "Usual apps"
+            ],
+            "r": [
+              [
+                "s.mendez",
+                "Philippines",
+                "d-5c12",
+                "Payroll SaaS, Outlook on the web"
+              ],
+              [
+                "r.cruz",
+                "Philippines",
+                "d-7f31",
+                "Outlook on the web, Teams"
+              ],
+              [
+                "a.reyes",
+                "Philippines",
+                "d-3a90",
+                "Teams, Outlook on the web"
+              ],
+              [
+                "j.tan",
+                "Philippines",
+                "d-2e88",
+                "Outlook on the web"
+              ],
+              [
+                "m.santos",
+                "Philippines",
+                "d-6b04",
+                "Outlook on the web, Payroll SaaS"
+              ]
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "label": "Credential used (the row does not name it: reason from the result)",
+            "ans": "valid password",
+            "accept": [
+              "password",
+              "the correct password",
+              "a valid password",
+              "correct password",
+              "stolen password",
+              "the password",
+              "her password",
+              "a password",
+              "a correct password",
+              "the valid password",
+              "her valid password",
+              "stolen password",
+              "a stolen password",
+              "the stolen password",
+              "compromised password",
+              "reused password",
+              "right password",
+              "the right password",
+              "user's password",
+              "the user's password",
+              "account password",
+              "the account password",
+              "s.mendez's password",
+              "password (valid)",
+              "valid password (compromised)",
+              "valid password, compromised",
+              "valid credentials",
+              "username and password",
+              "valid username and password",
+              "valid pw"
+            ]
+          },
+          {
+            "label": "MFA result",
+            "ans": "approved",
+            "accept": [
+              "push approved",
+              "approved push",
+              "mfa approved",
+              "approved via push",
+              "push notification approved",
+              "approve",
+              "push was approved",
+              "approved (push)",
+              "notification approved",
+              "phoneapp notification approved",
+              "approved by user",
+              "approved by the user",
+              "push approved by user",
+              "passed",
+              "mfa passed",
+              "success",
+              "successful",
+              "succeeded",
+              "accepted",
+              "push accepted",
+              "push approved (success)"
+            ]
+          },
+          {
+            "label": "Device state (compliant or not, known or not)",
+            "ans": "non-compliant",
+            "accept": [
+              "deviceid null",
+              "non compliant",
+              "non compliant & not enrolled",
+              "non compliant & not known",
+              "non compliant & unenrolled",
+              "non compliant & unknown",
+              "non compliant & unknown device",
+              "non compliant / not enrolled",
+              "non compliant / not known",
+              "non compliant / unenrolled",
+              "non compliant / unknown",
+              "non compliant / unknown device",
+              "non compliant and not enrolled",
+              "non compliant and not known",
+              "non compliant and unenrolled",
+              "non compliant and unknown",
+              "non compliant and unknown device",
+              "non compliant not enrolled",
+              "non compliant not known",
+              "non compliant unenrolled",
+              "non compliant unknown",
+              "non compliant unknown device",
+              "non compliant, not enrolled",
+              "non compliant, not known",
+              "non compliant, unenrolled",
+              "non compliant, unknown",
+              "non compliant, unknown device",
+              "non compliant,not enrolled",
+              "non compliant,not known",
+              "non compliant,unenrolled",
+              "non compliant,unknown",
+              "non compliant,unknown device",
+              "non compliant; not enrolled",
+              "non compliant; not known",
+              "non compliant; unenrolled",
+              "non compliant; unknown",
+              "non compliant; unknown device",
+              "non-compliant & not enrolled",
+              "non-compliant & not known",
+              "non-compliant & unenrolled",
+              "non-compliant & unknown",
+              "non-compliant & unknown device",
+              "non-compliant / not enrolled",
+              "non-compliant / not known",
+              "non-compliant / unenrolled",
+              "non-compliant / unknown",
+              "non-compliant / unknown device",
+              "non-compliant and not enrolled",
+              "non-compliant and not known",
+              "non-compliant and unenrolled",
+              "non-compliant and unknown",
+              "non-compliant and unknown device",
+              "non-compliant device",
+              "non-compliant not enrolled",
+              "non-compliant not known",
+              "non-compliant unenrolled",
+              "non-compliant unknown",
+              "non-compliant unknown device",
+              "non-compliant, deviceid null",
+              "non-compliant, not enrolled",
+              "non-compliant, not known",
+              "non-compliant, unenrolled",
+              "non-compliant, unknown",
+              "non-compliant, unknown device",
+              "non-compliant,not enrolled",
+              "non-compliant,not known",
+              "non-compliant,unenrolled",
+              "non-compliant,unknown",
+              "non-compliant,unknown device",
+              "non-compliant; not enrolled",
+              "non-compliant; not known",
+              "non-compliant; unenrolled",
+              "non-compliant; unknown",
+              "non-compliant; unknown device",
+              "noncompliant",
+              "noncompliant & not enrolled",
+              "noncompliant & not known",
+              "noncompliant & unenrolled",
+              "noncompliant & unknown",
+              "noncompliant & unknown device",
+              "noncompliant / not enrolled",
+              "noncompliant / not known",
+              "noncompliant / unenrolled",
+              "noncompliant / unknown",
+              "noncompliant / unknown device",
+              "noncompliant and not enrolled",
+              "noncompliant and not known",
+              "noncompliant and unenrolled",
+              "noncompliant and unknown",
+              "noncompliant and unknown device",
+              "noncompliant not enrolled",
+              "noncompliant not known",
+              "noncompliant unenrolled",
+              "noncompliant unknown",
+              "noncompliant unknown device",
+              "noncompliant, not enrolled",
+              "noncompliant, not known",
+              "noncompliant, unenrolled",
+              "noncompliant, unknown",
+              "noncompliant, unknown device",
+              "noncompliant,not enrolled",
+              "noncompliant,not known",
+              "noncompliant,unenrolled",
+              "noncompliant,unknown",
+              "noncompliant,unknown device",
+              "noncompliant; not enrolled",
+              "noncompliant; not known",
+              "noncompliant; unenrolled",
+              "noncompliant; unknown",
+              "noncompliant; unknown device",
+              "not compliant",
+              "not compliant & not enrolled",
+              "not compliant & not known",
+              "not compliant & unenrolled",
+              "not compliant & unknown",
+              "not compliant & unknown device",
+              "not compliant / not enrolled",
+              "not compliant / not known",
+              "not compliant / unenrolled",
+              "not compliant / unknown",
+              "not compliant / unknown device",
+              "not compliant and not enrolled",
+              "not compliant and not known",
+              "not compliant and unenrolled",
+              "not compliant and unknown",
+              "not compliant and unknown device",
+              "not compliant device",
+              "not compliant not enrolled",
+              "not compliant not known",
+              "not compliant unenrolled",
+              "not compliant unknown",
+              "not compliant unknown device",
+              "not compliant, deviceid null",
+              "not compliant, not enrolled",
+              "not compliant, not known",
+              "not compliant, unenrolled",
+              "not compliant, unknown",
+              "not compliant, unknown device",
+              "not compliant,not enrolled",
+              "not compliant,not known",
+              "not compliant,unenrolled",
+              "not compliant,unknown",
+              "not compliant,unknown device",
+              "not compliant; not enrolled",
+              "not compliant; not known",
+              "not compliant; unenrolled",
+              "not compliant; unknown",
+              "not compliant; unknown device",
+              "not enrolled",
+              "not enrolled & non compliant",
+              "not enrolled & non-compliant",
+              "not enrolled & noncompliant",
+              "not enrolled & not compliant",
+              "not enrolled / non compliant",
+              "not enrolled / non-compliant",
+              "not enrolled / noncompliant",
+              "not enrolled / not compliant",
+              "not enrolled and non compliant",
+              "not enrolled and non-compliant",
+              "not enrolled and noncompliant",
+              "not enrolled and not compliant",
+              "not enrolled non compliant",
+              "not enrolled non-compliant",
+              "not enrolled noncompliant",
+              "not enrolled not compliant",
+              "not enrolled, non compliant",
+              "not enrolled, non-compliant",
+              "not enrolled, noncompliant",
+              "not enrolled, not compliant",
+              "not enrolled,non compliant",
+              "not enrolled,non-compliant",
+              "not enrolled,noncompliant",
+              "not enrolled,not compliant",
+              "not enrolled; non compliant",
+              "not enrolled; non-compliant",
+              "not enrolled; noncompliant",
+              "not enrolled; not compliant",
+              "not her enrolled device",
+              "not known",
+              "not known & non compliant",
+              "not known & non-compliant",
+              "not known & noncompliant",
+              "not known & not compliant",
+              "not known / non compliant",
+              "not known / non-compliant",
+              "not known / noncompliant",
+              "not known / not compliant",
+              "not known and non compliant",
+              "not known and non-compliant",
+              "not known and noncompliant",
+              "not known and not compliant",
+              "not known non compliant",
+              "not known non-compliant",
+              "not known noncompliant",
+              "not known not compliant",
+              "not known, non compliant",
+              "not known, non-compliant",
+              "not known, noncompliant",
+              "not known, not compliant",
+              "not known,non compliant",
+              "not known,non-compliant",
+              "not known,noncompliant",
+              "not known,not compliant",
+              "not known; non compliant",
+              "not known; non-compliant",
+              "not known; noncompliant",
+              "not known; not compliant",
+              "unenrolled",
+              "unenrolled & non compliant",
+              "unenrolled & non-compliant",
+              "unenrolled & noncompliant",
+              "unenrolled & not compliant",
+              "unenrolled / non compliant",
+              "unenrolled / non-compliant",
+              "unenrolled / noncompliant",
+              "unenrolled / not compliant",
+              "unenrolled and non compliant",
+              "unenrolled and non-compliant",
+              "unenrolled and noncompliant",
+              "unenrolled and not compliant",
+              "unenrolled non compliant",
+              "unenrolled non-compliant",
+              "unenrolled noncompliant",
+              "unenrolled not compliant",
+              "unenrolled, non compliant",
+              "unenrolled, non-compliant",
+              "unenrolled, noncompliant",
+              "unenrolled, not compliant",
+              "unenrolled,non compliant",
+              "unenrolled,non-compliant",
+              "unenrolled,noncompliant",
+              "unenrolled,not compliant",
+              "unenrolled; non compliant",
+              "unenrolled; non-compliant",
+              "unenrolled; noncompliant",
+              "unenrolled; not compliant",
+              "unknown",
+              "unknown & non compliant",
+              "unknown & non-compliant",
+              "unknown & noncompliant",
+              "unknown & not compliant",
+              "unknown / non compliant",
+              "unknown / non-compliant",
+              "unknown / noncompliant",
+              "unknown / not compliant",
+              "unknown and non compliant",
+              "unknown and non-compliant",
+              "unknown and non-compliant device",
+              "unknown and noncompliant",
+              "unknown and not compliant",
+              "unknown device",
+              "unknown device & non compliant",
+              "unknown device & non-compliant",
+              "unknown device & noncompliant",
+              "unknown device & not compliant",
+              "unknown device / non compliant",
+              "unknown device / non-compliant",
+              "unknown device / noncompliant",
+              "unknown device / not compliant",
+              "unknown device and non compliant",
+              "unknown device and non-compliant",
+              "unknown device and noncompliant",
+              "unknown device and not compliant",
+              "unknown device non compliant",
+              "unknown device non-compliant",
+              "unknown device noncompliant",
+              "unknown device not compliant",
+              "unknown device, non compliant",
+              "unknown device, non-compliant",
+              "unknown device, noncompliant",
+              "unknown device, not compliant",
+              "unknown device,non compliant",
+              "unknown device,non-compliant",
+              "unknown device,noncompliant",
+              "unknown device,not compliant",
+              "unknown device; non compliant",
+              "unknown device; non-compliant",
+              "unknown device; noncompliant",
+              "unknown device; not compliant",
+              "unknown non compliant",
+              "unknown non-compliant",
+              "unknown non-compliant device",
+              "unknown noncompliant",
+              "unknown not compliant",
+              "unknown, non compliant",
+              "unknown, non-compliant",
+              "unknown, non-compliant device",
+              "unknown, noncompliant",
+              "unknown, not compliant",
+              "unknown,non compliant",
+              "unknown,non-compliant",
+              "unknown,noncompliant",
+              "unknown,not compliant",
+              "unknown; non compliant",
+              "unknown; non-compliant",
+              "unknown; noncompliant",
+              "unknown; not compliant"
+            ]
+          },
+          {
+            "label": "Country the sign-in came from (the country's name)",
+            "ans": "Poland",
+            "accept": [
+              "PL",
+              "poland (pl)",
+              "Poland, not Philippines",
+              "Poland instead of the Philippines",
+              "pl (poland)",
+              "Poland, not the Philippines",
+              "Poland not Philippines",
+              "Poland vs Philippines",
+              "Poland (baseline Philippines)",
+              "Poland, baseline Philippines",
+              "Poland (home is Philippines)",
+              "Poland (not Philippines)",
+              "Warsaw, Poland",
+              "Poland (Warsaw)",
+              "Polska"
+            ]
+          }
+        ],
+        "why": "The sign-in succeeded, so the password was valid (event 5, Result: Success): a sign-in cannot reach an MFA prompt, let alone pass it, on a wrong password. The push was approved. The device has deviceId null and is not compliant, so it is not s.mendez's enrolled d-5c12. The address is tagged PL, Poland, against a Philippines baseline. Typing 'Success' for the credential, or 'Chrome' for the device, copies a column without naming the link.",
+        "o": "Done when: the four links for event 5 are filled in from the row, each one checked against the baseline.",
+        "help": {
+          "why": "A verdict is only as good as the links you checked. Writing them out stops you judging a whole sign-in from one column.",
+          "h1": "Each box is one link of the chain. One of them is not written in the row and has to be reasoned from the result.",
+          "h3": "Read event 5 across its columns. The row states the MFA link and the device link. For the country, read the tag beside the address and compare it with the user's home. For the credential, ask what must have been true for the sign-in to get as far as it did."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "how one record is read link by link"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "row 5: the MFA, Device, IP and Result columns"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the user's home country and enrolled device"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this on every risky sign-in alert: writes the chain out link by link in the ticket, so the verdict rests on all the links and not on one column.",
+          "job": "Fill four links of the identity chain for event 5, in one or two words each.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will read event 5 as a chain and fill in four of its links, in one or two words each.\nThe chain runs from the account to the credential, the MFA result, the device, the network and the app.\nAt the end you have checked each link yourself and not judged the sign-in from one column."
+            },
+            {
+              "k": "where",
+              "x": "The baseline gives the user's home country and enrolled device.\nA country or a device is only odd when it differs from the baseline.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Find row 5 and read it across, column by column.\nThe `MFA`, `Device` and `Result` columns each hold part of a link.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "The worked example reads one sign-in record as a chain, one link at a time.\nFor each link it shows which field it came from, or what it was reasoned from.",
+              "on": "reading:Worked example"
+            },
+            {
+              "k": "example",
+              "x": "Invented record: t.bautista, Result 'Failure 50126', MFA 'not evaluated', Device 'none', IP in Brazil (BR), home Singapore.\nCredential: the result is a failure before any MFA prompt, so the credential was wrong. MFA: never reached. Device: none.\nCountry: Brazil, not Singapore. Each link is a word or two from the row, or reasoned from the result."
+            },
+            {
+              "k": "you",
+              "x": "Read event 5 across its columns: the MFA link and the device link are written in the row.\nFor the country, read the tag beside the address and compare it with the user's home in the baseline.\nFor the one link the row does not print, reason from the other columns."
+            },
+            {
+              "k": "check",
+              "x": "Each box is matched against a list of short phrasings, ignoring capitals and extra spaces. A full sentence will not match, so keep to the one or two words that name the link. Each box is worth a quarter of the step."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "A practice sign-in. Fill in two links of its chain, in one or two words each.",
+            "data": {
+              "type": "table",
+              "title": "Practice sign-in, event 14",
+              "h": [
+                "User",
+                "MFA",
+                "Device",
+                "Result"
+              ],
+              "r": [
+                [
+                  "d.villar",
+                  "push denied by user",
+                  "Safari, macOS, compliant, enrolled d-4k22",
+                  "Failure: MFA denied"
+                ]
+              ]
+            },
+            "fields": [
+              {
+                "label": "MFA result",
+                "key": "denied",
+                "also": [
+                  "push denied",
+                  "denied by user",
+                  "mfa denied",
+                  "user denied",
+                  "declined",
+                  "rejected",
+                  "push rejected"
+                ]
+              },
+              {
+                "label": "Device state (enrolled or not, compliant or not)",
+                "key": "enrolled and compliant",
+                "also": [
+                  "compliant and enrolled",
+                  "enrolled, compliant",
+                  "enrolled compliant",
+                  "enrolled & compliant",
+                  "known and compliant",
+                  "compliant",
+                  "enrolled",
+                  "her enrolled device",
+                  "his enrolled device"
+                ]
+              }
+            ],
+            "yes": "The MFA column says the push was denied by the user. The device is Safari on macOS marked compliant and enrolled as d-4k22, so it is known.",
+            "no": "Read the row across. The MFA link is in the MFA column; the device link is in the Device column, which gives both its compliance and whether it is enrolled."
+          }
+        }
+      },
+      {
+        "n": 3,
+        "kind": "verdict",
+        "t": "Give your verdict on alert ALR-0601 for s.mendez, using events 1 to 5.",
+        "pts": 15,
+        "data": [
+          {
+            "type": "alert",
+            "alert": {
+              "id": "ALR-0601",
+              "title": "Risky sign-in: unfamiliar features, unlikely travel",
+              "severity": "Medium",
+              "time": "02:40:08",
+              "source": "Entra ID Protection",
+              "host": "n/a (cloud sign-in)",
+              "user": "s.mendez",
+              "tenant": "globalconnect-customer-solutions",
+              "fields": {
+                "app": "Payroll SaaS",
+                "ip": "198.51.100.64 (PL)",
+                "mfa": "push approved",
+                "riskState": "atRisk"
+              }
+            }
+          },
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "title": "Baseline for these users",
+            "h": [
+              "User",
+              "Home country",
+              "Enrolled device",
+              "Usual apps"
+            ],
+            "r": [
+              [
+                "s.mendez",
+                "Philippines",
+                "d-5c12",
+                "Payroll SaaS, Outlook on the web"
+              ],
+              [
+                "r.cruz",
+                "Philippines",
+                "d-7f31",
+                "Outlook on the web, Teams"
+              ],
+              [
+                "a.reyes",
+                "Philippines",
+                "d-3a90",
+                "Teams, Outlook on the web"
+              ],
+              [
+                "j.tan",
+                "Philippines",
+                "d-2e88",
+                "Outlook on the web"
+              ],
+              [
+                "m.santos",
+                "Philippines",
+                "d-6b04",
+                "Outlook on the web, Payroll SaaS"
+              ]
+            ]
+          }
+        ],
+        "tech_opt": [
+          "T1078 Valid Accounts",
+          "T1621 Multi-Factor Authentication Request Generation",
+          "T1110 Brute Force",
+          "T1550 Use Alternate Authentication Material",
+          "T1566 Phishing",
+          "T1059 Command and Scripting Interpreter"
+        ],
+        "ans": {
+          "verdict": "TP",
+          "escalate": true,
+          "techniques": [
+            "T1078",
+            "T1621"
+          ]
+        },
+        "why": "Four unanswered pushes in under six minutes from Poland, then one approval, from an unknown non-compliant device against a Manila baseline and onto the payroll app: this is a real account compromise, with a valid password and MFA fatigue. Escalate because payroll access is live. T1110 does not fit: brute force shows as wrong-password failures, and events 1 to 4 fail at the MFA prompt with the password right every time. T1550 would fit only if the logs showed a replayed token with no MFA event at all. The verdict would change to a false positive only if s.mendez were confirmed to be travelling on an enrolled device, and four unanswered pushes would still need explaining.",
+        "o": "Done when: you have given a verdict, an escalation choice and the techniques that events 1 to 5 support.",
+        "help": {
+          "why": "The alert is a risk score, not a finding. The analyst turns it into a verdict by reading the events around it.",
+          "h1": "Do not judge event 5 alone. Read the four events before it as part of the same story.",
+          "h3": "Lay events 1 to 5 on a timeline and say in one sentence what the pattern is. Check each link of event 5 against the baseline: device, country, app. Decide whether the baseline or the network notes offer an innocent explanation. For techniques, pick what the evidence shows was done, not what might have been done. For escalation, ask what the account can reach and whether access is live now."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on MFA and its failure modes"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "events 1 to 5: the timing, the MFA column and the Device column"
+          },
+          {
+            "k": "data",
+            "block": 2,
+            "find": "the user's home country and enrolled device"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when an identity-protection alert lands in the queue: turns a risk score into a verdict by reading the sign-ins around it, then decides whether someone must act now.",
+          "job": "Record a verdict, an escalation decision and the techniques that events 1 to 5 support.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will give a verdict on `ALR-0601`, say whether you escalate, and tick the techniques the events support.\nThe alert is only a risk score, so you settle it by reading the events around it.\nAt the end your verdict rests on the events, not on the alert's title."
+            },
+            {
+              "k": "where",
+              "x": "Read the events for the account the alert names in time order, not just the event it fires on.\nRead every column at each step.\nAsk what the pattern is in one sentence.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Look the user up in the baseline.\nThe home country and the enrolled device are what the events are compared with.",
+              "on": "data:2"
+            },
+            {
+              "k": "where",
+              "x": "Read the Concepts section through, including the identity chain.\nUse it to decide which links of each event to check, not what to conclude.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: an alert says 40 failed sign-ins hit one account in a minute.\nThe log holds 4 failures. The rule counted each one ten times.\nWhat the rule describes did not happen, so the verdict is a false positive, and nobody with more authority has to act."
+            },
+            {
+              "k": "you",
+              "x": "Lay events 1 to 5 on a timeline and say in one sentence what the pattern is.\nCheck each link of event 5 against the baseline and the notes before you choose.\nTick only techniques the events show was done, and escalate only if someone with more authority must act."
+            },
+            {
+              "k": "check",
+              "x": "The verdict is half the step, the escalation choice a fifth and the techniques the rest. A technique ticked without evidence lowers the technique share, so tick what the events show, not everything that could be true."
+            }
+          ],
+          "try": {
+            "kind": "verdict",
+            "q": "A practice alert. Its fields show the address only. MFA and device were not reported, and the 30-day sign-in history for this user is missing from the log. Using only what the alert shows, give a verdict and an escalation decision.",
+            "data": {
+              "type": "alert",
+              "alert": {
+                "id": "ALR-0410",
+                "title": "Sign-in from a new country",
+                "severity": "Low",
+                "time": "2026-08-06T11:20:15Z",
+                "source": "Identity provider",
+                "host": "n/a (cloud sign-in)",
+                "user": "d.villar",
+                "fields": {
+                  "ip": "192.0.2.200 (BR)",
+                  "history": "missing from the log"
+                }
+              }
+            },
+            "key": {
+              "verdict": "IND",
+              "escalate": true
+            },
+            "yes": "Nothing here shows an attack and nothing explains the new country: the history that would show d.villar's normal places is missing. The evidence cannot settle it either way, so it goes up as indeterminate with that question.",
+            "no": "Ask two questions. Did the activity happen? Is there a baseline or a note that explains it? Here the alert cannot answer the second, so decide what the evidence can and cannot settle."
+          }
+        }
+      },
+      {
+        "n": 4,
+        "kind": "pick",
+        "t": "Four events look worrying at first glance. One of them is harmless. Which one?",
+        "pts": 10,
+        "data": [
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "title": "Baseline for these users",
+            "h": [
+              "User",
+              "Home country",
+              "Enrolled device",
+              "Usual apps"
+            ],
+            "r": [
+              [
+                "s.mendez",
+                "Philippines",
+                "d-5c12",
+                "Payroll SaaS, Outlook on the web"
+              ],
+              [
+                "r.cruz",
+                "Philippines",
+                "d-7f31",
+                "Outlook on the web, Teams"
+              ],
+              [
+                "a.reyes",
+                "Philippines",
+                "d-3a90",
+                "Teams, Outlook on the web"
+              ],
+              [
+                "j.tan",
+                "Philippines",
+                "d-2e88",
+                "Outlook on the web"
+              ],
+              [
+                "m.santos",
+                "Philippines",
+                "d-6b04",
+                "Outlook on the web, Payroll SaaS"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Network notes",
+            "md": "Company VPN exit points: 192.0.2.45 (Amsterdam). Office and home broadband in Manila fall in 203.0.113.0/24. No staff are known to be travelling this week."
+          }
+        ],
+        "opt": [
+          "Event 5 (s.mendez, Payroll SaaS)",
+          "Event 12 (r.cruz, Outlook on the web)",
+          "Event 8 (a.reyes, Exchange Online)",
+          "Event 7 (m.santos, Exchange Online)"
+        ],
+        "ans": 1,
+        "why": "Event 12 is flagged for unlikely travel, but the device d-7f31 is r.cruz's enrolled compliant device, the same one used at 09:05 from Manila, and the Amsterdam address is the company VPN exit. The other flagged or failed events have no such explanation.",
+        "o": "Done when: you have picked the event that looks worrying and that the baseline and the network notes fully explain.",
+        "help": {
+          "why": "Risk flags fire on honest staff every day. Clearing one properly, with evidence, is as much the job as catching the real one.",
+          "h1": "A risk flag is a prompt to check, not a finding. Which of the four has an innocent explanation you can point to?",
+          "h3": "List the events that carry a risk flag or a failure. For each, check the device against the enrolled one and the address against the network notes. The harmless one is the event where every link you can check comes back normal or explained."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Common failure modes",
+            "find": "the failure about impossible travel"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the Enrolled device column"
+          },
+          {
+            "k": "data",
+            "block": 2,
+            "find": "the company's own addresses"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this many times a shift: a risk flag fires on honest staff, and the analyst finds the evidence that explains it before closing it.",
+          "job": "Choose the one worrying-looking event that the baseline and the network notes fully explain.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will pick the one event that looks worrying but has an innocent explanation you can point to.\nA risk flag is a prompt to check, not a finding.\nAt the end you have cleared an event with evidence, not with a hunch."
+            },
+            {
+              "k": "where",
+              "x": "The notes record what is known about this week and about the company's network.\nRead them whole before you judge any row.",
+              "on": "data:2"
+            },
+            {
+              "k": "where",
+              "x": "List the rows that carry a flag or a failure.\nFor each one, read every column against the baseline and the notes.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Invented flag: anonymizedIP on l.ocampo, whose baseline row names no VPN, and no note mentions one.\nYou ask what would explain it and look in the baseline and the notes for something to point to. There is nothing.\nA flag you cannot explain stays open."
+            },
+            {
+              "k": "you",
+              "x": "For every event with a flag or a failure, check every column against the baseline and the notes.\nCross out any event with something you cannot explain.\nPick the event where each column you can check comes back normal or explained."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Four flagged sign-ins in a practice sheet. Which one is harmless?",
+            "data": {
+              "type": "table",
+              "title": "Practice: flagged sign-ins",
+              "h": [
+                "Event",
+                "Account",
+                "Flag",
+                "Sheet says"
+              ],
+              "r": [
+                [
+                  "1",
+                  "svc-backup",
+                  "unfamiliarFeatures",
+                  "Fixed server address, 01:00 job every night this month, as the baseline lists."
+                ],
+                [
+                  "2",
+                  "k.lim",
+                  "anonymousIP",
+                  "Sign-in came from a consumer VPN service. k.lim sometimes works from home and may have turned it on."
+                ],
+                [
+                  "3",
+                  "d.villar",
+                  "unlikelyTravel",
+                  "Leave form puts d.villar in Seoul. The sign-in used a laptop that is not on the enrolled list."
+                ],
+                [
+                  "4",
+                  "t.bautista",
+                  "unlikelyTravel",
+                  "A colleague says t.bautista is on holiday in Cebu. Nothing else is on file."
+                ]
+              ]
+            },
+            "opt": [
+              "Event 1 (svc-backup)",
+              "Event 2 (k.lim)",
+              "Event 3 (d.villar)",
+              "Event 4 (t.bautista)"
+            ],
+            "key": 0,
+            "yes": "Event 1 matches a job the baseline lists: same address, same hour, a service account. The others rest on a guess, a laptop nobody enrolled, or hearsay.",
+            "no": "For each row, ask whether the sheet gives something on record that you can point to, and whether anything on the row still goes unexplained. Only one row has nothing left over."
+          }
+        }
+      },
+      {
+        "n": 5,
+        "kind": "pick",
+        "t": "Which evidence clears event 12?",
+        "pts": 15,
+        "data": [
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Network notes",
+            "md": "Company VPN exit points: 192.0.2.45 (Amsterdam). Office and home broadband in Manila fall in 203.0.113.0/24. No staff are known to be travelling this week."
+          }
+        ],
+        "opt": [
+          "The password was valid, and the same password had worked in the sign-in an hour before",
+          "The MFA push was approved, and the approval was given through the user's usual push app",
+          "The device is the enrolled compliant one and the IP is the company's own VPN exit",
+          "Outlook on the web is one of the user's usual apps, and the client is a normal browser",
+          "The same user signed in from Manila less than an hour earlier, so they were online"
+        ],
+        "ans": 2,
+        "why": "A valid password and an approved push appear in attacks too: both were true of event 5. So does a usual app: Payroll SaaS is one of s.mendez's. The Manila sign-in at 09:05 is the reason the flag fired, not a reason it is safe. What clears event 12 is the device (the enrolled d-7f31, compliant, the same deviceId as 09:05) together with the network note that 192.0.2.45 is the company VPN. If the device had been unknown, the VPN note alone would not be enough.",
+        "o": "Done when: you have picked the evidence that an attacker could not easily have supplied.",
+        "help": {
+          "why": "An exoneration has to rest on something an attacker would not also have. Otherwise you have cleared the event on the same facts an attack would show.",
+          "h1": "For each option ask: would this also be true in a real compromise? If so, it clears nothing.",
+          "h3": "Take the options one by one. Look back at event 5, the real compromise: which of these facts were true there too? Cross those out. Then check what remains against event 12 and the network notes, and pick the one that the row and the notes both support."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Common failure modes",
+            "find": "the first and third failures"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "event 12 beside event 11 and event 5"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "what the notes say about the address in event 12"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when writing the closing note on a cleared alert: names the evidence that clears it, so a reviewer can see it was not closed on facts an attack would also show.",
+          "job": "Choose the evidence that clears event 12 and that an attacker could not easily have supplied.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will pick the evidence that clears event 12.\nGood evidence is something an attacker could not easily have supplied.\nAt the end your clearance rests on a fact that a real attack would not also show."
+            },
+            {
+              "k": "where",
+              "x": "The notes record what the company knows about its own network.\nRead every line, and what it leaves out.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Read event 12 beside the events just before it and beside event 5.\nNote which facts each of them shares with the others.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the numbered failures.\nSome describe reasons that look like proof and are not. For each option ask whether any of them describes it.",
+              "on": "reading:Common failure modes"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a flag fires on a late-night password change. Three reasons are offered: the name is spelt right, the page loaded normally and the user has changed it before.\nAn attacker holding the account can match all three, so none of them clears anything.\nAsk of each reason: could an attacker also show this?"
+            },
+            {
+              "k": "you",
+              "x": "Take the options one at a time and ask: would this also be true in a real compromise?\nCross out every option for which the answer is yes.\nCheck what remains against event 12 and the network notes, and pick the one that both of them support."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice sign-in to the finance app is flagged for a new browser. Which fact clears it?",
+            "data": {
+              "type": "text",
+              "title": "Practice: flagged sign-in",
+              "md": "Sign-in by g.ramos at 11:15 from a browser not seen before, flagged unfamiliarFeatures."
+            },
+            "opt": [
+              "The password was correct on the first attempt, with no failed tries before it that day",
+              "g.ramos confirmed the sign-in when the service desk rang the number held in HR records",
+              "The sign-in time is inside g.ramos's usual hours of 09:00 to 18:00 and falls on a normal weekday",
+              "The browser's language and time zone match the ones g.ramos normally uses on their other browsers"
+            ],
+            "key": 1,
+            "yes": "A call to a number you already hold reaches the real person, and an attacker cannot answer it. A correct password, usual hours and browser settings are all things an attacker can also match.",
+            "no": "For each option ask whether a real attacker holding the account could also show it. Cross out every one they could."
+          }
+        }
+      },
+      {
+        "n": 6,
+        "kind": "multi",
+        "t": "Four events belong to one quiet campaign against the tenant. Tick them.",
+        "pts": 15,
+        "data": [
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Tenant note",
+            "md": "GlobalConnect keeps an exception that leaves basic authentication switched on for a few old mail devices and apps; every other client must use modern sign-in."
+          }
+        ],
+        "opt": [
+          "Event 10 (a.reyes)",
+          "Event 6 (j.tan)",
+          "Event 7 (m.santos)",
+          "Event 5 (s.mendez)",
+          "Event 8 (a.reyes)",
+          "Event 11 (r.cruz)",
+          "Event 9 (r.cruz)",
+          "Event 12 (r.cruz)"
+        ],
+        "ans": [
+          1,
+          2,
+          4,
+          6
+        ],
+        "why": "Events 6 to 9 come from one address (198.51.100.99), hit four different users about twenty minutes apart, all over IMAP4 or SMTP, all with the same invalid-password failure. That is a slow password spray. Events 10 and 11 are normal sign-ins, and events 5 and 12 come from other addresses.",
+        "o": "Done when: you have ticked the four events that share a source, a method and a result.",
+        "help": {
+          "why": "One failed sign-in is nothing. The same failure walked slowly across many accounts is a campaign, and it only shows when you group events.",
+          "h1": "Stop reading per user. Sort the events by where they come from.",
+          "h3": "Group the twelve events by IP address. For any address that appears against several users, compare the Client, the Result and the timing of its events. A campaign shows as one source, many accounts, the same method and an even spacing."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on MFA and its failure modes: the last item"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the IP, Client and Result columns"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when failed sign-ins look like noise one at a time: groups them by source to see whether one actor is working through many accounts.",
+          "job": "Tick the four events that share a source, a method and a result and so form one campaign.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will tick the events that belong together in one quiet campaign against the tenant.\nOne failed sign-in is nothing; the same thing repeated across accounts is a pattern.\nAt the end every tick shares the same things, and no tick is there for another reason."
+            },
+            {
+              "k": "where",
+              "x": "Stop reading one user at a time.\nRead every column down all twelve rows and see which values repeat across different users.\nThen note the gap between the times of any rows that share them.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Invented: six events. Four are against t.bautista from four different addresses within nine minutes, each a wrong password.\nThe other two are other users, one success each.\nHere the thing that repeats is the account, not the address. Group by whatever repeats, then check the rest of the row matches."
+            },
+            {
+              "k": "you",
+              "x": "Group the twelve rows by the address they came from, then look inside any address that appears against several users.\nCompare the rest of their columns and the spacing of their times.\nTick the events that share all of those, and leave out events that share only a user or an app."
+            },
+            {
+              "k": "check",
+              "x": "Each right tick earns a share of the points and each wrong tick cancels a right one, so ticking all eight scores nothing. The step counts as right only when your ticks are exactly the campaign's events."
+            }
+          ],
+          "try": {
+            "kind": "multi",
+            "q": "A practice table of four sign-ins, all within five minutes. Tick the events that belong to one campaign.",
+            "data": {
+              "type": "table",
+              "title": "Practice: sign-ins",
+              "h": [
+                "Event",
+                "User",
+                "IP",
+                "Client and result"
+              ],
+              "r": [
+                [
+                  "1",
+                  "k.lim",
+                  "198.51.100.151",
+                  "python-requests, wrong password"
+                ],
+                [
+                  "2",
+                  "d.villar",
+                  "203.0.113.61",
+                  "Browser, success"
+                ],
+                [
+                  "3",
+                  "l.ocampo",
+                  "198.51.100.151",
+                  "python-requests, wrong password"
+                ],
+                [
+                  "4",
+                  "t.bautista",
+                  "198.51.100.151",
+                  "python-requests, success"
+                ]
+              ]
+            },
+            "opt": [
+              "Event 1 (k.lim)",
+              "Event 2 (d.villar)",
+              "Event 3 (l.ocampo)",
+              "Event 4 (t.bautista)"
+            ],
+            "key": [
+              0,
+              2,
+              3
+            ],
+            "yes": "Events 1, 3 and 4 come from one address, using one script, against three different users. Event 4 succeeded, but a success from the same address and script is the campaign's hit, not a separate event. Event 2 has another address and another client.",
+            "no": "Group the rows by the address they came from, then check the rest of each row matches. A success from the same address and tool still belongs to the campaign."
+          }
+        }
+      },
+      {
+        "n": 7,
+        "kind": "pick",
+        "t": "Events 6 to 9 show MFA as 'not evaluated'. Why would MFA not have run on these four even if the password had been right?",
+        "pts": 10,
+        "data": [
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Tenant note",
+            "md": "GlobalConnect keeps an exception that leaves basic authentication switched on for a few old mail devices and apps; every other client must use modern sign-in."
+          }
+        ],
+        "opt": [
+          "Those protocols cannot take an MFA prompt, so the sign-in is judged on the password alone",
+          "MFA was turned off for those four users, so no prompt was ever sent to any of their devices",
+          "Sign-ins from that country are blocked before MFA is asked for, so no prompt can reach the user",
+          "MFA is only recorded for successful sign-ins, so a failed attempt always shows 'not evaluated'"
+        ],
+        "ans": 0,
+        "why": "The Client column shows IMAP4 and Authenticated SMTP, legacy basic-auth protocols that skip MFA, so no prompt can be sent whatever the password. The tenant note says GlobalConnect keeps an exception for such clients, which is why these attempts reached the mailbox service at all. MFA was not off for these users: a.reyes and r.cruz approve pushes in events 10 to 12. Failed sign-ins do record MFA, as events 1 to 4 show. The Result gives an invalid password, not a country block. These four attempts failed, but a right guess would have met no second check, which is why the pattern needs a response.",
+        "o": "Done when: you can explain the missing MFA result from the kind of client that was used.",
+        "help": {
+          "why": "A gap in a log column is information. Knowing why MFA never ran tells you what would have happened had an attempt worked.",
+          "h1": "Compare the Client column of these four events with the Client column of the others.",
+          "h3": "Read the Client value for events 6 to 9, and for the events that do show an MFA result. Find what the chapter says about that kind of client and MFA. Then rule out the options the table contradicts: check whether the same users show MFA on other events, whether failed events elsewhere record MFA, and what reason the Result column gives for the failure."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on MFA and its failure modes: the last item"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the Client and MFA columns for events 6 to 9, against the rest"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when a log column reads 'not evaluated': works out why the control never ran, because that says what would have happened had the attempt worked.",
+          "job": "Choose why the MFA column reads 'not evaluated' on events 6 to 9, using the rest of the table.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will explain a gap in a log column: why `MFA` shows 'not evaluated' on four events.\nA blank is information. It tells you what could and could not have happened.\nAt the end you can explain the gap from something else in the same rows. The chapter's Concepts section may help."
+            },
+            {
+              "k": "where",
+              "x": "Compare events 6 to 9 with the rows that do show an MFA result, column by column.\nNote every difference between the two groups.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a row shows MFA 'not evaluated' and its IP column holds the company's own office range.\nThe company's policy skips the prompt for sign-ins made from its own office.\nThe reason sits in the IP column, and the network notes say what that range is."
+            },
+            {
+              "k": "you",
+              "x": "Compare events 6 to 9 with the rows that do show an MFA result, column by column, and note every difference.\nRule out any option the table contradicts.\nPick the reason that fits what the rows show."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "In this practice table two rows show MFA as 'not evaluated'. Why did MFA not run on them?",
+            "data": {
+              "type": "table",
+              "title": "Practice: sign-ins for one user",
+              "h": [
+                "#",
+                "Time",
+                "MFA",
+                "Result"
+              ],
+              "r": [
+                [
+                  "20",
+                  "08:02",
+                  "push approved",
+                  "Success"
+                ],
+                [
+                  "21",
+                  "15:40",
+                  "not evaluated",
+                  "Failure: account locked"
+                ],
+                [
+                  "22",
+                  "15:45",
+                  "not evaluated",
+                  "Failure: account locked"
+                ],
+                [
+                  "23",
+                  "16:20",
+                  "push approved",
+                  "Success"
+                ]
+              ]
+            },
+            "opt": [
+              "This user is exempt from MFA, so the system never asks them",
+              "The sign-in ended at the lock, before the step that asks for MFA",
+              "MFA is only asked in the morning, so afternoon rows stay blank",
+              "The log leaves the MFA field blank at random on some rows"
+            ],
+            "key": 1,
+            "yes": "Both rows with the gap show the account locked, so the sign-in stopped before MFA was reached. Rows 20 and 23 show this user is asked at other times, and row 23 is in the afternoon.",
+            "no": "Compare the rows with the gap with the rows without it, column by column. What do the two rows with the gap share that the others do not?"
+          }
+        }
+      },
+      {
+        "n": 8,
+        "kind": "pick",
+        "t": "s.mendez's account is confirmed compromised. What do you do to contain it?",
+        "pts": 15,
+        "data": [
+          {
+            "type": "table",
+            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "h": [
+              "#",
+              "Time",
+              "User",
+              "App",
+              "IP (country)",
+              "Client",
+              "MFA",
+              "Device",
+              "Result",
+              "Risk flag"
+            ],
+            "r": [
+              [
+                "1",
+                "02:31:12",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "2",
+                "02:32:40",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "3",
+                "02:34:05",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "4",
+                "02:36:51",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push sent, no response",
+                "unknown, not compliant",
+                "Failure: MFA not completed",
+                "none"
+              ],
+              [
+                "5",
+                "02:40:08",
+                "s.mendez",
+                "Payroll SaaS",
+                "198.51.100.64 (PL)",
+                "Browser",
+                "push approved",
+                "Chrome 126, Windows 10, not compliant, deviceId null",
+                "Success",
+                "atRisk: unfamiliarFeatures, unlikelyTravel"
+              ],
+              [
+                "6",
+                "03:05:17",
+                "j.tan",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "7",
+                "03:25:42",
+                "m.santos",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "8",
+                "03:45:09",
+                "a.reyes",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "Authenticated SMTP",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "9",
+                "04:05:31",
+                "r.cruz",
+                "Exchange Online",
+                "198.51.100.99 (RU)",
+                "IMAP4",
+                "not evaluated",
+                "none",
+                "Failure 50126: invalid password",
+                "none"
+              ],
+              [
+                "10",
+                "08:12:30",
+                "a.reyes",
+                "Teams",
+                "203.0.113.20 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-3a90",
+                "Success",
+                "none"
+              ],
+              [
+                "11",
+                "09:05:44",
+                "r.cruz",
+                "Outlook on the web",
+                "203.0.113.31 (PH)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "none"
+              ],
+              [
+                "12",
+                "09:58:19",
+                "r.cruz",
+                "Outlook on the web",
+                "192.0.2.45 (NL)",
+                "Browser",
+                "push approved",
+                "Edge, Windows 11, compliant, d-7f31",
+                "Success",
+                "atRisk: unlikelyTravel"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "Reset the password only",
+          "Revoke the sessions only",
+          "Reset the password and revoke the sessions",
+          "Reset the password and block sign-ins from 198.51.100.64"
+        ],
+        "ans": 2,
+        "why": "The session issued at 02:40:08 is the attacker's identity for hours and survives a password reset, so revocation is needed. Revocation alone leaves the stolen password working for the next sign-in, so both are required. Blocking 198.51.100.64 takes nothing away from a session already issued, and the attacker can return from any other address.",
+        "o": "Done when: you have chosen the containment that leaves the attacker no working way back into the account.",
+        "help": {
+          "why": "Containment that leaves one route open is not containment. The choice follows from how credentials and sign-ins work, not from habit.",
+          "h1": "Think about what the attacker still has after event 5, and how long each thing stays usable.",
+          "h3": "List what the attacker gained: what let them start the sign-in, and what the sign-in issued to them. For each option, ask what it takes away and what it leaves working. Read what the chapter says outlives a credential change."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on sessions and tokens"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "event 5: the Result column, and what a completed sign-in issues"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when an account compromise is confirmed: recommends the containment the playbook gives, and checks that it closes every way back in.",
+          "job": "Choose the containment that leaves the attacker no working way back into the account.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will choose the containment that leaves the attacker no working way back into the account.\nList everything the attacker holds after the sign-in, then check each option against that list.\nAt the end nothing they hold still works."
+            },
+            {
+              "k": "where",
+              "x": "Read the Concepts section through before you weigh the options.\nThen come back to the list of what the attacker holds.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "where",
+              "x": "Read event 5 across all its columns.\nList every thing the sign-in gave the attacker.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a contractor's door badge is reported lost. List what the finder holds: one badge, and nothing else.\nSwitching the badge off at the reader removes the one thing they hold.\nAsking the contractor to be more careful removes nothing, so the badge still opens doors."
+            },
+            {
+              "k": "you",
+              "x": "List everything the attacker has after event 5, one item to a line.\nFor each option, note what it removes and what it leaves working.\nPick the option that leaves nothing working."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice case. A phishing email reached many mailboxes. Which action contains it?",
+            "data": {
+              "type": "text",
+              "title": "Practice case",
+              "md": "The message arrived in 30 mailboxes at 08:50. Two people clicked its link at 09:05. Nine others have not opened it yet. Most staff are in meetings until 11:00."
+            },
+            "opt": [
+              "Post a notice in the staff chat tool asking each person to delete the message themselves",
+              "Search all mailboxes with the mail system's tool and purge the message from each one",
+              "Use the phone tree to warn the two people who clicked and leave the other 28 mailboxes untouched",
+              "Ask the spam-filter console to wait and learn from the reports staff have already made"
+            ],
+            "key": 1,
+            "yes": "A purge by search reaches every mailbox, opened or not, and does not wait for anyone. Asking people, warning two, or waiting leaves unread copies that someone can still click.",
+            "no": "Count how many mailboxes hold the message and how many people have not opened it yet. Check each option against those numbers and against the time."
+          }
+        }
+      }
+    ]
+  },
+  "written": [
+    "Sign-in data for Lab 0.6: the source names a 30-event file but supplies none. We wrote twelve events for five users: the s.mendez events follow the cold open and worked example (Payroll SaaS, Poland, push approved, non-compliant device, unfamiliarFeatures and unlikelyTravel).",
+    "The impossible-travel false positive (r.cruz via the company VPN exit), the legacy-auth spray (four IMAP/SMTP failures from one address), the user baseline table and the network notes are ours, shaped on the three cases the source lists.",
+    "Polish IP in the worked example is shown as 185.246.x.x; we used documentation addresses (198.51.100.x, 192.0.2.45, 203.0.113.x) for all external hosts and labelled their country in the table.",
+    "Source task 1 (map every chain link in a table) became a fill step on four links plus a verdict step; task 4 is a pick on containment.",
+    "Cold-open prompts the user 'never approved' are written as 'push sent, no response'. Rubric weights follow the source: chain 35 (fill 20 + verdict 15), benign 25, spray 25, containment 15.",
+    "Desk build (15 Dec 2026): step 1 changed from read-and-tick to a four-box fill on the baseline, the network notes and the risk flags (4 points, taken from the chain fill, step 2, now 16; the chain line of the rubric stays 35 = 4 + 16 + 15). Step 2: instruction asks for one or two words, two labels reworded (credential, country) and many more accepted spellings. Step 5: instruction now 'Which evidence clears event 12?' (the keyed answer is two links, not one); options 'low-risk app' and 'common country for attacks' replaced by 'one of the user's usual apps' and 'signed in from Manila less than an hour earlier'. Step 7: instruction now asks why MFA would not have run even with the right password (a wrong password alone also stops a sign-in before MFA); option 'guessed the MFA codes' replaced by a country block. Step 8: option 'Turn off MFA' replaced by 'Reset the password and block sign-ins from 198.51.100.64'. Longer 'why' on steps 2, 3, 5, 7 and 8. A 'Show me how' guide on every step.",
+    "22 Dec 2026, guide round 7: every step gained a job, cards written as points and a practice item (how.try), all on other material: invented baseline and notes (d.villar, l.ocampo, 192.0.2.201), a denied-push sign-in (event 14), an indeterminate verdict alert (ALR-0410, history missing), four flagged sign-ins with a nightly service job, a travel-desk record for a.navarro, five POP3 sign-ins, an account-locked row and a leaked storage key. No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "22 Dec 2026, guide batch 1 round 1 (verifier fixes): step 1 example is now a separate case (g.dizon, w.pascual); step 3 reading pointer no longer names the failure modes; step 5 example and practice distractors replaced; step 6 practice times recomputed (78 minutes apart) and failure code changed; step 7 example now turns on the IP column; step 8 cards no longer describe the two routes, example is a one-route case and the practice's right option moved to first. No question, option, key or points of a step changed.",
+    "23 Dec 2026, review pass: specialist error 13 (IMAP/SMTP basic authentication is switched off for almost all Microsoft 365 tenants since late 2022): the reading now says so, and steps 6 and 7 gained a 'Tenant note' block saying GlobalConnect keeps an exception for a few old devices and apps; step 7 explanation mentions it. Guide fixes on the verifier's findings: steps 4, 7 and 8 no longer name the column, device and address, or the Client column, and the closing moral of step 4's example is gone; step 8 practice replaced by a different scenario with no address-block distractor; practice tables cut to four short columns and four rows (steps 2, 4, 6, 7), step 3 practice alert cut to the fields it needs. Also: steps 1, 2, 3, 5, 6 no longer narrow their answers (neighbouring-row hint, 'what must have been true', MFA paragraph pointer, notes pointer, IP/Client/Result column names); practices for steps 4, 5, 6, 7 rewritten so the right option is not the longest, with wrong options refuted by the practice rows. No question, option, key, point or step order of the lab changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "Repair round (23 Dec 2026): the Worked example in the reading now reads another record (l.navarro, Teams, Japan, an enrolled compliant laptop, a one-time code), so it no longer gives step 2's links, step 3's verdict or step 8's containment. Step 4 asks which of four worrying-looking events is harmless (it no longer says 'flagged', so the answer to step 1 is unchanged) and option 3 is now event 8. The step 6 practice is rebuilt so the campaign shares an address, and a success from the same address and tool belongs to it; step 6 options reordered so the four keyed events are spread through the list. Options of steps 5 and 7 and the practices of steps 5 and 8 rewritten to one length and level of detail. Mentor field: dash replaced by a comma."
+  ]
+}

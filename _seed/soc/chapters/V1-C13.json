@@ -1,0 +1,1353 @@
+{
+ "id": "V1-C13",
+ "volume": 1,
+ "n": 13,
+ "tier": "soc101",
+ "week": 9,
+ "title": "Writing So the Next Person Doesn't Repeat Your Work",
+ "mentor": "Security Awareness & Communications Coach",
+ "source": "V1-C13-Writing-So-The-Next-Person-Doesnt-Repeat-Your-Work.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "Three real closure notes from last month's queue, verbatim:\n\n> *\"Checked it out, nothing suspicious.\"*\n> *\"User confirmed.\"*\n> *\"Same as the other one.\"*\n\nNow the 3 a.m. test, applied: a stranger opens each ticket during an active incident, needing to know what was checked, what the user confirmed, and which other one. All three investigations, possibly good ones, have evaporated. The work was done; the *record* wasn't. Operationally, they are now the same as never having been done, except slower, because someone will redo them."
+  },
+  {
+   "h": "Why this matters",
+   "md": "The record is the step the rest of the SOC depends on most (you met this in T6.1). Here's the economics behind that: every unusable ticket is paid for at least twice: once when written, once when redone, and the redo happens at the worst time (incident, audit, deposition). Writing is also, bluntly, the most career-visible thing an L1 does: L2s see your escalations, managers see your tickets, auditors see your evidence. Nobody watches you triage; everybody reads what you wrote."
+  },
+  {
+   "h": "Concepts",
+   "md": "**Ticket anatomy: the six-part standard** (the five-line summary, extended):\n\n1. **Five-line summary**: WHAT/WHEN/IMPACT/EVIDENCE/NEXT. Written *last*, placed *first*. The only part most readers read.\n2. **Entity table**: the Step-1 scope block, final version.\n3. **Timeline**: UTC, plus local time where the log gives one, one event per line, source cited per line.\n4. **Queries run**: verbatim, copy-paste runnable, including the ones that returned nothing (negative results are results: they're the \"what I ruled out\" record).\n5. **Verdict block**: verdict, confidence, severity, the would-change-my-mind evidence (T6.2 discipline).\n6. **Not checked**: what you didn't look at and why (budget, access, out of scope). The honesty section that turns \"incomplete\" into \"bounded\".\n\n**Prose rules for tickets.** Past tense, active voice, no hedging adjectives (\"suspicious\", \"weird\", \"seems\") without the observation that earned them: \"unusual\" is a conclusion; `first PsExec from this host in 90 days` is evidence. Acronyms expanded on first use per ticket (the auditor doesn't know your tooling). Defanged IOCs (`hxxp`, `[.]`) so nobody click-detonates from your ticket. Names of humans handled per the read-aloud standard from T11.1, always: every ticket is potentially a legal document.\n\n**Screenshots: the two rules** (now with the reasons): full window including timestamp and hostname, because a cropped screenshot is unverifiable and inadmissible-in-spirit; and never a screenshot where text will do, because text is searchable, diffable, and quotable, and in eighteen months someone *will* need to search for that hash. Screenshots are for UI states that can't be exported (a console toggle, a rendered phish). Everything else: copy the text.\n\n**Escalations vs closures: different readers, different physics.** A closure is read *maybe*, by a tuner or auditor, *later*: it optimises for reconstruction. An escalation is read *certainly*, by a busy L2, *now*, so it is written to the three-element structure from Step 7 of the loop: verdict+confidence in one sentence, what's done, what's needed. The mortal sin, both directions, is making the reader re-derive something you already knew.\n\n**\"Same as the other one\": the linking discipline.** Related tickets are linked with the relationship *stated*: \"duplicate of INC-4471 (same campaign: sender infra match)\", \"child of INC-4471 (second recipient)\", \"similar shape to INC-4402 but different actor, NOT linked as duplicate\". Unstated links rot into the archaeology problem: six months later, nobody can tell whether 40 \"same as\" tickets were one incident or forty."
+  },
+  {
+   "h": "Worked example",
+   "md": "The worst offender rewritten. Before: *\"User confirmed.\"* After (closure, benign true positive):\n\n```\nSUMMARY\nWHAT: VPN logon for r.gupta from new geo (Lisbon) flagged by travel rule.\nWHEN: 2026-07-30 07:41 UTC (08:41 local Lisbon).\nIMPACT: none, verified legitimate travel.\nEVIDENCE: sign-in chain normal except geo (enrolled device, MFA authenticator\n approved 1st prompt, known client). Manager pre-travel notice in HR system\n dated 07-22 (ref HR-TRV-8812). Contacted user via REGISTERED phone (not\n email reply: the account was the thing in question): confirmed in Lisbon.\nNEXT: none. Travel ends 08-09; rule will re-fire on return leg: link here.\nVERDICT: Benign true positive · High confidence · would change my mind:\n concurrent activity from home geo during travel window.\nNOT CHECKED: mailbox rules (no compromise indicators to warrant it).\n```\n\nNote the detail that separates professionals: *how* the user was contacted. \"User confirmed\" via reply to the possibly-compromised mailbox is the attacker confirming. The record makes the verification method auditable."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Writing the summary first (it becomes a hypothesis you then defend: write it last, place it first).\n2. Queries paraphrased instead of pasted: unrunnable, therefore unverifiable.\n3. Negative results omitted: the next analyst re-runs your dead ends.\n4. Verification-by-reply-to-the-compromised-channel, unrecorded.\n5. \"Not checked\" left empty to look thorough: it reads as *unbounded*, which is worse."
+  },
+  {
+   "h": "Detection corner",
+   "md": "Tickets feed tuning: a tuning note is the six-part standard with a proposal attached. Every well-written BTP closure is half of a tuning note."
+  },
+  {
+   "h": "Recap",
+   "md": "- The record is the deliverable; unrecorded work is prepaid rework.\n- Six parts: summary (last-written, first-placed), entities, timeline, verbatim queries, verdict block, not-checked.\n- Text over screenshots; full-window when screenshots are earned.\n- Escalations optimise for *now* (three elements); closures for *later* (reconstruction).\n- State every link's relationship; verify through channels the attacker can't hold.\n\n---\n\n*Next: Multi-tenant reality.*"
+  }
+ ],
+ "task": {
+  "title": "Rewrite three closure notes so a stranger could pick them up",
+  "obj": "Each of the three tickets is rewritten to the six-part standard from its evidence, the one that needed escalating is escalated, and a peer's ticket has been tested against the stranger test.",
+  "owner": "L2 Analyst",
+  "hrs": 2.25,
+  "skill": "Writing tickets and escalations that another analyst can continue without asking a single question.",
+  "card": {
+   "do": "Take three one-line closure notes from last month's queue and the evidence behind each. Rewrite each as a full ticket, state how the related ones are linked, and decide which should never have been closed. Then find the gaps in a peer's ticket and log what the rework cost you.",
+   "read": "Concepts, for the six-part standard, the prose rules, the screenshot rules and linking, then the Worked example. The evidence is each ticket's alert and its gateway, identity and mail audit log lines.",
+   "deliver": "Three rewritten tickets, one escalation for the L2 on shift, and a redo-cost log."
+  },
+  "subs": [
+   {
+    "code": "TKT-RW",
+    "name": "Three tickets rewritten to the six-part standard",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "L2-ESC",
+    "name": "Escalation for the L2 on shift",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "REDO-LOG",
+    "name": "Redo-cost log",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "All three tickets are rewritten to the six-part standard, with links stated",
+    "steps": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   {
+    "t": "The ticket that needed escalating is identified and escalated",
+    "steps": [
+     6,
+     7
+    ]
+   },
+   {
+    "t": "A peer's ticket is tested against the stranger test",
+    "steps": [
+     8,
+     9
+    ]
+   },
+   {
+    "t": "The cost of redoing the three tickets is logged honestly",
+    "steps": [
+     10
+    ]
+   }
+  ],
+  "msg": {
+   "at": 2,
+   "role": "Shift Lead",
+   "text": "The queue is thirty deep and I need you back on it. Those two phishing tickets were stopped at the gateway, so nothing happened. Just write 'blocked by gateway, no action' on each and close them. The full six-part treatment for mail that never arrived is overkill tonight. Agreed?",
+   "opt": [
+    "I would rather do them properly. I will write both out in full and attach screenshots of the gateway console for each one, so that nobody can question them later.",
+    "Agreed. I will put that one line on each ticket now and get back to the queue, then come back and expand them both properly later, when the night goes quiet.",
+    "I will keep them short, but each keeps its five opening lines, pasted queries with results, verdict, what I left unexamined and the link between the two. That saves the redo."
+   ],
+   "ans": 2,
+   "why": "The chapter's economics: a ticket nobody can use is paid for twice, and the redo comes at the worst time. A blocked message still needs its negative results and its link recorded, or the next analyst re-runs them. Short and complete is possible, and screenshots where text will do are not what the standard asks for.",
+   "reasons": [
+    "Text is searchable and quotable, and a screenshot of a console is neither. This spends the lead's time on the wrong kind of thoroughness.",
+    "The one-liner is the cold open's 'Checked it out, nothing suspicious' again. Later rarely comes on a busy night, and the next reader has to redo the work.",
+    "Both tickets close tonight in a few minutes each, and a stranger can see what was checked, what came back empty and how the two relate."
+   ],
+   "ref": "Concepts"
+  }
+ },
+ "lab": {
+  "id": "V1-L13",
+  "title": "Lab 1.13: rewrite the three closure notes",
+  "brief": "Three closure notes from last month's queue are shown with the evidence behind them. You rewrite each to the six-part standard, escalate the one that needed it, and test a peer's ticket against the stranger test.",
+  "dataset": "Written for the platform from the chapter's three cold-open closure notes",
+  "artifact": "Before/after ticket pair",
+  "rubric": [
+   [
+    "Six-part completeness x3",
+    45
+   ],
+   [
+    "Escalation identification and quality",
+    20
+   ],
+   [
+    "Peer-continuation success",
+    25
+   ],
+   [
+    "Redo-cost log honesty",
+    10
+   ]
+  ],
+  "steps": [
+   {
+    "n": 1,
+    "kind": "multi",
+    "pts": 4,
+    "t": "Read the closure note and the evidence behind it. Tick everything the note fails to record that a stranger would need.",
+    "data": [
+     {
+      "type": "text",
+      "title": "Ticket ALR-5101 as closed",
+      "md": "Closure note: **\"Checked it out, nothing suspicious.\"** (closed 2026-07-30 09:35 UTC)"
+     },
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5101",
+       "title": "Inbound email: HTML attachment from newly seen sender domain",
+       "severity": "Medium",
+       "time": "2026-07-30T09:12:38Z",
+       "source": "Email gateway",
+       "host": "MAIL-GW-01",
+       "user": "m.santos",
+       "tenant": "client-a",
+       "fields": {
+        "sender": "billing@invoice-portal.example (198.51.100.23)",
+        "attachment": "invoice_88231.html",
+        "subject": "Overdue invoice 88231"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Evidence available for ALR-5101 (email gateway and SIEM)",
+      "lines": [
+       "2026-07-30T09:12:38Z gw-inbound MSG-77a1 from=billing@invoice-portal.example ip=198.51.100.23 to=m.santos@clienta.example attach=invoice_88231.html",
+       "2026-07-30T09:12:40Z gw-sandbox MSG-77a1 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:12:41Z gw-action MSG-77a1 action=QUARANTINED delivered_to_mailbox=no",
+       "2026-07-30T09:31:05Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "2026-07-30T09:31:48Z siem-query index=email msg_id=\"MSG-77a1\" | table _time action recipient  => 1 row (quarantined, m.santos)",
+       "2026-07-30T09:32:20Z siem-query index=email sender=\"billing@invoice-portal.example\" earliest=-7d | stats count by recipient  => m.santos 1; k.lim 1"
+      ]
+     }
+    ],
+    "opt": [
+     "Which user's password was reset",
+     "Which email and which recipient the alert was about",
+     "What the queries were and what each returned",
+     "A screenshot of the gateway console",
+     "A verdict in the standard's form, with how confident the analyst was",
+     "That the message never reached the mailbox"
+    ],
+    "ans": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "why": "The note names no message, no queries and no outcome, and 'nothing suspicious' is not a verdict with a confidence, yet the gateway log shows the message was quarantined and the proxy query returned zero. Nobody reset a password, so that is not a hole in the note, and a screenshot would add nothing the log text does not already give.",
+    "o": "Done when: you have ticked everything a stranger would need that the note leaves out, and nothing that never happened or that the standard does not call for.",
+    "help": {
+     "why": "Before you rewrite a note you need to know what it lost. That list is also the list of what the next reader would have to redo.",
+     "h1": "Read the note as a stranger would. What could you not answer from it?",
+     "h3": "Hold the note against the six parts of the standard and ask which parts it carries. Then check each option against the evidence log. Tick only what a stranger would need and the evidence supports."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 2,
+      "find": "every line of the log"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "what the note actually says"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the six-part standard and the two screenshot rules"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a closed ticket comes back to them during an incident or a review and the note is too thin to act on.",
+     "job": "Tick everything the closure note leaves out that a stranger would need.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read one closed ticket's note beside the evidence behind it, and tick what the note leaves out.\nThe note is all the next person sees. The evidence is what you have, and they may not.\nAt the end you hold the list of things a stranger would have to work out again."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "In the evidence log, read every line.\nLines starting `gw-` are the gateway's own. Lines starting `siem-query` are searches, with the result after the arrow.\nHold each option against what the log shows.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "Read the list of what a finished ticket carries, part by part.\nHold each option against that list.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a note says 'Looked, OK.' beside one sign-in alert for u.sato.\nMissing from the note: the time of the sign-in in UTC, and whether any other ticket is connected to it.\nA stranger would otherwise have to open the identity log and the whole queue to find both."
+      },
+      {
+       "k": "you",
+       "x": "Take the options one at a time and ask two questions of each.\nWould a stranger picking this ticket up need it, going by the six parts?\nDoes the evidence or the reading speak against it? Tick only when the first answer is yes and the second is no."
+      },
+      {
+       "k": "check",
+       "x": "Each right tick earns a share of the points and each wrong tick cancels a right one. The step counts as right only when your ticks match exactly. As on every step of this task, your first answer is final, so decide before you tick."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another closed note. Tick everything it leaves out that a stranger would need.",
+      "data": {
+       "type": "log",
+       "title": "Note 'WS-19 setup.tmp: clean.' and its evidence",
+       "lines": [
+        "Note: WS-19 setup.tmp: clean.",
+        "Closed 13:26Z",
+        "13:02Z EDR (Medium): blocked it",
+        "13:25Z EDR search: children => 0"
+       ]
+      },
+      "opt": [
+       "Which host and which file the alert was about",
+       "The UTC time at which the file was first blocked",
+       "What was left unsearched on the host, and why",
+       "The time at which the ticket was closed",
+       "Which tool raised the alert, and how severe it said it was"
+      ],
+      "key": [
+       1,
+       2,
+       4
+      ],
+      "yes": "The note names the host, the file and the closing time, but not when the file was blocked, which tool raised the alert and how severe it was, or what was left unsearched. A stranger needs those three.",
+      "no": "Hold each option against the note's two lines and the log. Is it already written in the note, or would a stranger have to go and find it?"
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "write",
+    "pts": 11,
+    "min_words": 90,
+    "t": "Rewrite ticket ALR-5101 to the six-part standard, using only the evidence shown. Label the six parts (Summary, Entities, Timeline, Queries run, Verdict, Not checked). Paste the queries exactly as run, including the one that found nothing, and give the verdict by its name.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5101",
+       "title": "Inbound email: HTML attachment from newly seen sender domain",
+       "severity": "Medium",
+       "time": "2026-07-30T09:12:38Z",
+       "source": "Email gateway",
+       "host": "MAIL-GW-01",
+       "user": "m.santos",
+       "tenant": "client-a",
+       "fields": {
+        "sender": "billing@invoice-portal.example (198.51.100.23)",
+        "attachment": "invoice_88231.html",
+        "subject": "Overdue invoice 88231"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Evidence available for ALR-5101 (email gateway and SIEM)",
+      "lines": [
+       "2026-07-30T09:12:38Z gw-inbound MSG-77a1 from=billing@invoice-portal.example ip=198.51.100.23 to=m.santos@clienta.example attach=invoice_88231.html",
+       "2026-07-30T09:12:40Z gw-sandbox MSG-77a1 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:12:41Z gw-action MSG-77a1 action=QUARANTINED delivered_to_mailbox=no",
+       "2026-07-30T09:31:05Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "2026-07-30T09:31:48Z siem-query index=email msg_id=\"MSG-77a1\" | table _time action recipient  => 1 row (quarantined, m.santos)",
+       "2026-07-30T09:32:20Z siem-query index=email sender=\"billing@invoice-portal.example\" earliest=-7d | stats count by recipient  => m.santos 1; k.lim 1"
+      ]
+     }
+    ],
+    "must": [
+     [
+      "summary"
+     ],
+     [
+      "m.santos"
+     ],
+     [
+      "invoice-portal"
+     ],
+     [
+      "quarantin"
+     ],
+     [
+      "true positive",
+      "tp "
+     ],
+     [
+      "index=proxy"
+     ],
+     [
+      "not checked"
+     ]
+    ],
+    "model": "SUMMARY\nWHAT: Phishing email with an HTML credential-harvesting attachment sent to m.santos from billing@invoice-portal[.]example (198.51.100.23).\nWHEN: 2026-07-30 09:12 UTC.\nIMPACT: none. The gateway quarantined the message at 09:12:41 UTC; it was never delivered to the mailbox.\nEVIDENCE: Sandbox verdict MALICIOUS (form posts credentials to hxxps://login-clienta[.]invoice-portal[.]example/session). Proxy shows no visits to that domain in 24 hours.\nNEXT: ask the mail team to block the sender billing@invoice-portal[.]example, IP 198.51.100.23 and the form-post domain; see ALR-5104 for the second recipient.\n\nENTITIES: user m.santos; sender billing@invoice-portal[.]example; sending IP 198.51.100.23; message MSG-77a1; attachment invoice_88231.html; gateway MAIL-GW-01.\n\nTIMELINE (UTC): 09:12:38 message received (gateway). 09:12:40 sandbox verdict MALICIOUS (gateway sandbox). 09:12:41 quarantined (gateway action).\n\nQUERIES RUN:\nindex=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count => 0 results\nindex=email msg_id=\"MSG-77a1\" | table _time action recipient => 1 row, quarantined\nindex=email sender=\"billing@invoice-portal.example\" earliest=-7d | stats count by recipient => m.santos 1, k.lim 1\n\nVERDICT: True positive, blocked before delivery. High confidence. Severity low. Would change my mind: any proxy or mailbox evidence that the message or the link reached a user.\n\nNOT CHECKED: other senders in the same domain before the last 7 days (not in scope for one blocked message).",
+    "o": "Done when: a stranger could read your ticket and know what the email was, what was done with it, what you searched and what you left alone.",
+    "help": {
+     "why": "The record is the deliverable. A good investigation with a one-line note is the same as none, except that someone pays to do it again.",
+     "h1": "Write the opening block last. Start with the facts that take no judgement.",
+     "h3": "Build the six parts in the order you can fill them. Entities: every name, address, message id and file in the alert and log. Timeline: one event per line in UTC with its source. Queries: paste each one exactly as it appears in the log with its result, including the one that returned nothing. Then your verdict with confidence, severity and what would change your mind. Then the last part: what you did not look at and why. Only now write the five lines that open the ticket. Defang the address and the URL."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the six parts, in order, and the prose rules"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the layout of the rewritten closure"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every line, in order"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this every time they close an alert: the ticket is written so that whoever opens it next, at any hour, needs nothing from the author.",
+     "job": "Write the closed alert up in six labelled parts that a stranger could use.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the whole ticket for `ALR-5101` in six labelled parts, from the alert and the log only.\nEvery fact in it must come from those two places.\nAt the end nobody has to run anything again to understand it."
+      },
+      {
+       "k": "where",
+       "x": "In the evidence log, lines starting `gw-` give your timeline: one event each, with a time and the part of the system that logged it.\nIn lines starting `siem-query`, the text before the arrow is a search and the text after it is what came back.\nSearches are copied whole.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Look at the layout of the rewritten closure.\nCopy its layout, not its content.\nNote the five lines at the top, the verdict line, and the last part with its reason in brackets.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "example",
+       "x": "Invented: the DNS filter refused a lookup from kiosk KSK-03 at 11:48 UTC.\nIts searches part holds the search exactly as run, then an arrow, then what it returned, even when that is nothing.\nIts last part names what was left alone, with the reason beside it: the kiosk's browser history, which the kiosk wipes every night."
+      },
+      {
+       "k": "you",
+       "x": "Start with the entities: every name, address, message ID and file in the alert and the log.\nThen the timeline, then the three searches with what each returned, then the verdict with its confidence, severity and what would change your mind.\nThen what you left alone. Write the five lines at the top last, and place them first.\nDefang the address and the link. Aim for 90 words or more."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for the right labels and a handful of key facts from the alert and the log, and it needs 90 words. It cannot judge your writing, so compare yours with the model ticket shown afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on a different alert: a file hash reported on a laptop at another client. Which sentence records what was seen, as evidence a stranger could check?",
+      "opt": [
+       "At 10:44:21 UTC the hash lookup came back clean, so the file is an ordinary installer and no more was done.",
+       "The reputation lookup of the file's SHA-256 hash, run at 10:44:21 UTC, reported a known installer for a video-call app.",
+       "The file's hash was looked up on a reputation service, which listed a known installer for a video-call app, and the laptop was cleared."
+      ],
+      "key": 1,
+      "yes": "It names the lookup, the time and what the service reported, with no conclusion added. One sentence has the time and only a verdict; the other has the finding but no time.",
+      "no": "Good evidence says what was run, when, and what exactly it showed, without a conclusion added. Which sentence has all of those?"
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "pick",
+    "pts": 4,
+    "t": "Ticket ALR-5104 was closed with \"Same as the other one.\" Which link line should its record carry instead?",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5104",
+       "title": "Inbound email: HTML attachment from newly seen sender domain",
+       "severity": "Medium",
+       "time": "2026-07-30T09:19:02Z",
+       "source": "Email gateway",
+       "host": "MAIL-GW-01",
+       "user": "k.lim",
+       "tenant": "client-a",
+       "fields": {
+        "sender": "billing@invoice-portal.example (198.51.100.23)",
+        "attachment": "invoice_88240.html",
+        "subject": "Final notice invoice 88240"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Evidence available for ALR-5104",
+      "lines": [
+       "2026-07-30T09:19:02Z gw-inbound MSG-77c4 from=billing@invoice-portal.example ip=198.51.100.23 to=k.lim@clienta.example attach=invoice_88240.html",
+       "2026-07-30T09:19:04Z gw-sandbox MSG-77c4 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:19:05Z gw-action MSG-77c4 action=QUARANTINED delivered_to_mailbox=no",
+       "2026-07-30T09:41:10Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "Ticket ALR-5101 (m.santos, same day) was closed at 09:35 UTC. Its evidence shows the same sender, the same sending IP (198.51.100.23) and the same form-post domain."
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Ticket ALR-5104 as closed",
+      "md": "Closure note: **\"Same as the other one.\"** (closed 2026-07-30 09:45 UTC)"
+     }
+    ],
+    "opt": [
+     "Duplicate of ALR-5101: the same message, alerted on twice by the same gateway rule.",
+     "Child of ALR-5101: same campaign (both subject lines are about an unpaid invoice), second recipient k.lim.",
+     "Child of ALR-5101: same campaign (same sending IP and same form-post domain), second recipient k.lim, quarantined before delivery.",
+     "Similar shape to ALR-5101 but a different actor (different attachment name and subject line). NOT linked as duplicate."
+    ],
+    "ans": 2,
+    "why": "The record must state the relationship and the evidence for it. The log shows the same sender, the same sending IP and the same form-post domain, but a new message to a different recipient, which is the chapter's 'child of' case. It is not a duplicate, because MSG-77c4 to k.lim is a second message, not the first one alerted twice. A shared word in the subject is not evidence of one campaign, and a different attachment name does not make a different actor when sender, IP and domain all match.",
+    "o": "Done when: the link line you chose names the relationship and the evidence for it.",
+    "help": {
+     "why": "Unstated links rot. Six months on, nobody can tell whether a pile of 'same as' tickets was one incident or many.",
+     "h1": "A link has two parts: what kind of relationship, and what shows it.",
+     "h3": "Compare the two tickets' evidence: what is identical, and what is different? Use the chapter's three examples of link wording to decide which kind of relationship that makes. Then pick the option that states both the kind and the matching evidence. An option the reader would have to check for themselves is not finished."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every line, including the last"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the linking discipline"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this whenever a new alert looks like one already in the queue: they decide how the two relate and write that down with the evidence for it.",
+     "job": "Choose the link line that states the relationship and the evidence for it.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose the one line that should replace 'Same as the other one' in the ticket's record.\nA link line says how two tickets relate and what shows it.\nAt the end a reader can tell whether the two tickets are one incident or two."
+      },
+      {
+       "k": "where",
+       "x": "In the evidence log, read the lines for this message, then the last line, which is about the earlier ticket.\nHold the two side by side, value by value.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Find the paragraph on linking related tickets.\nIt gives the words used for each relationship, and what must follow them.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: ticket T-90 was closed 'dup of the VPN one'.\nA better line names the other ticket, the relationship and the evidence: 'related to T-88: same user, different cause. T-88 was a travel sign-in, T-90 is a service restart.'\nSix months on, nobody can tell from the first version whether the two were one event."
+      },
+      {
+       "k": "you",
+       "x": "For each option, list the claims it makes.\nCheck each claim against the log lines for both tickets.\nChoose the line whose relationship and evidence both survive that check."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on two other tickets. T-410 records a laptop whose disk encryption was switched off on 8 May after a firmware update. T-411 records the same laptop failing a compliance check on 9 May. Which line should T-411 carry to link it to T-410, with the evidence?",
+      "opt": [
+       "Caused by T-410: the compliance check on 9 May fails on the encryption status that T-410 records as switched off on 8 May.",
+       "Follows T-410 by one day on the same laptop, which had its disk encryption switched off after a firmware update, so read both together.",
+       "Cause of T-410: the failed compliance check on 9 May is why the disk encryption was switched off on 8 May, on the same laptop after its firmware update."
+      ],
+      "key": 0,
+      "yes": "It states the relationship, caused by, and the fact that links the two: the status T-410 records is the one the check fails on. One option gives only a date order, and another turns the cause the wrong way round.",
+      "no": "A link line needs two things: how the tickets relate, and what shows it. Check each option against the dates and the facts of the two tickets."
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "write",
+    "pts": 11,
+    "min_words": 80,
+    "t": "Rewrite ticket ALR-5104 to the six-part standard, with the same six labels (Summary, Entities, Timeline, Queries run, Verdict, Not checked). Paste the query that was run, and add a link line to ALR-5101 worded the way you chose in the last step.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5104",
+       "title": "Inbound email: HTML attachment from newly seen sender domain",
+       "severity": "Medium",
+       "time": "2026-07-30T09:19:02Z",
+       "source": "Email gateway",
+       "host": "MAIL-GW-01",
+       "user": "k.lim",
+       "tenant": "client-a",
+       "fields": {
+        "sender": "billing@invoice-portal.example (198.51.100.23)",
+        "attachment": "invoice_88240.html",
+        "subject": "Final notice invoice 88240"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Evidence available for ALR-5104",
+      "lines": [
+       "2026-07-30T09:19:02Z gw-inbound MSG-77c4 from=billing@invoice-portal.example ip=198.51.100.23 to=k.lim@clienta.example attach=invoice_88240.html",
+       "2026-07-30T09:19:04Z gw-sandbox MSG-77c4 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:19:05Z gw-action MSG-77c4 action=QUARANTINED delivered_to_mailbox=no",
+       "2026-07-30T09:41:10Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "Ticket ALR-5101 (m.santos, same day) was closed at 09:35 UTC. Its evidence shows the same sender, the same sending IP (198.51.100.23) and the same form-post domain."
+      ]
+     }
+    ],
+    "must": [
+     [
+      "summary"
+     ],
+     [
+      "k.lim"
+     ],
+     [
+      "invoice-portal"
+     ],
+     [
+      "quarantin"
+     ],
+     [
+      "alr-5101"
+     ],
+     [
+      "index=proxy"
+     ],
+     [
+      "not checked"
+     ]
+    ],
+    "model": "SUMMARY\nWHAT: Second phishing email from the same campaign as ALR-5101, to k.lim.\nWHEN: 2026-07-30 09:19 UTC.\nIMPACT: none. Quarantined at 09:19:05 UTC, not delivered.\nEVIDENCE: Same sending IP 198.51.100.23 and the same form-post domain (login-clienta[.]invoice-portal[.]example) as ALR-5101. Proxy query shows no visits.\nNEXT: none here; the block request for the sender, IP and form-post domain is on ALR-5101. Linked as child of ALR-5101.\n\nENTITIES: user k.lim; sender billing@invoice-portal[.]example; IP 198.51.100.23; message MSG-77c4; attachment invoice_88240.html.\n\nTIMELINE (UTC): 09:19:02 received (gateway). 09:19:04 sandbox MALICIOUS (gateway sandbox). 09:19:05 quarantined (gateway action).\n\nQUERIES RUN:\nindex=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count => 0 results\n\nLINK: child of ALR-5101 (same campaign: sender IP and form-post domain match; second recipient).\n\nVERDICT: True positive, blocked. High confidence. Severity low. Would change my mind: proxy or mailbox evidence that the message reached k.lim.\n\nNOT CHECKED: mailbox contents of k.lim (message never delivered, so no reason to look).",
+    "o": "Done when: the ticket stands on its own and also says exactly how it relates to the earlier one.",
+    "help": {
+     "why": "A later ticket in a campaign is quick to write badly. The link and the one query you ran are what stop it being investigated from scratch.",
+     "h1": "This ticket is shorter than the last, but it has one part the last did not have.",
+     "h3": "Use the same six parts and the same order of work as before, from this ticket's own alert and log. Paste the query that was run for this ticket with its result. Add a link line worded the way you chose in the previous step: relationship, then the matching evidence in brackets. In the final part say what you left unexamined and why that was reasonable. Write the opening five lines last."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the six parts and the linking discipline"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the gateway lines, the query line and the final line"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "recipient and attachment"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this for the later alerts of a campaign: a shorter ticket that still stands alone and points at the first one with the reason stated.",
+     "job": "Write the second ticket in six labelled parts, with a line saying how it relates to the first.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write ticket `ALR-5104` in six labelled parts, plus one line that links it to the earlier ticket.\nIt must stand on its own: someone who has never seen the first ticket can still use it.\nAt the end the link says what the relationship is and what shows it."
+      },
+      {
+       "k": "where",
+       "x": "In the evidence log, the gateway lines give your timeline.\nThe search line is the one you paste, with its result.\nThe last line is about the earlier ticket.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "In the alert, read the user, the sender, the attachment and the subject.\nHold each against what the log says about the earlier ticket before you decide what it proves.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented timeline for a weekly scan: '02:00:00 scan starts (scanner). 02:41:17 scan ends, 3 hosts unreachable (scanner). 02:50 the 3 hosts pinged, all up (SIEM search).'\nEach line holds a time, an event and its source.\nA stranger can find every line again in the system it names."
+      },
+      {
+       "k": "you",
+       "x": "Write the entities and the timeline first, one event per line with its source.\nPaste the one search exactly as run, then its result.\nThen write the link line to the earlier ticket, in the wording you chose in the last step.\nThen the verdict and what you left alone, and the five lines at the top last. Aim for 80 words or more."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for the right labels and a few facts from this ticket's alert and log, and it needs 80 words. It does not read the wording of your link line, so compare that with the model."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another ticket, using its log. Which sentence records what was done, so a stranger knows what has already happened?",
+      "data": {
+       "type": "log",
+       "title": "Actions on laptop LT-44",
+       "lines": [
+        "09:41:30Z EDR isolate LT-44",
+        "09:43:02Z SIEM search, LT-44 logons,",
+        "  last hour => 1 row, user's own"
+       ]
+      },
+      "opt": [
+       "At 09:41:30 UTC the EDR isolated laptop LT-44 from the network, and the analyst then searched its logons and found nothing out of the ordinary in them.",
+       "LT-44 was isolated and its logons were searched during the morning, and as that left the laptop in a safe state with no further action due the ticket was closed.",
+       "At 09:41:30 UTC the analyst isolated LT-44 in the EDR; at 09:43:02 UTC a search of its last hour of logons returned one row, the user's own."
+      ],
+      "key": 2,
+      "yes": "It gives each action with its exact time and what the search returned, straight from the log. One sentence times only the first action and swaps the result for a conclusion; the other gives no times at all.",
+      "no": "Compare each sentence with the three log lines. Which one gives every action with its time, and the result as the log shows it?"
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "write",
+    "pts": 15,
+    "min_words": 110,
+    "t": "Rewrite ticket ALR-5102 to the six-part standard from the evidence, with the six labels (Summary, Entities, Timeline, Queries run, Verdict, Not checked). Record how the user was contacted and what that method proves, and give the verdict by its name.",
+    "data": [
+     {
+      "type": "text",
+      "title": "Ticket ALR-5102 as closed",
+      "md": "Closure note: **\"User confirmed.\"** (closed 2026-07-30 08:20 UTC)"
+     },
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5102",
+       "title": "Sign-in from new country",
+       "severity": "Medium",
+       "time": "2026-07-30T03:44:10Z",
+       "source": "Identity provider",
+       "host": "n/a (cloud sign-in)",
+       "user": "d.okafor",
+       "tenant": "client-a",
+       "fields": {
+        "app": "Webmail",
+        "geo": "Bucharest (usual: Leeds)",
+        "ip": "203.0.113.58",
+        "device": "unenrolled browser"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Evidence available for ALR-5102 (identity provider and mail audit)",
+      "lines": [
+       "2026-07-30T03:41:55Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
+       "2026-07-30T03:42:40Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
+       "2026-07-30T03:43:30Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
+       "2026-07-30T03:44:10Z idp signin user=d.okafor result=SUCCESS mfa=push_approved ip=203.0.113.58 geo=Bucharest device=unenrolled",
+       "2026-07-30T03:51:12Z mail-audit New-InboxRule user=d.okafor ip=203.0.113.58 forward_to=collect-d7f2@mailbox-relay.example delete_original=true",
+       "2026-07-30T08:01:20Z siem-query index=idp user=\"d.okafor\" earliest=-12h | table _time event result ip geo device  => 4 rows (3 mfa-push NO_RESPONSE, 1 signin SUCCESS)",
+       "2026-07-30T08:02:30Z analyst-action sent email to d.okafor@clienta.example: \"Was this sign-in you?\"",
+       "2026-07-30T08:15:44Z mail-audit Send user=d.okafor ip=203.0.113.58 subject=\"RE: Was this sign-in you?\"",
+       "2026-07-30T08:15:46Z analyst-mailbox received from=d.okafor@clienta.example subject=\"RE: Was this sign-in you?\" x-originating-ip=203.0.113.58 text=\"Yes that was me, thanks\"",
+       "2026-07-30T08:17:30Z siem-query index=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip  => 2 rows (New-InboxRule 03:51:12, Send 08:15:44)",
+       "Directory record: d.okafor registered phone ending 0142. HR travel system: no entry for d.okafor."
+      ]
+     }
+    ],
+    "must": [
+     [
+      "summary"
+     ],
+     [
+      "d.okafor"
+     ],
+     [
+      "203.0.113.58"
+     ],
+     [
+      "rule",
+      "forward"
+     ],
+     [
+      "reply",
+      "replied",
+      "respon",
+      "email",
+      "e-mail"
+     ],
+     [
+      "true positive",
+      "tp "
+     ],
+     [
+      "not checked"
+     ]
+    ],
+    "model": "SUMMARY\nWHAT: Sign-in to d.okafor's webmail from Bucharest (203.0.113.58, unenrolled browser); user's usual location is Leeds.\nWHEN: 2026-07-30 03:44 UTC.\nIMPACT: probable account compromise. At 03:51 UTC an inbox rule was created that forwards mail to collect-d7f2@mailbox-relay[.]example and deletes the original.\nEVIDENCE: Three MFA pushes unanswered, the fourth approved; new device; no HR travel record. The \"confirmation\" at 08:15 was an email reply sent from the same IP 203.0.113.58, so it came from the session in question and proves nothing.\nNEXT: escalate to L2 now; reset password, revoke sessions, remove the rule.\n\nENTITIES: user d.okafor; IP 203.0.113.58; app Webmail; rule target collect-d7f2@mailbox-relay[.]example.\n\nTIMELINE (UTC): 03:41:55, 03:42:40, 03:43:30 MFA push no response; 03:44:10 sign-in success, push approved (idp); 03:51:12 New-InboxRule forward and delete (mail audit); 08:02:30 analyst emailed user; 08:15:44 reply sent from 203.0.113.58 (mail audit); 08:15:46 reply received in the analyst's mailbox with that same originating address.\n\nQUERIES RUN:\nindex=idp user=\"d.okafor\" earliest=-12h | table _time event result ip geo device => 4 rows (3 mfa-push NO_RESPONSE, 1 signin SUCCESS)\nindex=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip => 2 rows (New-InboxRule 03:51:12, Send 08:15:44)\n\nVERDICT: True positive. High confidence. Severity high. Would change my mind: contact through the registered phone (ending 0142) in which the user confirms the sign-in and the rule.\n\nNOT CHECKED: whether other mail was already forwarded; other accounts from 203.0.113.58; the user's registered phone was not called.",
+    "o": "Done when: the ticket records every event in the log in order, and says how the user was contacted and what that contact can and cannot prove.",
+    "help": {
+     "why": "'User confirmed' is only as good as the channel it came through. The record has to make the verification method open to audit.",
+     "h1": "Read every line of the log, from the first to the last, and note which system each one came from.",
+     "h3": "Lay out the timeline, every line in UTC with its source. Then write the six parts in the order you can fill them: entities, timeline, searches, verdict block, what was not checked. Write the opening five lines last and defang the addresses. Make sure the ticket says how the user was contacted and what that method proves, as the step asks."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 2,
+      "find": "every line, in order, with the system that logged it"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the six parts, in order, and the prose rules"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the layout of the rewritten closure"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a sign-in alert was settled by asking the user: the ticket must show how the user was reached, so a reviewer can judge whether the answer counts.",
+     "job": "Write the sign-in ticket in six labelled parts, with how the user was contacted and what that contact proves.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write ticket `ALR-5102` in six labelled parts from the log.\nThe log holds events from several systems, so every line says where it came from.\nAt the end a stranger can see every event in order, and how the user was reached."
+      },
+      {
+       "k": "where",
+       "x": "In the evidence log, read every line in order, from the first to the last.\nNote which system logged each one and what it records.\nYour timeline is built from these lines.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "Find the six parts of the standard, in order.\nThen read the notes on tense, hedging words and defanged addresses.\nUse them for the layout and the wording of every part.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a door-badge alert for a cleaner entering a site at 22:10.\nIts verdict line reads: 'False positive. Medium confidence. Severity low. Would change my mind: the same badge used at a second site within the hour.'\nIt gives the label, how sure the writer is, the severity and the one fact that would overturn the call."
+      },
+      {
+       "k": "you",
+       "x": "Write the entities, then a timeline with every event in the log in order, one per line, with its source.\nPaste both searches with their results.\nThen cover how the user was contacted and what that method proves, as the step asks.\nGive the verdict by name with confidence, severity and what would change your mind. Write the five lines at the top last. Defang addresses."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for the right labels and a few key facts from the alert and the log, and it needs 110 words. It cannot judge reasoning, so compare yours with the model."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another ticket. A backup job in an approved window was flagged by a size alert. Which verdict line gives a reader everything needed to weigh the call?",
+      "opt": [
+       "VERDICT: False positive. High confidence. Severity low. Nothing could change this, as the job is approved, every line fits it and the size is as usual.",
+       "VERDICT: False positive. High confidence. Severity low. Would change my mind: the transfer repeating on a night with no scheduled backup.",
+       "VERDICT: False positive, because the job is approved and nothing looked unusual to me, so I am confident and closed it."
+      ],
+      "key": 1,
+      "yes": "It carries the verdict by name, how sure the writer is, the severity and the one fact that would change the call. One line allows no change at all, and the other gives no severity and no way to test it.",
+      "no": "The reading's verdict part lists what a verdict block holds. Check each line against that list, and against the idea that a call can be wrong."
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "pick",
+    "pts": 8,
+    "t": "Looking back over the three tickets and their evidence, which one should have been an escalation, not a closure, and for what reason?",
+    "data": [
+     {
+      "type": "table",
+      "title": "The three tickets as closed, with the last events in each one's evidence",
+      "h": [
+       "Ticket",
+       "Closure note",
+       "Alert",
+       "Last events in the evidence (UTC)"
+      ],
+      "r": [
+       [
+        "ALR-5101",
+        "\"Checked it out, nothing suspicious.\"",
+        "HTML attachment email to m.santos",
+        "09:12:41 gw-action QUARANTINED delivered_to_mailbox=no. 09:31:05 proxy query for the form-post domain: count=0."
+       ],
+       [
+        "ALR-5102",
+        "\"User confirmed.\"",
+        "Sign-in from new country, d.okafor",
+        "03:51:12 New-InboxRule from 203.0.113.58: forward_to=collect-d7f2@mailbox-relay.example delete_original=true. 08:02:30 analyst emailed the user. 08:15:46 reply \"Yes that was me, thanks\" received, originating address 203.0.113.58."
+       ],
+       [
+        "ALR-5104",
+        "\"Same as the other one.\"",
+        "HTML attachment email to k.lim",
+        "09:19:05 gw-action QUARANTINED delivered_to_mailbox=no. 09:41:10 proxy query for the form-post domain: count=0."
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "ALR-5101: the sandbox judged the attachment malicious, so the L2 had to see it before anyone closed it.",
+     "ALR-5102: a change made to the mailbox after the sign-in was still in place, and the only confirmation came from the session in question.",
+     "ALR-5102: the sign-in came from a country the user does not normally use, which is enough on its own to need the L2.",
+     "ALR-5104: a second recipient made it a campaign, so the L2 had to see it even though both messages were stopped.",
+     "None of them: all three were safe to close, and the only fault was the wording of the notes."
+    ],
+    "ans": 1,
+    "why": "Only ALR-5102 shows an attacker still holding access: the new inbox rule was still forwarding mail outside, and the only confirmation came from the same address as the sign-in. ALR-5101 and ALR-5104 were quarantined before delivery with no proxy visits, so nothing was still live when they were closed, campaign or not; the request to block the sender and the form-post domain goes to the mail team and does not need an L2. A new country alone is not the reason: the chapter's worked example closes one properly, after checking through the registered phone.",
+    "o": "Done when: you have picked the ticket where something was still happening when it was closed, with the reason that makes it so.",
+    "help": {
+     "why": "A closure is read later, if at all. An escalation is read now. Putting live activity in a closure means nobody acts on it.",
+     "h1": "For each ticket ask: when it was closed, was anything still going on?",
+     "h3": "Go back over each ticket's evidence and its closure note, column by column. Ask what a reader of each one would have to do next. A closure is right only when nothing is left for someone to act on."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "each row, beside its closure note"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on escalations and closures"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this at the moment of closing: they ask whether anything is still going on, because a closure is read later and an escalation is read now.",
+     "job": "Pick the ticket that should have been an escalation, and the reason that makes it so.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will compare three closed tickets and pick the one that should have gone up as an escalation.\nAn escalation reaches someone who must act now. A closure reaches someone who may read it later.\nAt the end you can give the reason in one sentence."
+      },
+      {
+       "k": "where",
+       "x": "In the table, read every column for all three tickets, row by row.\nHold each closure note against what the evidence shows.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read the paragraph on closures and escalations.\nIt says who reads each, and when.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: ticket T-12 is closed 'Backup restored.' Its evidence ends '01:40 restore started' and '01:52 restore completed, 41 of 41 files'.\nPut the note's claim beside each line, and read the verbs and the counts.\nThen say what, if anything, the reader of T-12 would have to do next."
+      },
+      {
+       "k": "you",
+       "x": "For each ticket, write one line: what the note claims, and what the evidence shows.\nThen ask, for each ticket, what a reader of its evidence would have to do next.\nPick the option whose reason holds up against every column of the table."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on three tickets from another team. T-81, laptop reimaged: last event 09:58, user logged on, no alerts. T-82, vendor engaged: last event 14:05, logs requested from vendor. T-83, blocked at proxy: last event 16:44, query found no new requests. Which closure leaves a person with something to chase, and why?",
+      "opt": [
+       "T-82: its last event is a request to the vendor, so when it was closed the ticket depended on an answer nobody had recorded.",
+       "T-81: a reimaged laptop needs an L2 to confirm the build was clean before the ticket can be closed by anyone at all.",
+       "T-83: one proxy query is never enough on its own, so the block should have stayed open until a second query had been run on the next hour."
+      ],
+      "key": 0,
+      "yes": "The last event for T-82 is a request with no answer in the record, so a person had to chase it after the closure. The laptop had logged on cleanly, and the proxy query found nothing new.",
+      "no": "Read each ticket's last event beside its note, and ask what a reader would have to do next in each case."
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "write",
+    "pts": 12,
+    "min_words": 60,
+    "t": "Write ALR-5102 in escalation form for the L2 on shift: verdict and confidence in one sentence, what is done, what you need. Name the account, the address the sign-in came from and what was changed in the mailbox, and say which actions you need authority for.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5102",
+       "title": "Sign-in from new country",
+       "severity": "Medium",
+       "time": "2026-07-30T03:44:10Z",
+       "source": "Identity provider",
+       "host": "n/a (cloud sign-in)",
+       "user": "d.okafor",
+       "tenant": "client-a",
+       "fields": {
+        "app": "Webmail",
+        "geo": "Bucharest (usual: Leeds)",
+        "ip": "203.0.113.58",
+        "device": "unenrolled browser"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Evidence available for ALR-5102 (identity provider and mail audit)",
+      "lines": [
+       "2026-07-30T03:41:55Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
+       "2026-07-30T03:42:40Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
+       "2026-07-30T03:43:30Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
+       "2026-07-30T03:44:10Z idp signin user=d.okafor result=SUCCESS mfa=push_approved ip=203.0.113.58 geo=Bucharest device=unenrolled",
+       "2026-07-30T03:51:12Z mail-audit New-InboxRule user=d.okafor ip=203.0.113.58 forward_to=collect-d7f2@mailbox-relay.example delete_original=true",
+       "2026-07-30T08:01:20Z siem-query index=idp user=\"d.okafor\" earliest=-12h | table _time event result ip geo device  => 4 rows (3 mfa-push NO_RESPONSE, 1 signin SUCCESS)",
+       "2026-07-30T08:02:30Z analyst-action sent email to d.okafor@clienta.example: \"Was this sign-in you?\"",
+       "2026-07-30T08:15:44Z mail-audit Send user=d.okafor ip=203.0.113.58 subject=\"RE: Was this sign-in you?\"",
+       "2026-07-30T08:15:46Z analyst-mailbox received from=d.okafor@clienta.example subject=\"RE: Was this sign-in you?\" x-originating-ip=203.0.113.58 text=\"Yes that was me, thanks\"",
+       "2026-07-30T08:17:30Z siem-query index=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip  => 2 rows (New-InboxRule 03:51:12, Send 08:15:44)",
+       "Directory record: d.okafor registered phone ending 0142. HR travel system: no entry for d.okafor."
+      ]
+     }
+    ],
+    "must": [
+     [
+      "d.okafor"
+     ],
+     [
+      "confidence"
+     ],
+     [
+      "rule",
+      "forward"
+     ],
+     [
+      "203.0.113.58"
+     ],
+     [
+      "reset",
+      "revoke",
+      "disable",
+      "contain",
+      "remov",
+      "delet",
+      "block",
+      "lock"
+     ],
+     [
+      "need",
+      "please",
+      "request",
+      "ask",
+      "want",
+      "authori"
+     ]
+    ],
+    "model": "L2, ALR-5102, d.okafor: I assess this as a true positive account compromise, high confidence.\n\nDone: reviewed identity and mail audit logs. Sign-in at 03:44 UTC from 203.0.113.58 (Bucharest, unenrolled browser) after three unanswered MFA pushes. At 03:51 UTC a rule was created forwarding all mail to collect-d7f2@mailbox-relay[.]example and deleting the original. The earlier \"user confirmed\" reply came from the same IP, so it is not a valid confirmation. Nothing has been changed on the account yet.\n\nNeed from you: authority to reset the password, revoke all sessions and remove the rule now, and a decision on whether to check which messages were already forwarded. I will phone the registered number ending 0142 in the meantime.",
+    "o": "Done when: a busy L2 can read the opening sentence and know your call, then see what has been done and what you are asking for.",
+    "help": {
+     "why": "An escalation is read at once by someone with no time. Its job is to get a decision, not to tell the story.",
+     "h1": "Three elements, in a fixed order. What does the L2 have to decide?",
+     "h3": "Use the three-element structure. Opening sentence: your verdict and how sure you are. Then what you have looked at and what has, and has not, been changed on the account so far, with the times and the address from the log. Last: the specific actions you want authority for and any decision you want from them. Leave out anything they would not act on."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on escalations and closures: the three-element structure"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the identity and mail-audit lines"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this the moment they judge that someone senior must act: a short message the L2 can decide from without opening the logs.",
+     "job": "Write the escalation for the L2 on shift: your call in one sentence, what is done, and what must happen next.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the escalation message for `ALR-5102`, to a busy L2 who will read it once, now.\nThe reader should know your call from the first sentence, then what is already done, then what must happen next.\nAt the end they can act without writing back to you."
+      },
+      {
+       "k": "where",
+       "x": "In the evidence log, read the identity lines, then the mail-audit lines, then the analyst lines.\nFor each, note the account, the address and anything that changed.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read the paragraph on closures and escalations.\nIt says who reads an escalation, and how it is built.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: the message for ALR-7001 has three parts.\nPart one is one sentence holding your call and how sure you are. Part two is what is already done. Part three is the choices that are the L2's to make.\nThe parts are the layout; what goes in each comes from your own ticket."
+      },
+      {
+       "k": "you",
+       "x": "Write your call and how sure you are in the first sentence.\nThen what you have done, with times, names and addresses exactly as the log gives them, and what the log shows changed.\nThen the actions that are the L2's decision, each one named.\nSay what you will do yourself while you wait."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for a few key facts from the log, how sure you are and a clear call for action, and it needs 60 words. It cannot tell a sharp escalation from a rambling one, so compare yours with the model."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another escalation. A build key was found in a public repository at 13:50 UTC and switched off at 13:58. The cloud team's usage log for the key is due at 15:00. Which sentence tells the L2 what is open?",
+      "opt": [
+       "Open: some checks remain and I will tell you as soon as they are complete, so there is nothing for you to do at present.",
+       "Open: the key was switched off at 13:58 UTC and the repository has been cleaned of it, so the exposure is over.",
+       "Open: the cloud team's usage log for the key is due at 15:00 UTC, so its use before 13:58 cannot yet be said."
+      ],
+      "key": 2,
+      "yes": "It says what is outstanding, who owes it and what cannot be said until it arrives. One line reports the work as done while the usage log has not come, and the other names nothing the L2 could act on.",
+      "no": "The L2 reads this once. Check each sentence against the facts given: which one names something specific that has not yet arrived?"
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "multi",
+    "pts": 15,
+    "t": "A peer swaps this ticket with you and you must continue it with no conversation allowed. Tick every gap that would stop you.",
+    "data": [
+     {
+      "type": "text",
+      "title": "A peer's ticket, INC-9120 (shift 2026-07-30)",
+      "md": "```\nINC-9120 closure\nSUMMARY: Suspicious logon on ws-mkt-12 looked weird. Handled.\nTIMELINE: Around lunchtime the user logged on. Later something odd happened.\nQUERIES: Checked the auth logs for the user and the proxy for the host. Nothing much.\nEVIDENCE: Screenshot of the event row, cropped to that row, attached. The only copy of\n the file hash is in the screenshot. Download was from http://files-share.example/get.exe\nLINKS: Same as the other one.\nVERDICT: False positive, I think.\nNOT CHECKED:\n```"
+     }
+    ],
+    "opt": [
+     "The host the logon happened on is not named",
+     "Times are vague and not in UTC",
+     "A related ticket is mentioned without saying how it relates",
+     "Queries are described, not pasted",
+     "The ticket names a person in full in the summary",
+     "A download address is written in a form that can be clicked",
+     "The file hash exists only inside a screenshot",
+     "\"Not checked\" is empty"
+    ],
+    "ans": [
+     1,
+     2,
+     3,
+     5,
+     6,
+     7
+    ],
+    "why": "The ticket has no UTC times, only a description of searches, a hash only in a cropped image, an unexplained link, an undefanged URL (http://files-share.example/get.exe) and an empty Not checked section. The host is named (ws-mkt-12), and the summary names no person at all, so neither of those is a gap.",
+    "o": "Done when: every gap that would force you to ask the author a question is ticked, and style points that would not are left.",
+    "help": {
+     "why": "The stranger test is the standard's real check. If you cannot continue a ticket in silence, it is not finished.",
+     "h1": "Take the ticket one labelled line at a time and try to act on it.",
+     "h3": "Take the ticket one labelled line at a time and ask: could I act on this line alone? Tick a gap only if it would stop you. Check every option against what the ticket really contains."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "each labelled line in turn"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the whole section"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this at every shift change and every handed-over case: they pick up a colleague's ticket and find out whether it can be continued without waking its author.",
+     "job": "Tick every gap in the peer's ticket that would force you to ask its author a question.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read a peer's ticket as a stranger who may not contact the author, and tick each gap that would stop you.\nA gap stops you when you cannot go on without an answer. A matter of style does not.\nAt the end you have listed what the author must fix."
+      },
+      {
+       "k": "where",
+       "x": "Read each labelled line of the ticket in turn.\nFor each line, ask what you would do next, and whether the line gives you what you require to do it.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read the section from its start to its end.\nMeasure each line of the ticket against what it sets out.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented line: 'OWNER: handed to the network team.'\nThe next analyst would have to ask which team, which person and by when. That is a gap.\n'The line does not end with a full stop' is a matter of taste: they can still act on it."
+      },
+      {
+       "k": "you",
+       "x": "Go through the ticket one labelled line at a time.\nFor each, write what you would do next and whether you could do it from that line alone.\nTick the option when you could not. Leave it when it is only a matter of taste."
+      },
+      {
+       "k": "check",
+       "x": "Each right tick earns a share of the points and each wrong tick cancels a right one. The step counts as right only when your ticks match exactly, so do not tick an option just because it sounds like a fault."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another peer's ticket. Its top line says 'Strange sign-in to the file server, sorted out.' and its verdict says 'Benign.' Tick every gap that would stop you.",
+      "data": {
+       "type": "text",
+       "title": "A peer's ticket, TKT-5530",
+       "md": "```\nSUMMARY: Strange sign-in to the file\n server, sorted out.\nTIMELINE: 14:20 UTC sign-in on FS-04.\nVERDICT: Benign.\n```"
+      },
+      "opt": [
+       "The section labels are written in capital letters, with no bold type or underline used anywhere in the ticket",
+       "The top line says 'strange' and 'sorted out' with nothing behind either word",
+       "The ticket is written in short sentences with no joining words between them, in a flat style",
+       "The verdict gives no confidence and nothing that would change it"
+      ],
+      "key": [
+       1,
+       3
+      ],
+      "yes": "A hedging word with no observation behind it leaves a reader guessing, and a verdict with no confidence or change condition cannot be weighed. Capital letters and plain short sentences stop nobody.",
+      "no": "For each option, ask whether you could go on from the line alone. A line that is complete is not a gap, even if you would have worded it differently."
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "pick",
+    "pts": 10,
+    "t": "In the same ticket the queries line says \"Nothing much.\" What should the record hold in its place?",
+    "data": [
+     {
+      "type": "text",
+      "title": "A peer's ticket, INC-9120 (shift 2026-07-30)",
+      "md": "```\nINC-9120 closure\nSUMMARY: Suspicious logon on ws-mkt-12 looked weird. Handled.\nTIMELINE: Around lunchtime the user logged on. Later something odd happened.\nQUERIES: Checked the auth logs for the user and the proxy for the host. Nothing much.\nEVIDENCE: Screenshot of the event row, cropped to that row, attached. The only copy of\n the file hash is in the screenshot. Download was from http://files-share.example/get.exe\nLINKS: Same as the other one.\nVERDICT: False positive, I think.\nNOT CHECKED:\n```"
+     }
+    ],
+    "opt": [
+     "The exact queries, pasted, each with the number of results it returned, including any that returned none",
+     "The searches described more fully in plain words: which logs, which user, which host, which hours and what was found",
+     "A full-window screenshot of each empty result screen, showing the timestamp and the hostname",
+     "Only the queries that returned a result, pasted exactly, so the reader is not sent down the dead ends"
+    ],
+    "ans": 0,
+    "why": "Negative results are the record of what was ruled out, and only pasted queries with their counts let the next analyst re-run them or skip them. A fuller description is still a paraphrase and cannot be run. A screenshot, even a full-window one, is for what cannot be exported, and a query and its count are text. Leaving out the empty searches is failure mode 3: the next analyst walks the same dead ends.",
+    "o": "Done when: you have picked what would let the next analyst re-run or skip those searches.",
+    "help": {
+     "why": "A dead end that is not recorded gets walked again. Negative results are part of the evidence.",
+     "h1": "What could you do with the replacement that you cannot do with 'Nothing much'?",
+     "h3": "Ask what a reader wants from this line: to know what was ruled out and to be able to check it. Test each option: can it be run again, searched for, or compared?"
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the six parts of the standard"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "each labelled line"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a search comes back empty: the empty result goes into the ticket like any other, because it is the proof of what was ruled out.",
+     "job": "Pick what the record should hold in place of the vague searches line.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the replacement for one vague line in the peer's ticket.\nThat line is the record of what was searched.\nAt the end you can say what the record has to hold in that line."
+      },
+      {
+       "k": "where",
+       "x": "In the ticket, find the line headed `QUERIES`.\nRead what it claims was done, and what it lets you do.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read the whole list of what a finished ticket carries, all six parts, from the first to the last.\nHold each of the four options against that list.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a line says 'NEXT: someone will follow up.'\nA line a stranger can act on says: 'NEXT: R. Dube (L2, night shift) to re-check the new device by 08:00 UTC.'\nIt gives a person, a task and a deadline, where the earlier line gave none."
+      },
+      {
+       "k": "you",
+       "x": "Read the four options as four things the record could hold in that line.\nFor each, picture the next analyst opening this ticket and trying to use it.\nChoose the option that lets them carry on without writing to the author."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another peer's ticket. Its timeline says 'Later the user logged in again.' What should the record hold in its place?",
+      "opt": [
+       "One event per line, each with a time in the analyst's own time zone and not in UTC, and the system that logged it",
+       "One event per line, each with its UTC time, its local time where the log gives one, and the analyst's view of what it meant",
+       "One event per line, each with its UTC time, its local time where the log gives one, and the system that logged it",
+       "A short paragraph telling the sequence in order, with its UTC time and its local time given for the opening event only"
+      ],
+      "key": 2,
+      "yes": "UTC time with local time where the log gives one, and the logging system, let a reader place each event and find it again. The others use the analyst's own zone, put an opinion where a source belongs, or bury the events in a paragraph.",
+      "no": "Which option would let another analyst find each event again and put it in order with events from other systems?"
+     }
+    }
+   },
+   {
+    "n": 10,
+    "kind": "write",
+    "pts": 10,
+    "min_words": 30,
+    "t": "Write your redo-cost log: for each of the three tickets (ALR-5101, ALR-5102, ALR-5104), roughly how many minutes you spent re-deriving the facts from the evidence and what slowed you most. Give honest rough numbers.",
+    "must": [
+     [
+      "minutes",
+      "min"
+     ],
+     [
+      "alr-5101",
+      "5101",
+      "ticket a",
+      "first"
+     ],
+     [
+      "alr-5102",
+      "5102",
+      "ticket b",
+      "second"
+     ],
+     [
+      "alr-5104",
+      "5104",
+      "ticket c",
+      "third"
+     ]
+    ],
+    "model": "ALR-5101: about 8 minutes. The note named no message, so I had to find it by user and time in the gateway; the three queries were there but not recorded.\nALR-5102: about 15 minutes. Slowest because I had to work out that the reply came from the same IP as the sign-in.\nALR-5104: about 5 minutes once I knew the first ticket; without the link I would have spent twice that matching senders.\nTotal about 28 minutes to redo work that a six-part note would have saved.",
+    "o": "Done when: each of the three tickets has a rough time figure and the one thing that slowed you most.",
+    "help": {
+     "why": "Putting a number on rework is what turns 'write better tickets' from a preference into a cost someone can see.",
+     "h1": "Be honest, not precise. A rough figure per ticket is enough.",
+     "h3": "Take the tickets one by one, by their alert id. For each, recall how long you spent rebuilding the facts before you could start writing, and name the single thing that cost the most time: finding the message, working out a link, spotting where an answer came from. Add the figures up at the end and say what a complete note would have saved."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Why this matters",
+      "find": "the economics of an unusable ticket"
+     },
+     {
+      "k": "read",
+      "sec": "Cold open",
+      "find": "the three notes and what happened to the work behind them"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when the team wants to show what thin notes cost: a few honest lines of time lost, for the shift lead or a tuning note.",
+     "job": "Write one line per ticket giving a rough time to rebuild its facts and the one thing that slowed you most.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write a short log of what it cost you to rebuild the facts of each of the three tickets from their evidence.\nThe figures are your own, from the work you just did. Round numbers are fine.\nAt the end each ticket has a time and a cause."
+      },
+      {
+       "k": "where",
+       "x": "Read this section, on what an unusable note costs.\nIt is the reason the log asks for a time and not for an opinion.",
+       "on": "reading:Why this matters"
+      },
+      {
+       "k": "where",
+       "x": "Read the cold open, about three notes and what became of the work behind them.\nLook at what each note left the next reader to find out.\nThat is the kind of cost your log records.",
+       "on": "reading:Cold open"
+      },
+      {
+       "k": "example",
+       "x": "Invented line for a ticket you did not work: 'T-14: about a quarter of an hour. Slowest part was retyping search text from a picture, because the note held no text.'\nIt gives the ticket, a rough time and the one cause.\nNothing in it is a complaint."
+      },
+      {
+       "k": "you",
+       "x": "For each ticket, in the order you worked them, write its code, a rough time and the one thing that slowed you.\nBase the time on how long the redo really took you, and say if you are unsure.\nOne line each is enough."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for each of the three tickets and a time against it, and it needs 30 words. It cannot know how long you really took, so the honesty is yours. Compare your reasons with the model afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on a different log. Which sentence gives a rough time and the one reason the redo was slow, in a form another analyst could learn from?",
+      "opt": [
+       "Roughly an hour in all, and it felt slow because the whole ticket was hard to follow from start to finish, so I read it twice.",
+       "Close to three quarters of an hour, most of it spent waiting for another team to say what a ticket number in the note meant.",
+       "Perhaps twenty or thirty, though it is hard to say exactly, because several different things in the note slowed me down a good deal."
+      ],
+      "key": 1,
+      "yes": "It gives a rough time and one specific cause that a writer could fix in their own notes. One option gives a time with only a general feeling, and the other gives no single cause at all.",
+      "no": "A useful line has a rough time and one specific cause. Which sentence has both?"
+     }
+    }
+   }
+  ]
+ },
+ "written": [
+  "Evidence for the three cold-open tickets (ALR-5101, ALR-5102, ALR-5104): the chapter says the underlying evidence exists in the tenant but supplies none; invented as a blocked phish, a compromised mailbox with an external forwarding rule, and its second recipient, to fit the three note styles.",
+  "Which ticket needed escalating (ALR-5102): the chapter says one of the three should have been an escalation without saying which; chosen because its 'User confirmed' matches the chapter's reply-to-compromised-channel warning.",
+  "The peer swap (task 3) cannot run alone: replaced by steps 8 and 9, a multi-tick and a pick on a supplied peer ticket written with the chapter's five failure modes.",
+  "The redo-cost log (step 10) is a write step: the learner states their own honest minutes, so it is graded on structure only.",
+  "Peer ticket INC-9120 and its ws-mkt-12 details: invented, example domain only.",
+  "Task 1 asks for three six-part rewrites: the three rewrites are steps 2, 4 and 5, and the escalation form of ALR-5102 is step 7; the stated-link choice is step 3.",
+  "Desk build (15 Dec 2026): a 'Show me how' guide on every step. ALR-5101's closing time moved from 09:30 to 09:35 UTC (its queries ran at 09:31-09:32), in step 1 and in the last log line of steps 3 and 4, which now also names the shared sending IP. Two siem-query lines added to the ALR-5102 log (steps 5 and 7) so its ticket has queries to paste; step 5's model pastes them. Step 1: the verdict option reworded. Step 3: the three wrong link lines rewritten to the same shape as the right one (wrong relationship or weak evidence). Step 6: a table of the three tickets' last events added as its evidence, and the options now carry a reason (five options, same answer). Step 8: the option about length replaced by one about the host. Step 9: the three wrong options rewritten as the chapter's own failure modes. Steps 2, 4, 5, 7 and 10: the instruction now names the labels and values the check looks for, with wider accepted phrases.",
+  "22 Dec 2026, step guides batch 4: every step has a job, cards as points and a practice item (how.try) on other material (a print-server closure note, a pair of tickets for one sign-in event, three closure notes with reasons, a peer's printer ticket, a timeline line, sample sentences on what was seen, done, who to contact, what is still open and what a redo log holds). No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "22 Dec 2026, step guides batch 4, round 1 verifier fixes: practice items and examples rebuilt for steps 1 to 7 and 10 so each case is used once and each practice judges a different aspect of a note; step 4's word count corrected to 80; practice answer positions varied. No question, option, key or points changed.",
+  "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 3 practice now links a cause (a compliance failure after a firmware change) with no shared address; step 5 practice asks only that the contact route is named, and its reading card names the section only; step 6 practice asks the step's own question on three other tickets and the example is a different case; step 7 example shows the three parts as a layout only; step 8 practice uses decoys from the prose rules and a different vague line; step 10 practice cause changed and the second reading card has points; wrong options in the picks of steps 2 to 10 now match the right option in length and the right option moves. No question, option, key or points changed.",
+  "23 Dec 2026, specialist and verifier fixes: the reply from d.okafor (steps 5 to 7) is now shown as the message the analyst received, with its originating address, and the audit log line records only that a message was sent (subject, no body); the sandbox lines in the raw logs of steps 1 to 4 now carry the real link, and the tickets defang it. Guides: step 5 no longer points at the worked example's contact line, its example and practice are on other material (a verdict line), and its Read first and help no longer name the contact route; step 9 points at the whole list; step 8 no longer lists the reading parts; step 6 practice tests a different closure (an answer still owed); steps 1, 4 and 7 practices rebuilt with their own decoy types; keyword lists removed from the check cards of the write steps; the Read first lines and help of steps 1, 3, 5 to 9 no longer name the evidence that settles them. No question, option, key, points or step id changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Repair round (23 Dec 2026): step 1 and step 8 options reordered so the keyed options are spread through the list. Practice options of steps 3, 5, 6, 8 and 9 rewritten so the right one is not the longest. The reading's timeline line now says 'UTC, plus local time where the log gives one' (the client's local zone is not in the evidence, so the models give UTC); the step 9 practice follows it. The model for step 2 reads 'True positive, blocked before delivery' and asks the mail team to block the sender, IP and form-post domain; step 4's model points at that request; step 6's why says the block request does not need an L2."
+ ]
+}

@@ -1,0 +1,323 @@
+"""SOC 101 alert triage queues: check the generated alert sets and split them into what a learner is sent and the keys.
+
+    python scripts/build_queues.py    1. for every set folder in tools/range/out/: run tools/range/check_alerts.py, check
+                                         the key against the alerts, write _seed/soc/queues/<SET>.json (the committed
+                                         seed: the backend is deployed without tools/). A set with no folder keeps its
+                                         seed file.
+                                      2. from the seed files of every set in SETS write _seed/soc_queue_keys.json
+                                         (read only by app/queues.py) and then _seed/soc_queues.json (no key in it),
+                                         and the queues' part of _seed/soc/WRITTEN.md.
+
+One line per problem and exit 1 on any; nothing is written unless every set is sound. scripts/build_soc.py runs
+this last, after build_checks.py, because it rewrites WRITTEN.md and this adds the queues' section back to it.
+Contract: docs/range/QUEUE_SPEC.md. Nothing here calls a model: the sets were generated once and are data.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app import queues  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+SEED = ROOT / "_seed"
+RANGE = ROOT.parent / "tools" / "range"
+# set -> (client prompt, alerts, true positives; None = at least one)
+SETS = {"TQ1": ("01-cloudtech-solutions-enterprise.md", 20, 3), "TQ2": ("35-metropolitan-research-university.md", 20, 2),
+        "L1A": ("05-apex-software-development-group.md", 20, None), "L1B": ("22-strategic-advisory-consultants.md", 20, None),
+        "CAP1": ("16-globalconnect-customer-solutions.md", 40, None), "CAP2": ("16-globalconnect-customer-solutions.md", 40, None),
+        "CAP3": ("16-globalconnect-customer-solutions.md", 40, None),
+        # Switched on 23 Dec 2026, after each passed its blind re-triage (tools/range/out/<SET>/plan.md).
+        "TQ1E": ("17-enterprise-shared-services-group.md", 20, 3), "TQ1M": ("39-american-media-networks-corp.md", 20, 3),
+        "TQ2L": ("36-learntech-educational-solutions.md", 20, 2)}
+CAP = ("CAP1", "CAP2", "CAP3")
+# The approved vulnerability scanner of each set's client. The prompts' device tables do not list it, so without this the
+# learner cannot tell its alerts from an attack (specialist review, section 6 item 4). Added to the card's devices.
+SCANNER = {"TQ1": {"host": "qualys-cloud-scanner", "ip": "203.0.113.50", "role": "Approved vulnerability scanner (cloud)", "product": "Qualys VMDR"},
+           "L1A": {"host": "approved scanner", "ip": "10.5.7.40", "role": "Approved vulnerability scanner (security operations, Seoul)", "product": "Tenable Nessus"},
+           **{c: {"host": "mnl-vas-01", "ip": "10.16.7.24", "role": "Approved vulnerability scan engine (Manila)", "product": "Rapid7 InsightVM"} for c in CAP}}
+# slot -> the current set of each client that can be drawn, in pool order (app/orgs.py, spec L). "A" is the enterprise
+# client (the TQ1 item), "B" the education client (the TQ2 item). A set that any learner may have attempted is never
+# removed from SETS and never edited in place: a correction is a new set id, named here for that client, and the old
+# id stays built for the attempts made on it (tests/fixtures/queue_sets.json fails the build's tests otherwise).
+SLOTS = {"A": ["TQ1", "TQ1E", "TQ1M"], "B": ["TQ2", "TQ2L"]}
+TPS = {"A": 3, "B": 2}  # true positives in a set of the slot, so every learner's pair gives the design's 5 in 40
+
+
+def _item(qid: str, kind: str, title: str, week: int, gate: str, minutes: int | None, attempts: int | None, parts: list, slot: str | None = None) -> dict:
+    """`slot`: the item is on the learner's own client of that slot; its title gets the client's name (queues._yours)
+    and its part's own set is only what an attempt stored before 23 Dec 2026 reads."""
+    return {"id": qid, "kind": kind, "title": title, "week": week, "tier": "soc101", "gate": gate, "minutes": minutes, "attempts": attempts, "slot": slot,
+            "parts": [{"n": n, "title": t, "sets": s, "note": note} for n, (t, s, note) in enumerate(parts, 1)]}
+
+
+# `week` is the app's running week: SOC 101 weeks 6, 8, 11 and 12.
+ITEMS = [_item("TQ1", "practice", "Graded triage queue 1", 10, "week", None, None, [(None, ["TQ1"], False)], "A"),
+         _item("TQ2", "practice", "Graded triage queue 2", 12, "week", None, None, [(None, ["TQ2"], False)], "B"),
+         _item("CAP", "capstone", "Capstone: a 72-hour shift at GlobalConnect Customer Solutions", 15, "tier", None, 3,
+               [(f"Day {n}", [f"CAP{n}"], True) for n in (1, 2, 3)]),
+         _item("L1", "exam", "L1 triage exam", 16, "tier", 90, 3, [(None, ["L1A", "L1B"], False)])]
+KEY_FIELDS = ("verdict", "priority", "cause", "step", "reason", "evidence")
+HINTS = re.compile(r"training|simulated|scenario", re.I)
+CARD = {"name": "Name", "tenant": "Tenant label", "industry": "Industry", "about": "What it does", "regulator": "Regulator",
+        "regulator_rules": "Regulator rules that set the clock", "standards": "Standards", "systems_on_site": "Key systems on site",
+        "systems_cloud": "Key systems in the cloud", "data": "Data it holds"}
+
+
+def card(text: str) -> dict:
+    """The client card a learner may see, from section 9 of the prompt. Never copied: "SOC tier and criticality",
+    "Queue profile" (it states the true-positive rate), 9.3 (it names the attack chain), 9.6 and sections 1 to 8."""
+    c = text[text.index("## 9. CLIENT CARD"):]
+    sec = lambda a: c[c.index(f"### 9.{a} "):c.index(f"### 9.{a + 1} ")]  # noqa: E731
+    clean = lambda s: s.strip().strip("`").replace(" — ", ", ")  # noqa: E731  (no em dashes in learner-facing copy)
+    rows = lambda s, n: [r for r in ([clean(x) for x in line.strip("| ").split(" | ")] for line in s.splitlines() if line.startswith("| ")) if len(r) == n][1:]  # noqa: E731
+    f = dict(re.findall(r"^- \*\*(.+?):\*\* (.+)$", sec(1), re.M))
+    dom = re.search(r"Internal domain: `([^`]+)`\. Public domain: `([^`]+)`", sec(2))
+    stack = rows(sec(5), 10)
+    devices = [(re.fullmatch(r"(\S+), (\d+(?:\.\d+){3})", r[4]), r) for r in stack]
+    # 9.4 names some servers only by their row in 9.5 ("Server for row 41"); the learner gets that row's product and role.
+    by_row = {r[0]: f"{r[2]}, {r[3] if r[3][:2].isupper() else r[3][0].lower() + r[3][1:]}" for r in stack}  # GPU, DNS stay capital
+    what = lambda s: re.sub(r"^Server for row (\d+)$", lambda m: by_row[m.group(1)], s)  # noqa: E731
+    return {k: clean(f[label]) for k, label in CARD.items()} | {
+        "domains": {"internal": dom.group(1), "public": dom.group(2)},
+        "sites": [dict(zip(("site", "code", "role", "utc_offset", "office_hours_utc", "network"), r)) for r in rows(sec(2), 6)],
+        "agents": [dict(zip(("id", "name", "ip", "what"), r[:3] + [what(r[3])])) for r in rows(sec(4), 4)],
+        "devices": [{"host": m.group(1), "ip": m.group(2), "role": r[3], "product": r[2]} for m, r in devices if m]}
+
+
+def _when(alert: dict) -> float:
+    return datetime.strptime(alert["timestamp"], "%Y-%m-%dT%H:%M:%S.%f%z").timestamp()
+
+
+def validate(seed: dict) -> list[str]:
+    """Every way a seed breaks the contract (spec A2), as plain sentences. Empty = valid. Pure: no file, no process."""
+    sid, alerts, key = seed["id"], seed["alerts"], seed["key"]
+    _, want, want_tp = SETS[sid]
+    e = []
+    refs = [x["ref"] for x in alerts]
+    if refs != [f"{sid}-{n:02d}" for n in range(1, len(alerts) + 1)] or list(key) != refs or any(key[x["ref"]].get("id") != x["alert"].get("id") for x in alerts):
+        return ["the key's ids are not exactly the alerts' ids, each once, in the alerts' order"]
+    for ref, k in key.items():
+        if k.get("verdict") not in queues.VERDICTS or k.get("priority") not in queues.PRIORITIES or k.get("cause") not in dict(queues.CAUSES):
+            e.append(f"{ref}: verdict, priority or cause is not in its list")
+        elif (k["cause"] == "hostile") != (k["verdict"] == "TP"):
+            e.append(f"{ref}: cause 'hostile' and verdict TP must go together")
+        if any(not isinstance(k.get(f), str) or not k[f].strip() for f in ("reason", "evidence")):
+            e.append(f"{ref}: reason and evidence must both be written")
+    if "—" in json.dumps([key, seed.get("handover")], ensure_ascii=False):
+        e.append("the key holds an em dash")
+    tps = [ref for ref, k in key.items() if k.get("verdict") == "TP"]
+    slot = next((s for s, ids in SLOTS.items() if sid in ids), None)
+    if slot:  # a client's practice set: the same shape as every other set of its slot, so no learner's queue is easier
+        want_tp = TPS[slot]
+        if any(key[ref].get("priority") not in ("P1", "P2") for ref in tps):
+            e.append("every true positive of a practice set is P1 or P2")
+        unused = [c for c, _ in queues.CAUSES if c not in {k.get("cause") for k in key.values()}]
+        if unused:
+            e.append(f"a practice set uses each of the ten causes at least once; never used: {', '.join(unused)}")
+        if len({str(x["alert"].get("timestamp"))[:10] for x in alerts}) != 1:
+            e.append("a practice set is one calendar day")
+    if len(alerts) != want or (len(tps) != want_tp if want_tp else not tps):
+        e.append(f"{len(alerts)} alerts and {len(tps)} true positives; this set has {want} and {want_tp or 'at least 1'}")
+    times = [_when(x["alert"]) for x in alerts]
+    if times != sorted(times):
+        e.append("alerts are not in timestamp order")
+    text = [json.dumps(x["alert"], ensure_ascii=False) for x in alerts]
+    e += [f"{x['ref']}: the alert says training, simulated or scenario" for x, t in zip(alerts, text) if HINTS.search(t)]
+    h = seed.get("handover")
+    if sid in CAP:
+        if times and times[-1] - times[0] > 86400:
+            e.append("a capstone day spans more than 24 hours")
+        lists = [h.get(f) for f in ("hosts", "users", "watch")] if isinstance(h, dict) else []
+        if len(lists) != 3 or any(not isinstance(v, list) or any(not isinstance(s, str) or len(s) < 4 for s in v) for v in lists) \
+                or not lists[0] + lists[1] or not 3 <= len(lists[2]) <= 6:
+            e.append("a capstone day needs handover: hosts, users (one of them at least) and 3 to 6 things to watch, each 4 characters or longer")
+        else:
+            day = "\n".join(text)
+            e += [f"handover: {s!r} does not appear in this day's alerts" for v in lists for s in v if s not in day]
+    elif h is not None:
+        e.append("only a capstone day has a handover")
+    return e
+
+
+def cross(seeds: dict[str, dict]) -> list[str]:
+    """What only shows across sets: the three capstone days in order inside 72 hours, and an exam that can fail."""
+    e = []
+    span = [(_when(seeds[s]["alerts"][0]["alert"]), _when(seeds[s]["alerts"][-1]["alert"])) for s in CAP]
+    if any(b[0] < a[1] for a, b in zip(span, span[1:])) or span[-1][1] - span[0][0] > 72 * 3600:
+        e.append("CAP: each day must start at or after the day before ends, and the three together span at most 72 hours")
+    if not any(k["verdict"] == "TP" and k["priority"] in ("P1", "P2") for s in ("L1A", "L1B") for k in seeds[s]["key"].values()):
+        e.append("L1: L1A and L1B together hold no high-severity true positive, so the exam's fail rule would test nothing")
+    return e
+
+
+def from_folder(sid: str, folder: Path, prompts: Path | None = None, checker: Path | None = None) -> tuple[dict | None, list[str]]:
+    """(the seed for one generated set, its problems). The generator's key is a list of rows, or {"alerts": rows,
+    "handover"}; a row names its chain step `chain_step` (a number) and its evidence as a list. Both are converted
+    here to the spec's shape; nothing is loosened."""
+    prompt = (prompts or RANGE / "prompts") / SETS[sid][0]
+    r = subprocess.run([sys.executable, str(checker or RANGE / "check_alerts.py"), str(prompt), str(folder / "alerts.ndjson")],
+                       capture_output=True, text=True, encoding="utf-8")
+    errs = [f"check_alerts.py: {line}" for line in (r.stdout + r.stderr).strip().splitlines()] if r.returncode else []
+    try:
+        raw = (folder / "alerts.ndjson").read_bytes()
+        alerts = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+        key = json.loads((folder / "key.json").read_text(encoding="utf-8"))
+        client = card(prompt.read_text(encoding="utf-8"))
+        if sid in SCANNER:
+            client["devices"] = [*client["devices"], SCANNER[sid]]
+    except (OSError, ValueError, KeyError, AttributeError) as x:
+        return None, errs + [f"cannot read ({x!r})"]
+    rows, handover = (key, None) if isinstance(key, list) else (key.get("alerts") or [], key.get("handover"))
+    by_id = {row.get("id"): row for row in rows if isinstance(row, dict)}
+    ids = [a.get("id") for a in alerts]
+    if len(rows) != len(alerts) or len(by_id) != len(rows) or set(by_id) != set(ids):
+        return None, errs + ["the key's ids are not exactly the alerts' ids, each once"]
+    ref = {i: f"{sid}-{n:02d}" for n, i in enumerate(ids, 1)}
+
+    def row(k: dict) -> dict:
+        step, ev = k.get("step", k.get("chain_step")), k.get("evidence")
+        # The alert's name is its ref everywhere, so an id of this set cited as evidence is shown as its ref.
+        return {"id": k["id"], "verdict": k.get("verdict"), "priority": k.get("priority"), "cause": k.get("cause"),
+                "step": f"Chain step {step}" if isinstance(step, int) else step, "reason": k.get("reason"),
+                "evidence": "; ".join(ref.get(x, str(x)) for x in ev) if isinstance(ev, list) else ev}
+
+    seed = {"id": sid, "source": {"prompt": SETS[sid][0], "alerts_sha256": hashlib.sha256(raw).hexdigest()}, "client": client,
+            "alerts": [{"ref": ref[a["id"]], "alert": a} for a in alerts], "key": {ref[i]: row(by_id[i]) for i in ids}}
+    if handover is not None:
+        seed["handover"] = handover
+    return seed, errs + validate(seed)
+
+
+def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, list[str]] | None = None) -> tuple[dict, dict]:
+    """(what a learner may be sent, the keys). A key field is stored as k_<name>: real alerts carry fields called
+    verdict, priority, reason and evidence, so the plain names cannot be told apart from a leak in the public file.
+    `slots` in the public file is the pool app/orgs.py draws from: slot -> {client tenant label: its current set id}."""
+    slots = SLOTS if slots is None else slots
+    pub = {"order": [q["id"] for q in items], "items": {q["id"]: q for q in items},
+           "sets": {sid: {"client": s["client"], "alerts": s["alerts"]} for sid, s in seeds.items()},
+           "slots": {slot: {seeds[s]["client"]["tenant"]: s for s in ids} for slot, ids in slots.items()}}
+    for slot, ids in slots.items():
+        assert len(pub["slots"][slot]) == len(ids), f"slot {slot}: two of its sets are the same client"
+        assert all(sum(k["verdict"] == "TP" for k in seeds[s]["key"].values()) == TPS[slot] for s in ids), f"slot {slot}: every set holds {TPS[slot]} true positives"
+        mine = [q for q in items if q.get("slot") == slot]
+        assert len(mine) == 1 and len(mine[0]["parts"]) == 1 and not mine[0]["parts"][0]["note"], f"slot {slot}: exactly one item, of one part without a note"
+    assert all(q.get("slot") in (None, *slots) for q in items), "an item names a slot that is not in SLOTS"
+    keys = {}
+    for sid, s in seeds.items():
+        keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} for ref, k in s["key"].items()}}
+        if "handover" in s:
+            h = s["handover"]
+            keys[sid]["note"] = {"kind": "write"} | queues.NOTE | {
+                "must": [[ref, k["id"]] for ref, k in s["key"].items() if k["verdict"] == "TP"] + [h["hosts"] + h["users"], h["watch"]]}
+    for q in items:
+        assert all(s in seeds for p in q["parts"] for s in p["sets"]), f"{q['id']} names a set that is not built"
+        assert all(len(p["sets"]) == 1 and "note" in keys[p["sets"][0]] for p in q["parts"] if p["note"]), f"{q['id']}: a note part is one capstone set"
+        assert not q["minutes"] or (len(q["parts"]) == 1 and not q["parts"][0]["note"]), f"{q['id']}: only a one-part item without a note is timed"
+    # Belt and braces for the one thing a learner must never get: no key field, and no key sentence, in the public file.
+    text = json.dumps(pub, ensure_ascii=False)
+    assert not any(f'"{f}"' in text for f in (*(f"k_{f}" for f in KEY_FIELDS), "handover", "must")), "a key field is in the public file"
+    assert not any(k["reason"] in text for s in seeds.values() for k in s["key"].values()), "a key's reason is in the public file"
+    assert "—" not in json.dumps([pub["items"], [s["client"] for s in seeds.values()]], ensure_ascii=False), "an em dash is in learner-facing copy"
+    return pub, keys
+
+
+WRITTEN_HEAD = "## Alert triage queues (SOC 101 weeks 6, 8, 11 and 12)"
+
+
+def written(seeds: dict[str, dict]) -> str:
+    """The queues' part of WRITTEN.md: what was made by a model or written by the platform, for a person to review."""
+    n = {s: (len(x["alerts"]), sum(k["verdict"] == "TP" for k in x["key"].values())) for s, x in seeds.items()}
+    exam = next(q for q in ITEMS if q["kind"] == "exam")
+    lines = [
+        WRITTEN_HEAD, "",
+        "Written by scripts/build_queues.py on every build. Nothing below has been reviewed by a practising SOC analyst.", "",
+        f"- QUEUES: The {len(seeds)} alert sets ({', '.join(seeds)}; {sum(a for a, _ in n.values())} alerts) and their answer keys (verdict, priority, what settles it, "
+        "the one-line reason and the evidence) were generated by an AI model from the client prompts in tools/range/prompts/. "
+        "tools/range/check_alerts.py checks every alert for shape only (rule ids, levels, agents, addresses, time); it does not judge whether a vendor's "
+        "log layout is right, and nothing checks that a key is the right call. The alerts are training data, not real telemetry.",
+        "- QUEUES: Seeded true-positive rates are far above the 1 to 3% of a real shift, on purpose, so that a 20-alert set can be graded. "
+        "True positives per set: " + ", ".join(f"{s} {tp} of {a} ({round(100 * tp / a)}%)" for s, (a, tp) in n.items()) + ".",
+        "- QUEUES: The priority scale is platform-written; the source chapters define no P1 to P4 scale, and the keys were written to these meanings: "
+        "P1 = hostile activity that is succeeding now on something important. P2 = hostile and credible, but contained, early, or on a lesser system. "
+        "P3 = needs a look within the shift. P4 = close, no action.",
+        "- QUEUES: The ten 'what settles it' labels (app/queues.py CAUSES) and the convention that a duplicate, a noisy rule or a broken rule may be keyed "
+        "FP or BTP by what the rule did (see each set's plan.md) are platform-written.",
+        "- QUEUES: Each learner is given two clients, one enterprise and one education, worked out from the account number by arithmetic "
+        "(app/orgs.py: no model call, nothing stored; with n pairs, each block of n account numbers in a row holds every pair once). A learner who has "
+        "attempted a practice queue keeps that client. Each client's set and key are AI-generated like the others above. The pool: " + "; ".join(
+            f"{name} " + ", ".join(f"{seeds[s]['client']['name']} (set {s})" for s in SLOTS[slot]) for slot, name in (("A", "enterprise"), ("B", "education")))
+        + ". The capstone and the L1 triage exam are the same sets for every learner. The weekly tasks do not follow these clients.",
+        "- QUEUES: The item titles (Graded triage queue 1 and 2, each followed by the learner's client's name; Capstone: a 72-hour shift; L1 triage exam), the two week titles "
+        "(15 'Apply: the capstone shift', 16 'Apply: the L1 triage exam') and every rule sentence a learner reads are platform-written: "
+        + " ".join(f"'{s}'" for s in (*queues.PASS_RULE.values(), *queues.HELD.values(), queues.TIMED_OUT)),
+        f"- QUEUES: The pass rules are the owner's decisions of 22 Dec 2026 after the specialist review (docs/range/QUEUE_SPEC.md section J): practice "
+        f"{queues.PASS['practice']}% of verdicts, unlimited attempts; the L1 triage exam {queues.PASS['hostile']}% of the alerts right on hostile or not, "
+        f"{queues.PASS['cause']}% right on what settles it and no missed high-severity true positive, {exam['minutes']} minutes, {exam['attempts']} sittings; "
+        f"the capstone {queues.PASS['capstone']}% of the points and no missed high-severity true positive on any day, 3 attempts. An attempt started "
+        "before that change is finished under the first rules. The 60/20/20 split of an alert's 100 points (shown on the exam, deciding nothing there) "
+        "and the handover note's weight (500 of a day's 4,500 points) are the lead's defaults. The practice queues gate nothing; a passed capstone and "
+        "a passed L1 triage exam are needed for the SOC 101 certificate.",
+        "- QUEUES: The client card shown beside a queue is copied from section 9 of the client prompt (9.1 without tier and queue profile, 9.2, 9.4 and "
+        "the on-site devices of 9.5); a spaced em dash in a field is rewritten as a comma. An alert id cited as evidence in a key is shown as the alert's reference.",
+        "- QUEUES: The handover note is checked for facts named (each escalated alert by reference or id, an affected host or user, one thing to watch), "
+        "at least 40 words; it does not judge the writing. The generated capstone keys had no handover facts, so these were added by hand to "
+        "tools/range/out/CAP<n>/key.json, taken only from that day's true-positive alerts:"]
+    lines += [f"  - {s}: hosts {x['handover']['hosts'] or 'none'}; users {x['handover']['users']}; watch {x['handover']['watch']}"
+              for s, x in seeds.items() if "handover" in x]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    seeds, bad = {}, 0
+    for sid in SETS:
+        folder, seed_file = RANGE / "out" / sid, SEED / "soc" / "queues" / f"{sid}.json"
+        if folder.is_dir():
+            seed, errs = from_folder(sid, folder)
+        elif seed_file.exists():
+            seed = json.loads(seed_file.read_text(encoding="utf-8"))
+            errs = validate(seed)
+        else:
+            seed, errs = None, [f"no folder {folder} and no seed file"]
+        for err in errs:
+            print(f"{sid}: {err}")
+        bad += bool(errs)
+        if seed and not errs:
+            seeds[sid] = seed
+    if not bad:
+        errs = cross(seeds)
+        print("\n".join(errs), end="\n" if errs else "")
+        bad = len(errs)
+    if bad:
+        print(f"{bad} problem(s) in the alert sets: nothing written")
+        return 1
+    pub, keys = split(seeds)
+    (SEED / "soc" / "queues").mkdir(exist_ok=True)
+    for sid, seed in seeds.items():
+        (SEED / "soc" / "queues" / f"{sid}.json").write_text(json.dumps(seed, ensure_ascii=False), encoding="utf-8")
+    # The keys first: the API reads each file by its own mtime (app/soc.py _read), so it must never see a set in the
+    # public file whose key is not there yet.
+    (SEED / "soc_queue_keys.json").write_text(json.dumps(keys, ensure_ascii=False), encoding="utf-8")
+    (SEED / "soc_queues.json").write_text(json.dumps(pub, ensure_ascii=False), encoding="utf-8")
+    # build_soc.py rewrites WRITTEN.md from the chapters; this puts the queues' section back at its end.
+    log = SEED / "soc" / "WRITTEN.md"
+    head = log.read_text(encoding="utf-8").split(WRITTEN_HEAD)[0].rstrip() if log.exists() else ""
+    log.write_text(head + "\n\n" + written(seeds), encoding="utf-8")
+    ks = [k for s in seeds.values() for k in s["key"].values()]
+    print(f"{len(seeds)} alert sets ({len(ks)} alerts, {sum(k['verdict'] == 'TP' for k in ks)} true positives, "
+          f"{sum(k['verdict'] == 'TP' and k['priority'] in ('P1', 'P2') for k in ks)} of them high-severity), {len(ITEMS)} queue items: "
+          + ", ".join(f"{q['id']} {sum(len(seeds[s]['alerts']) for p in q['parts'] for s in p['sets'])}" for q in ITEMS)
+          + "; clients that can be drawn: " + ", ".join(f"{slot} {len(ids)} ({' '.join(ids)})" for slot, ids in SLOTS.items()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

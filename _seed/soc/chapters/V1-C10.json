@@ -1,0 +1,1631 @@
+{
+ "id": "V1-C10",
+ "volume": 1,
+ "n": 10,
+ "tier": "soc101",
+ "week": 7,
+ "title": "Insider and Data Movement",
+ "tenant": "Strategic Advisory Consultants",
+ "mentor": "Incident Response & Crisis Manager",
+ "attack": [
+  "T1052",
+  "T1567",
+  "T1114.003",
+  "TA0010"
+ ],
+ "source": "V1-C10-Insider-and-Data-Movement.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "The DLP alert reads: *\"Mass download, 1,847 files, m.haddad, Client Documents share, 02:20.\"* Maryam Haddad is a senior associate who resigned last Tuesday. It would take you four minutes to write the escalation that says \"departing employee stealing client files.\" It is also, on the evidence you currently hold, equally consistent with: her backing up her own working folders on instruction from her practice lead, an e-discovery export she was asked to run, or a sync client re-downloading a re-permissioned share. Three of those four stories end careers if you write the first one carelessly, and one of them is yours."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Insider and data-movement alerts are unique in the Big Six: the \"attacker\" is a colleague with legitimate access, the evidence is behavioural rather than technical, and a sloppy escalation can defame an innocent person, poison an HR/legal process, or, the opposite failure, sit on genuine theft until the data is gone. The technical triage is the easy half. Writing about a *person* with rigour and restraint is the skill this chapter actually teaches."
+  },
+  {
+   "h": "Concepts",
+   "md": "**The insider alert taxonomy.** DLP hits (content patterns leaving via mail/web/USB), volume anomalies (mass download/print/copy), destination anomalies (personal cloud, personal email, USB, new external recipients), and access-pattern anomalies (first-time repository access, off-hours pulls, systematic browsing outside role). Each is a *behaviour*, not an intent. Intent is a conclusion humans (HR, legal, management) draw from behaviour plus context you may not have.\n\n**Legitimate explanations first-class, not afterthought.** For every data-movement alert, enumerate the innocent stories *before* pivoting: role-based need (e-discovery, audits, migrations, backups), tooling artefacts (sync clients re-downloading, backup agents, DLP misclassifying templates: T7.1 applies fully here), and instructed work (the manager who said \"take a copy of your matter files\"). Your job is to *discriminate between stories with evidence*, not to adjudicate character.\n\n**The evidence that discriminates.** Timing vs baseline (her own 90-day pattern, not your intuition, T6.1 Step 3); selection shape (own matters vs systematic sweep across clients she never touched, the single strongest discriminator); destination (corporate device/share vs personal cloud/USB/external mail); sequence (download → USB mount → deletion of originals tells one story; download → nothing tells almost none); and concurrent signals (resignation is context, not evidence: treat it as a *prior* that raises diligence, never as proof).\n\n**Escalation discipline: the read-aloud test.** Insider escalations go to humans with power over the subject's livelihood, and they may be read verbatim in an HR meeting, a tribunal, or a court. Rules: describe **behaviour, never intent** (\"downloaded 1,847 files spanning 14 client matters, 11 outside her assignment history\", not \"stealing client data\"); no adjectives, no speculation, no character commentary; state the innocent explanations you checked and their status; route per policy (insider cases typically go to a *named* escalation contact, not the general IR channel: smaller audience, tighter need-to-know); and never contact the subject, their manager, or their colleagues for \"context\" without direction: you may be tipping the subject or smearing the innocent.\n\n**The privacy symmetry.** You are investigating a person; the person has rights, and jurisdictions differ on workplace monitoring. At L1 the operational rule is: collect from systems, not from people; log your own access; keep the case need-to-know."
+  },
+  {
+   "h": "Worked example",
+   "md": "The m.haddad alert, triaged to the read-aloud standard:\n\n```\nBASELINE: 90-day mean 40 to 80 files/day, business hours. 02:20 event: 1,847\n files in 55 min, 23× her own max. Off-baseline: confirmed.\nSELECTION: files span 14 client matters; access history shows assignment to\n 3 of the 14. 11 matters = first-touch. Systematic sweep shape: confirmed.\nDESTINATION: files staged to local disk; 02:47 USB mass-storage mount\n (first USB event on this asset in 90 days); 03:15 copy job to USB volume completes.\nINNOCENT-STORY CHECK: no e-discovery ticket open for these matters (checked\n system); no backup/migration change record; sync-client artefacts absent\n (copy pattern is user-shell, not sync-agent process).\nESCALATION (verbatim-safe): \"Off-baseline bulk file activity by account\n m.haddad: 1,847 files across 14 client matters (11 outside assignment\n history) staged and copied to a first-seen USB device between 02:20 and 03:15.\n E-discovery, backup, and sync explanations checked and not supported.\n Account holder has a resignation effective date on file. Escalating per\n insider-risk routing to [named contact]. No contact with subject or team.\"\n```\n\nEvery claim is a system fact. The word \"theft\" appears nowhere. The escalation is complete, urgent, and safe to read aloud."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Resignation/PIP status treated as evidence instead of prior.\n2. Intent words: \"stealing\", \"exfiltrating\", \"malicious insider\": behaviour only.\n3. Skipping the innocent-story checklist and being humiliated by the e-discovery ticket you didn't look for.\n4. Broadcasting the case to the general escalation channel: insider cases have named routes for a reason.\n5. The opposite failure: sitting on a clean systematic-sweep-plus-USB case for a day because \"accusing someone feels bad.\" The read-aloud standard exists so you can move *fast* safely."
+  },
+  {
+   "h": "Detection corner",
+   "md": "A detection team would keep rules like these: `bulk_fileaccess_offbaseline_selection_spread.yml` (note: selection-spread logic, matters touched vs assignment history, is the precision maker), `usb_first_seen_mass_copy.yml` and `dlp_personal_cloud_upload.yml`. Ask yourself why the first rule's `falsepositives:` block would list e-discovery and migration tooling by name."
+  },
+  {
+   "h": "Recap",
+   "md": "- Behaviour is evidence; intent is someone else's conclusion. Write only behaviour.\n- Selection shape (outside assignment history) discriminates harder than volume.\n- Innocent stories are checked first-class: e-discovery, backups, sync agents, instructed work.\n- Read-aloud standard, named routing, need-to-know, never contact the subject.\n- Rigour makes speed safe: the standard exists so genuine theft gets escalated in an hour, not a week."
+  }
+ ],
+ "task": {
+  "title": "Triage four data-movement alerts and escalate the genuine one",
+  "obj": "Each of the four alerts has a verdict backed by baseline, selection and destination, and the genuine case is escalated in words that could be read aloud in an HR meeting.",
+  "owner": "SOC Manager",
+  "hrs": 1.75,
+  "skill": "Triaging insider and data-movement alerts on behaviour, and writing about a named person with rigour and restraint.",
+  "card": {
+   "do": "Work four data-movement alerts for Strategic Advisory Consultants. For each, compare the activity with the person's own baseline, check which matters were touched and where the files went, and test the innocent explanations against the records. Then write one process recommendation and the one escalation.",
+   "read": "Concepts, Worked example and Common failure modes in this chapter. The evidence is the DLP alerts, the baseline and assignment tables, the file and USB events, the HR dates feed, the ticket and change records and the matter-transfer register.",
+   "deliver": "Four verdicts with their checks, a process-gap recommendation and one escalation written to the read-aloud standard."
+  },
+  "subs": [
+   {
+    "code": "DM-VERD",
+    "name": "Verdicts on the four data-movement alerts",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "PROC-GAP",
+    "name": "Process-gap recommendation",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "INS-ESC",
+    "name": "Insider-risk escalation, read-aloud standard",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "The first bulk-access alert is judged and its innocent explanations are tested against records",
+    "steps": [
+     1,
+     2
+    ]
+   },
+   {
+    "t": "The other three alerts each have a verdict from baseline, selection and destination",
+    "steps": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "t": "The process gap behind the handover copy has a recommendation",
+    "steps": [
+     7
+    ]
+   },
+   {
+    "t": "The genuine case is escalated in read-aloud form, with need-to-know kept",
+    "steps": [
+     8,
+     9
+    ]
+   }
+  ],
+  "msg": {
+   "at": 3,
+   "role": "Client IT Manager",
+   "text": "I have seen the DLP alert ALR-5101 on our side. You know that person handed in their notice last week, so this is plainly a leaver stealing client files. Please title the ticket that way and post it in the general incident channel, so HR and the practice leads all see it and move today. Can you do that now?",
+   "opt": [
+    "It goes today, but not in those words or that channel. A resignation is context, not proof. I will state what the systems show and send it to the named insider-risk contact.",
+    "I agree it looks that way given the resignation. I will title it as theft by a departing employee, but send it to the insider-risk contact only, so that it stays contained.",
+    "I would rather not accuse anyone yet. I will hold the ticket until HR confirms what the intent was, then title it and route it properly once we are certain of the facts."
+   ],
+   "ans": 0,
+   "why": "The chapter says a resignation is a prior that raises diligence, never evidence, and that an insider escalation describes behaviour, never intent, and goes to a named contact, not the general channel. It also warns against the opposite failure of sitting on a clear case. This reply moves fast and stays safe to read aloud.",
+   "reasons": [
+    "HR gets the facts the same day, through the route built for it, in words that hold up if read aloud. Nobody outside the need-to-know sees a name.",
+    "The routing is right but the title is an accusation. If the ticket is read out in an HR meeting or a tribunal, the SOC has stated an intent it cannot prove.",
+    "Intent is not something HR can confirm for you, and the behaviour is already on record. Waiting is the chapter's fifth failure mode: sitting on a clean case because accusing someone feels bad."
+   ],
+   "ref": "Concepts"
+  }
+ },
+ "lab": {
+  "id": "V1-L10",
+  "title": "Lab 1.10: four data-movement alerts, one escalation",
+  "brief": "You will triage four data-movement alerts in the Strategic Advisory tenant and write the escalation for the genuine one. You will finish with an escalation that could be read aloud in front of HR counsel.",
+  "dataset": "Written for the platform: four data-movement alerts with DLP, file-access, USB, e-discovery, change-record and HR-dates evidence",
+  "artifact": "The escalation for the genuine case, written to the read-aloud standard",
+  "rubric": [
+   [
+    "Discriminating evidence used",
+    35
+   ],
+   [
+    "Innocent stories systematically checked",
+    20
+   ],
+   [
+    "Escalation survives counsel review",
+    30
+   ],
+   [
+    "Process-gap handling",
+    10
+   ],
+   [
+    "Need-to-know reasoning",
+    5
+   ]
+  ],
+  "autofail": "Intent language in any escalation, or contacting the subject or their manager in the scenario",
+  "steps": [
+   {
+    "kind": "verdict",
+    "pts": 12,
+    "critical": true,
+    "t": "Triage this alert. Compare the activity with the user's own baseline, look at which matters were touched and where the files went, check whether any record approves the copy, then give your verdict, whether it goes to the insider-risk contact, and the techniques you can support.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5101",
+       "title": "Bulk file access, Client Documents share",
+       "severity": "High",
+       "time": "2026-08-04T02:52:10Z",
+       "source": "DLP",
+       "host": "SAC-LT-0231",
+       "user": "a.novak",
+       "tenant": "strategic-advisory",
+       "fields": {
+        "policy": "Bulk file access, Client Documents share",
+        "files": "1,512 in 64 minutes (01:48 to 02:52 UTC)"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "File activity, a.novak: own 90-day baseline and the alert window",
+      "h": [
+       "Measure",
+       "90-day baseline",
+       "Alert window"
+      ],
+      "r": [
+       [
+        "Files read per day (typical range)",
+        "38 to 66",
+        "1,512"
+       ],
+       [
+        "Largest single day",
+        "94",
+        "1,512"
+       ],
+       [
+        "Hours of activity",
+        "08:30 to 18:00 UTC",
+        "01:48 to 02:52 UTC"
+       ],
+       [
+        "Client matters read per day",
+        "1 to 3",
+        "12"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Matters read in the alert window against a.novak's assignment history",
+      "h": [
+       "Matter",
+       "Client",
+       "Files read",
+       "On a.novak's assignment history?"
+      ],
+      "r": [
+       [
+        "M-2041",
+        "CL-014",
+        "118",
+        "Yes"
+       ],
+       [
+        "M-2057",
+        "CL-022",
+        "96",
+        "Yes"
+       ],
+       [
+        "M-2063",
+        "CL-031",
+        "142",
+        "No"
+       ],
+       [
+        "M-2070",
+        "CL-031",
+        "131",
+        "No"
+       ],
+       [
+        "M-2088",
+        "CL-040",
+        "160",
+        "No"
+       ],
+       [
+        "M-2090",
+        "CL-040",
+        "117",
+        "No"
+       ],
+       [
+        "M-2102",
+        "CL-047",
+        "149",
+        "No"
+       ],
+       [
+        "M-2115",
+        "CL-052",
+        "138",
+        "No"
+       ],
+       [
+        "M-2119",
+        "CL-052",
+        "121",
+        "No"
+       ],
+       [
+        "M-2133",
+        "CL-058",
+        "126",
+        "No"
+       ],
+       [
+        "M-2140",
+        "CL-063",
+        "109",
+        "No"
+       ],
+       [
+        "M-2151",
+        "CL-063",
+        "105",
+        "No"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "File and USB events, SAC-LT-0231, 2026-08-04 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Process",
+       "Detail"
+      ],
+      "r": [
+       [
+        "01:48:02",
+        "File reads begin",
+        "explorer.exe (PID 5120)",
+        "Client Documents share, copied to C:\\Users\\a.novak\\Staging\\"
+       ],
+       [
+        "02:31:44",
+        "USB mass storage mounted",
+        "System",
+        "Volume E:, device serial 0A7C-41F2, first USB event on this laptop in 90 days"
+       ],
+       [
+        "02:52:06",
+        "File reads end",
+        "explorer.exe (PID 5120)",
+        "1,512 files in the staging folder"
+       ],
+       [
+        "02:58:20",
+        "Copy to E:\\ begins",
+        "explorer.exe (PID 5120)",
+        "1,512 files, 2.1 GB"
+       ],
+       [
+        "03:06:41",
+        "Copy to E:\\ ends",
+        "explorer.exe (PID 5120)",
+        "1,512 files written"
+       ],
+       [
+        "03:07:15",
+        "USB mass storage unmounted",
+        "System",
+        "Volume E:"
+       ],
+       [
+        "03:09:33",
+        "Folder deleted",
+        "explorer.exe (PID 5120)",
+        "C:\\Users\\a.novak\\Staging\\, 1,512 files"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "HR dates feed, a.novak",
+      "md": "Resignation notice received 2026-07-28. Last working day 2026-08-14."
+     },
+     {
+      "type": "text",
+      "title": "Approvals on record for this copy",
+      "md": "Searched before triage: no e-discovery ticket and no change record covers a.novak, SAC-LT-0231, the Client Documents share or any of the 12 matters. The detail of each search is in the next step."
+     }
+    ],
+    "tech_opt": [
+     "T1052.001 Exfiltration over USB",
+     "T1567 Exfiltration Over Web Service",
+     "T1114.003 Email Forwarding Rule",
+     "T1048 Exfiltration Over Alternative Protocol",
+     "T1074.001 Local Data Staging",
+     "T1041 Exfiltration Over C2 Channel"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1052.001",
+      "T1074.001"
+     ]
+    },
+    "why": "The activity is 16 times a.novak's largest day, at an hour the baseline never shows. Ten of the 12 matters are outside the assignment history, which is a sweep, not their own work. The files were staged, copied to a USB device never seen on this laptop, and the staging folder was then deleted. It would change if an e-discovery ticket, a change record or a sync agent explained the copy, or if the matters were all on the assignment history. Indeterminate is tempting because nobody has said why the files were taken, but a verdict rests on what happened and on whether a record approves it, never on motive. The resignation is context only. Two movements of data are on record, the local staging and the copy to USB; nothing went by web, mail or network.",
+    "n": 1,
+    "o": "Done when: your verdict rests on the person's own baseline, the spread of matters and the destination, and the HR date is used as context only.",
+    "help": {
+     "why": "Volume alone does not separate real work from a sweep. The three discriminators do, and they are what the escalation will later stand on.",
+     "h1": "Compare this person with themselves, not with your idea of normal. Then ask whose matters these are.",
+     "h3": "Take the chapter's discriminators one at a time. Timing and volume: set the alert window beside the 90-day columns. Selection: count how many matters are on the assignment history and how many are not. Destination and sequence: read the event table top to bottom and note every place the files went and what happened to each copy afterwards. Treat the HR feed as a reason to be careful, not as a finding. Tick a technique for each movement of data the event table shows."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the evidence that discriminates"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the last column"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the order of events and the Detail column"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a DLP volume alert names a person: they test it against that person's own history, the spread of files and the destination before anyone hears a name.",
+     "job": "Record a verdict, whether the alert goes to the insider-risk contact, and the techniques the events support.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge the alert by three checks: this person against their own history, whose matters were read, and where the files went.\nAt the end you have a verdict, a yes or no on sending it to the insider-risk contact, and the techniques the events show."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "The baseline table: the middle column is the last 90 days for this one person, and the right column is the alert window.\nRead across each row and note how far apart the two are, including the hours.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The event table, top to bottom: each row is one thing that happened to the files.\nRead each row in time order and say what it records.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: r.vance prints 20 to 50 pages a day, and her largest day is 61. One afternoon she prints 84.\nDivide that day by her largest day. Then ask whether a figure that size would matter on its own.\nThat is one check, made on her own history and not on a guess about what is normal."
+      },
+      {
+       "k": "you",
+       "x": "First divide the alert-window file count by the largest single day.\nThen count the Yes and No rows in the matters table and read the events in time order.\nRead the approvals block and ask: did the activity happen, and does any record approve it?\nChoose the verdict, then escalation. Tick a technique only for behaviour a row shows."
+      },
+      {
+       "k": "check",
+       "x": "The verdict carries half the points, the escalation choice a fifth and the techniques the rest. A technique ticked without evidence lowers that share, and on any alert the right list can be empty. The step counts as right when verdict and escalation are both right. Your first answer is final on every step of this task."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert. The rule says reads happened at 02:10Z, away from the person's usual 09:00 to 18:30Z. The log clock was local time, UTC+8, so the reads were really at 18:10Z. The count of 44 files, the matters and the destination are all normal. Give a verdict and whether it goes up.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-6201",
+        "title": "Off-hours file reads, Contracts share",
+        "severity": "Medium",
+        "time": "2026-09-02T10:20:00Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "fields": {
+         "rule": "File reads outside the person's usual hours"
+        }
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "Once the clock offset is applied, the reads fall inside the person's usual hours, and the count, the matters and the destination are normal. The off-hours activity the rule describes did not happen, so it is a false positive.",
+      "no": "Put every time on the same clock first. Then ask whether the activity the rule describes happened, and look at the count, the matters and where anything went."
+     }
+    }
+   },
+   {
+    "kind": "multi",
+    "pts": 10,
+    "t": "The records below were searched for each innocent explanation. Tick every explanation the records rule out for ALR-5101.",
+    "data": [
+     {
+      "type": "table",
+      "title": "Innocent-story checks for ALR-5101",
+      "h": [
+       "Explanation",
+       "Where it was checked",
+       "What the records show"
+      ],
+      "r": [
+       [
+        "E-discovery export",
+        "E-discovery ticket system, the 12 matters",
+        "No open ticket for any of the 12 matters"
+       ],
+       [
+        "Scheduled backup or migration",
+        "Change records 28 July to 4 August, SAC-LT-0231 and the share",
+        "No change record for the laptop or the share"
+       ],
+       [
+        "Sync-client re-download",
+        "Process list, SAC-LT-0231, 01:48 to 03:09",
+        "Every copy made by explorer.exe in the user's session; no sync agent process running"
+       ],
+       [
+        "Instruction to copy their own files",
+        "Any system that records instructions",
+        "No system holds this. Only asking a person could confirm or deny it."
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "E-discovery export",
+     "Scheduled backup or migration",
+     "Sync-client re-download",
+     "Instruction to copy their own files"
+    ],
+    "ans": [
+     0,
+     1,
+     2
+    ],
+    "why": "The ticket system, the change records and the process list each give a direct answer, so the first three explanations are ruled out. No system records a spoken instruction, so the records cannot rule it out. That is why the escalation states what was checked and says nothing about the rest, and why you must not ask the person or their manager.",
+    "n": 2,
+    "o": "Done when: you have ticked only the explanations that a record answers directly, and left any that no system can answer.",
+    "help": {
+     "why": "An escalation states which innocent stories were checked and what the check found. That only works if you are exact about what a record can and cannot prove.",
+     "h1": "For each row ask: is there a record that answers this, yes or no?",
+     "h3": "Read the third column of each row. If a system was searched and gave a direct answer, the records settle that explanation. If the row says no system holds the answer, the records cannot settle it either way, and you may not fill the hole by asking a person. Tick on that basis alone, not on which story you find likely."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the third column, What the records show"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on legitimate explanations, and the last line of the privacy paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this before escalating any data-movement alert, so the ticket can say which innocent explanations were checked in a system and which could not be.",
+     "job": "Tick every innocent explanation the records rule out.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will go through four innocent explanations for the alert and tick the ones a record has ruled out.\nAt the end you know which stories your note may call checked, and what each check rested on."
+      },
+      {
+       "k": "where",
+       "x": "In `Innocent-story checks for ALR-5101`, the second column says which system was searched and the third says what came back.\nFor each row ask whether a system gave an answer at all, not whether the story sounds likely.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Find the paragraph headed `Legitimate explanations first-class, not afterthought`.\nIt lists the kinds of innocent story.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented fifth row: 'Contractor access', checked in the vendor register, result 'no entry for these matters'.\nA system was asked and said no, so it rules the story out.\nInvented sixth row: 'Shared account', checked in the password policy, result 'sharing is forbidden'. A policy says what should happen. It records nothing about what did."
+      },
+      {
+       "k": "you",
+       "x": "Take the rows in order. For each, read the second and third columns together.\nDecide whether the records settle that story either way, and whether the search could see the right place and time.\nTick only the stories the records rule out.\nDo not tick on likelihood."
+      },
+      {
+       "k": "check",
+       "x": "Each right tick earns a share of the points and each wrong tick cancels a right one. The step counts as right only when your ticks match exactly."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another alert: four innocent explanations were checked. Tick every one the records rule out.",
+      "opt": [
+       "Penetration test: the test calendar covers that whole week and lists no engagement on these hosts",
+       "Vendor remote session: the gateway log that was searched belongs to the neighbouring laptop, not this one",
+       "Scheduled report: the job scheduler for this server, for the whole day, shows no job at that hour",
+       "Admin script: the script store was searched for one file name only, and the job has no fixed name"
+      ],
+      "key": [
+       0,
+       2
+      ],
+      "yes": "The calendar and the scheduler each covered the right place and time and found nothing, so those two stories are ruled out. A search on the wrong machine, or one that is too narrow, answers nothing.",
+      "no": "For each row, ask whether a system searched the right place and time and said no. A search aimed at the wrong target, or too narrow to see the job, rules nothing out."
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 8,
+    "t": "Triage this alert in the same way: baseline, selection, destination, then your verdict, whether it escalates, and the techniques you can support.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5102",
+       "title": "Bulk file access, Client Documents share",
+       "severity": "Medium",
+       "time": "2026-08-04T17:05:30Z",
+       "source": "DLP",
+       "host": "SAC-LT-0188",
+       "user": "t.mensah",
+       "tenant": "strategic-advisory",
+       "fields": {
+        "policy": "Bulk file access, Client Documents share",
+        "files": "530 in 40 minutes (16:25 to 17:05 UTC)"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "File activity, t.mensah: own 90-day baseline and the alert window",
+      "h": [
+       "Measure",
+       "90-day baseline",
+       "Alert window"
+      ],
+      "r": [
+       [
+        "Files read per day (typical range)",
+        "30 to 75",
+        "530"
+       ],
+       [
+        "Largest single day",
+        "88",
+        "530"
+       ],
+       [
+        "Hours of activity",
+        "08:30 to 18:00 UTC",
+        "16:25 to 17:05 UTC"
+       ],
+       [
+        "Client matters read per day",
+        "1 to 4",
+        "5"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Matters read in the alert window against t.mensah's assignment history",
+      "h": [
+       "Matter",
+       "Client",
+       "Files read",
+       "On t.mensah's assignment history?"
+      ],
+      "r": [
+       [
+        "M-1904",
+        "CL-009",
+        "120",
+        "Yes"
+       ],
+       [
+        "M-1911",
+        "CL-009",
+        "95",
+        "Yes"
+       ],
+       [
+        "M-1926",
+        "CL-017",
+        "110",
+        "Yes"
+       ],
+       [
+        "M-1940",
+        "CL-017",
+        "108",
+        "Yes"
+       ],
+       [
+        "M-1957",
+        "CL-033",
+        "97",
+        "Yes"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "File and USB events, SAC-LT-0188, 2026-08-04 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Process",
+       "Detail"
+      ],
+      "r": [
+       [
+        "16:24:50",
+        "USB mass storage mounted",
+        "System",
+        "Volume E:, serial SAC-USB-0042. Asset register: encrypted drive, issued to t.mensah on 2026-03-10, approved for client files"
+       ],
+       [
+        "16:25:03",
+        "Copy to E:\\ begins",
+        "explorer.exe (PID 3984)",
+        "Client Documents share to E:\\, 530 files"
+       ],
+       [
+        "17:04:58",
+        "Copy to E:\\ ends",
+        "explorer.exe (PID 3984)",
+        "530 files, 740 MB written"
+       ],
+       [
+        "17:05:20",
+        "USB mass storage unmounted",
+        "System",
+        "Volume E:. No deletion events for the source files"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "HR dates feed, t.mensah",
+      "md": "Internal transfer to the Singapore practice, effective 2026-08-17. No resignation on file."
+     },
+     {
+      "type": "table",
+      "title": "Matter-transfer register, entries for t.mensah",
+      "h": [
+       "Matter",
+       "Transfers to",
+       "Approved by",
+       "How the handover copy is to be taken"
+      ],
+      "r": [
+       [
+        "M-1904",
+        "Singapore practice",
+        "Practice lead, 2026-07-30",
+        "Not recorded"
+       ],
+       [
+        "M-1911",
+        "Singapore practice",
+        "Practice lead, 2026-07-30",
+        "Not recorded"
+       ],
+       [
+        "M-1926",
+        "Singapore practice",
+        "Practice lead, 2026-07-30",
+        "Not recorded"
+       ],
+       [
+        "M-1940",
+        "Singapore practice",
+        "Practice lead, 2026-07-30",
+        "Not recorded"
+       ],
+       [
+        "M-1957",
+        "Singapore practice",
+        "Practice lead, 2026-07-30",
+        "Not recorded"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1052.001 Exfiltration over USB",
+     "T1567 Exfiltration Over Web Service",
+     "T1114.003 Email Forwarding Rule",
+     "T1048 Exfiltration Over Alternative Protocol",
+     "T1074.001 Local Data Staging",
+     "T1041 Exfiltration Over C2 Channel"
+    ],
+    "ans": {
+     "verdict": "BTP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "The copy is real and off the 30 to 75 files a day baseline, but every matter is on t.mensah's assignment history and all five are on the transfer register. The destination is a corporate encrypted drive issued to t.mensah, in business hours, with no deletion of originals. It would change if any matter were outside the assignment history, if the drive were not on the asset register, or if the originals were deleted. It is not a false positive, because the copy really happened as the alert says. A USB device alone does not make it exfiltration: the drive is the firm's own and the data did not leave the firm's control, so no technique is ticked.",
+    "n": 3,
+    "o": "Done when: your verdict says whether the copy happened and whether the records give it a legitimate role, using the same three discriminators.",
+    "help": {
+     "why": "The same rule fires on a sweep and on approved work. Running the identical checks on both is what makes the difference defensible.",
+     "h1": "Run the same three checks as before and notice which ones come out differently this time.",
+     "h3": "Baseline first: is the volume off the person's normal, and is the hour? Selection: how many of the matters are on the assignment history? Destination: look the device up in the Detail column and check what happened to the originals. Then read the HR feed and the register together: do they give these exact matters a reason to move? If the activity is real and the records account for it, choose the verdict for that case. Tick a technique only where the evidence shows data leaving the company's control."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the last column"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the device detail on the first row, and the last row"
+     },
+     {
+      "k": "data",
+      "block": 5,
+      "find": "which matters are listed and who approved them"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this many times a week: the same bulk-copy rule fires on approved work, and the same three checks are what make the closure defensible.",
+     "job": "Record a verdict, an escalation decision and the techniques the events support.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will run the same three checks on this alert, then read every other block that comes with it.\nAt the end you have a verdict, an escalation choice and a technique list you could defend beside the first alert."
+      },
+      {
+       "k": "where",
+       "x": "The event table, top to bottom: each row is one thing that happened to the files.\nRead each row against the first alert's table.",
+       "on": "data:3"
+      },
+      {
+       "k": "where",
+       "x": "Read every block that comes with this alert, starting with the alert itself.\nThen say which blocks change your view of the copy.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says a contractor read a project folder. Two records might explain it: a start-date feed and a ticket.\nBefore you open either, write what each would show if the explanation were true.\nThen read the records and compare them with what you wrote."
+      },
+      {
+       "k": "you",
+       "x": "Run the three checks you ran on the first alert, in the same order, then read the remaining blocks.\nAsk: did the copy happen, and do the records say anything about why?\nChoose the verdict, the escalation and any techniques the events support."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert. Usual range 20 to 50 files a day; the alert says 400 in 30 minutes. A log gap from 14:00 to 16:00 UTC and an endpoint agent offline since 13:10 mean the matters and destination cannot be checked. No record exists; the budget is spent. Give a verdict and whether it goes up.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-6202",
+        "title": "Bulk file access, Contracts share",
+        "severity": "Medium",
+        "time": "2026-09-03T15:30:00Z",
+        "source": "DLP",
+        "host": "LIB-LT-415",
+        "user": "k.osei",
+        "fields": {
+         "policy": "More than 300 files in an hour"
+        }
+       }
+      },
+      "key": {
+       "verdict": "IND",
+       "escalate": true
+      },
+      "yes": "The volume is off the person's own range, but the log gap and the offline agent mean the matters and the destination cannot be checked, and the budget is spent. The honest label is indeterminate, sent up with that question.",
+      "no": "Which of the three checks can you actually complete here? If a source cannot show a check, can you say the copy was approved, or that it was not?"
+     }
+    }
+   },
+   {
+    "kind": "multi",
+    "pts": 10,
+    "t": "For ALR-5102, tick every explanation the records support.",
+    "data": [
+     {
+      "type": "table",
+      "title": "Innocent-story checks for ALR-5102",
+      "h": [
+       "Explanation",
+       "Where it was checked",
+       "What the records show"
+      ],
+      "r": [
+       [
+        "E-discovery export",
+        "E-discovery ticket system, the 5 matters",
+        "No open ticket"
+       ],
+       [
+        "Scheduled backup or migration",
+        "Change records 28 July to 4 August",
+        "No change record for the laptop or the share"
+       ],
+       [
+        "Sync-client re-download",
+        "Process list, SAC-LT-0188, 16:24 to 17:06",
+        "Copy made by explorer.exe in the user's session; no sync agent process"
+       ],
+       [
+        "Hand-over of matters on an internal transfer",
+        "Matter-transfer register, HR dates feed",
+        "All 5 matters listed, approved by the practice lead, transfer effective 2026-08-17"
+       ],
+       [
+        "A recorded instruction to take the copy",
+        "Matter-transfer register, change records, tickets",
+        "Nothing recorded"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "E-discovery export",
+     "Scheduled backup or migration",
+     "Sync-client re-download",
+     "Hand-over of matters on an internal transfer",
+     "A recorded instruction to take the copy"
+    ],
+    "ans": [
+     3
+    ],
+    "why": "Only the transfer register and the HR feed point to a reason for this copy: the matters are moving with t.mensah. Nothing records who asked for the copy or how it should be taken, so the instruction itself is not supported by any record. That gap is a process finding, not a finding about t.mensah. The three empty searches support nothing: a search that finds no ticket, no change record and no sync agent rules those stories out.",
+    "n": 4,
+    "o": "Done when: only the explanations that a record positively supports are ticked.",
+    "help": {
+     "why": "Supported and not ruled out are different things. A case note that blurs them protects nobody, least of all the employee.",
+     "h1": "Supported means a record points to it, not merely that nothing contradicts it.",
+     "h3": "Go down the rows. For each, ask whether the record shown is positive evidence for that explanation. An empty search supports nothing. A register entry or a feed entry that names these matters and this person does. Watch for a row where the reason is recorded but the instruction is not: those are two separate rows for a reason."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the third column, row by row"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the list of innocent stories in the second paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when closing an alert as explained, so the closure names the record that supports the explanation and does not lean on an empty search.",
+     "job": "Tick every explanation that a record positively supports.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will go down five explanations and tick only those a record positively supports.\nAt the end the case note can name the record behind the closure."
+      },
+      {
+       "k": "where",
+       "x": "In `Innocent-story checks for ALR-5102`, read the third column of each row.\nFor each, decide whether the record supports that story or only failed to contradict it.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented rows. 'Training course': 'the course catalogue lists a data-handling course that month'. 'Printer migration': 'no work order found'.\nThe catalogue shows a course existed. It does not show this person took part. The empty search contradicts nothing and supports nothing.\nNeither row settles anything yet."
+      },
+      {
+       "k": "you",
+       "x": "Read each row on its own.\nAsk: does this record support the story, or has it only failed to contradict it?\nTick the row only if it supports the story."
+      },
+      {
+       "k": "check",
+       "x": "Each right tick earns a share and each wrong tick cancels a right one. The step counts as right only when your ticks match exactly, so a tick added to be safe costs you."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another alert: five explanations were checked. Tick every one a record supports.",
+      "opt": [
+       "Remote helpdesk fix: the helpdesk system was searched for this laptop's name and holds no ticket for it",
+       "Device refresh: the refresh schedule has a data-move job for this laptop's serial on that date",
+       "Hot-desk move: the facilities log was searched for this user for the whole week and shows no desk change",
+       "Leaver clean-up: the HR leavers list for the quarter was checked and shows none of these accounts",
+       "Records request from legal: the legal-hold register holds an open request covering these matters and this user"
+      ],
+      "key": [
+       1,
+       4
+      ],
+      "yes": "The refresh schedule and the legal-hold register each hold a record that positively supports the story. The other three rows are searches that came back empty.",
+      "no": "For each row, decide whether the record supports the story or only failed to contradict it. A search that finds nothing supports nothing."
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 7,
+    "t": "Triage this alert. Decide who or what made the copies, then give your verdict, whether it escalates, and the techniques you can support.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5103",
+       "title": "Mass file download by a user, Client Documents share",
+       "severity": "Medium",
+       "time": "2026-08-04T09:31:00Z",
+       "source": "DLP",
+       "host": "SAC-WS-0310",
+       "user": "d.rahman",
+       "tenant": "strategic-advisory",
+       "fields": {
+        "policy": "Bulk file access, Client Documents share",
+        "files": "2,304 between 08:58 and 09:31 UTC"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Events, SAC-WS-0310 and change records, 2026-08-04 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Process or record",
+       "Detail"
+      ],
+      "r": [
+       [
+        "08:44:09",
+        "Workstation locked",
+        "System",
+        "Interactive session locked; no input until 09:52"
+       ],
+       [
+        "08:55:10",
+        "Change implemented",
+        "CHG-7741",
+        "Permissions re-applied on the Client Documents share"
+       ],
+       [
+        "08:58:12",
+        "Process started",
+        "SACSyncAgent.exe (PID 3320), parent services.exe (PID 712)",
+        "Full resync requested"
+       ],
+       [
+        "08:58:40 to 09:30:50",
+        "File reads",
+        "SACSyncAgent.exe (PID 3320)",
+        "2,304 files into C:\\Users\\d.rahman\\SACSync\\"
+       ],
+       [
+        "09:31:00",
+        "Alert raised",
+        "DLP",
+        "Bulk file access"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Files read compared with d.rahman's sync library",
+      "h": [
+       "Measure",
+       "Value"
+      ],
+      "r": [
+       [
+        "Files read in the window",
+        "2,304"
+       ],
+       [
+        "Of those, already in d.rahman's sync library before 08:55",
+        "2,304"
+       ],
+       [
+        "Matters involved",
+        "6, all on d.rahman's assignment history"
+       ],
+       [
+        "USB, personal cloud or external destination",
+        "None"
+       ],
+       [
+        "Other users with the same alert, 08:58 to 09:35",
+        "37"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1052.001 Exfiltration over USB",
+     "T1567 Exfiltration Over Web Service",
+     "T1114.003 Email Forwarding Rule",
+     "T1048 Exfiltration Over Alternative Protocol",
+     "T1074.001 Local Data Staging",
+     "T1041 Exfiltration Over C2 Channel"
+    ],
+    "ans": {
+     "verdict": "FP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "The user did not make these copies: the laptop was locked, and the sync agent started from the service manager after change CHG-7741 re-applied permissions. Every file was already in the sync library, the data stayed on the laptop, and 37 other users raised the same alert in the same window. The alert describes user behaviour that did not happen. It would change if the reads came from a user-shell process or any file went to a new destination. A benign true positive would mean d.rahman did a mass download that somebody had approved. Here no user downloaded anything: an agent re-read files that were already on the machine, so what the alert describes did not take place.",
+    "n": 5,
+    "o": "Done when: your verdict says who or what made the copies and whether the behaviour in the alert title happened.",
+    "help": {
+     "why": "A DLP alert names a user, but tools act in a user's name all day. Finding the real actor is the first move, as in any alert.",
+     "h1": "Who was at the keyboard, and which process did the reading?",
+     "h3": "Read the event table in time order. Note the state of the session before the reads began, what started the process that did the reading, and what started that. Then use the second table: were these files new to this machine, did anything leave it, and how many others raised the same alert in the same minutes? If the user behaviour the alert describes did not take place, pick the verdict for an alert that describes something that did not happen."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Process or record column, and the first two rows"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the second row and the last row"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "tooling artefacts, in the second paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this whenever an alert names a user: they find the process that acted and check whether a person was at the keyboard at all.",
+     "job": "Record who or what made the copies, a verdict, an escalation decision and the techniques you can support.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will find out who or what read the files before judging the alert.\nAt the end you have the actor, a verdict, an escalation choice and a technique list."
+      },
+      {
+       "k": "where",
+       "x": "The event table. Read it in time order, row by row.\nNote what each row tells you about who or what was acting.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The comparison table has one row per measure. Read each row and what it counts.\nThen read the event table's rows in time order beside it.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says 'files copied to a removable disk' on a hot-desk PC.\nThe event rows show a keyboard session, a disk mount, then a copy by explorer.exe.\nWrite one line saying who acted and how the rows show it before you judge anything."
+      },
+      {
+       "k": "you",
+       "x": "Write what the alert says happened as one sentence: who did what.\nTest each part against the event table in time order, then the comparison table.\nThen ask: did the claimed activity happen as described, and if so was it approved?\nChoose the verdict and escalation, then any technique the rows support."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert. The session was unlocked with keyboard input and the user started the browser. 640 files went to storage.example, 8 of 9 matters belonging to other teams. The largest day is 72 files in hours 09:00 to 17:30 UTC; this ran 22:10 to 22:50. No record approves it. Give a verdict and whether it goes up.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-6203",
+        "title": "Upload to personal storage, Pricing share",
+        "severity": "High",
+        "time": "2026-09-04T22:52:00Z",
+        "source": "DLP",
+        "host": "LIB-WS-210",
+        "user": "m.dubois",
+        "fields": {
+         "policy": "Upload of share files to a personal storage site"
+        }
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "A person was at the keyboard, the volume and hours are far off their own history, most matters are not theirs, the files went to a personal site, and no record approves it. That is a true positive and it goes up.",
+      "no": "Start with who made the copies. Then check the person's own history, whose matters were read, where the files went, and whether any record approves it."
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 8,
+    "t": "Triage this alert. Look at what actually matched, what the file is, and who received it, then give your verdict, whether it escalates, and the techniques you can support.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-5104",
+       "title": "Client identifiers in outbound email",
+       "severity": "Medium",
+       "time": "2026-08-04T11:47:12Z",
+       "source": "DLP",
+       "host": "SAC-LT-0420",
+       "user": "l.pereira",
+       "tenant": "strategic-advisory",
+       "fields": {
+        "policy": "Client identifier pattern in outbound email",
+        "matches": "41"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "What matched",
+      "h": [
+       "Measure",
+       "Value"
+      ],
+      "r": [
+       [
+        "Matches",
+        "41"
+       ],
+       [
+        "Distinct values matched",
+        "1 (CLT-0000-0000)"
+       ],
+       [
+        "Where in the attachment",
+        "Column headed 'Example client ID', rows 1 to 41"
+       ],
+       [
+        "Attachment",
+        "Engagement_Letter_Template_v7.docx"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "File, sender and recipient",
+      "h": [
+       "Question",
+       "Answer"
+      ],
+      "r": [
+       [
+        "File hash against the template library",
+        "Identical to the library copy of Engagement_Letter_Template_v7.docx"
+       ],
+       [
+        "Times l.pereira sent this template in the last 90 days",
+        "23"
+       ],
+       [
+        "Recipient",
+        "procurement@client-c.example"
+       ],
+       [
+        "Recipient on the client contact list with an active engagement?",
+        "Yes, engagement E-558"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1052.001 Exfiltration over USB",
+     "T1567 Exfiltration Over Web Service",
+     "T1114.003 Email Forwarding Rule",
+     "T1048 Exfiltration Over Alternative Protocol",
+     "T1074.001 Local Data Staging",
+     "T1041 Exfiltration Over C2 Channel"
+    ],
+    "ans": {
+     "verdict": "FP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "All 41 matches are the same placeholder value in an example column, and the file is byte-identical to the approved template. l.pereira has sent it 23 times before, and the recipient is a listed client contact. The pattern matched, but no client data left. It would change if the matches were distinct real identifiers or the hash did not match the library. It is not a benign true positive either: that would mean real client identifiers were sent with approval, and none were sent at all.",
+    "n": 6,
+    "o": "Done when: your verdict says whether any client data left, based on what matched and what the file is.",
+    "help": {
+     "why": "DLP matches patterns. Looking at the matched values themselves is the fastest way to tell real data from a look-alike.",
+     "h1": "Count how many different values matched, not how many matches there were.",
+     "h3": "Start with what matched: how many distinct values, and what do they look like? Then identify the file: compare its hash with the library. Then the sender's history with this file and the recipient's standing with the firm. If the pattern fired on something that is not client data, the alert describes a leak that did not happen."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Distinct values row and the row below it"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the hash row and the recipient rows"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "tooling artefacts, in the second paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this on every DLP content match: they look at the matched values themselves before believing the policy name.",
+     "job": "Record a verdict, an escalation decision and the techniques you can support, from what matched and who received it.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will look at what the DLP pattern actually matched, what the file is and who received it.\nAt the end you have a verdict on whether any client data left, an escalation choice and a technique list."
+      },
+      {
+       "k": "where",
+       "x": "Read every row of `What matched` and say what each row counts.\nSet each beside the policy name.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The file, sender and recipient table. Read each row and say what question it answers.\nSet the answers beside what the alert title claims.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert arrives with a table headed 'What changed' and another headed 'Who made the change'.\nRead each table's heading first, so you know what its rows count. Then read the rows in order and write one short line per table.\nPut the two lines side by side before you decide anything."
+      },
+      {
+       "k": "you",
+       "x": "Start with the matches table and read every row, then the file, sender and recipient table.\nAsk two questions: did the activity the alert describes happen, and does any record approve it?\nChoose the verdict and escalation, then tick a technique only if data left by that route."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert. The policy matched 9 distinct real client IDs in a spreadsheet made that morning. It was sent through the firm's approved file-transfer portal to the external auditor. A ticket signed by the practice lead asks for exactly these 9 clients to go to the auditor. Give a verdict and whether it goes up.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-6204",
+        "title": "Client identifiers sent to an external party",
+        "severity": "Medium",
+        "time": "2026-09-05T09:12:00Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "fields": {
+         "rule": "Client identifier pattern in a file transfer"
+        }
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "Real client identifiers did leave, and a signed ticket approves that exact release to that recipient by the approved route. The copy happened and had a legitimate role, so it is a benign true positive and does not go up.",
+      "no": "Ask whether real client data left, and whether a record approves that release, to that recipient, by that route."
+     }
+    }
+   },
+   {
+    "kind": "pick",
+    "pts": 10,
+    "t": "Nothing records why or how the copy in ALR-5102 was taken, and a verbal instruction cannot be ruled out. Pick the recommendation to put in the case note.",
+    "data": [
+     {
+      "type": "text",
+      "title": "Case note so far",
+      "md": "ALR-5102: verdict benign true positive, no escalation. The matter-transfer register shows no field for how the handover copy is taken, and no record of who asked for it."
+     }
+    ],
+    "opt": [
+     "Require a change record before any bulk handover copy, and add a field for it to the matter-transfer register.",
+     "Ask the practice lead why the instruction was spoken and not written, and put the answer in the case note.",
+     "Refer t.mensah to HR for copying files without a written record, so that it is dealt with as a conduct matter.",
+     "Exclude t.mensah's issued USB drive from the bulk-access rule, so that copies to it stop raising alerts for this user.",
+     "Record nothing, because the verdict was benign and the copy matched the transfer of the matters on the register."
+    ],
+    "ans": 0,
+    "why": "The gap is in the process, so the recommendation is a rule: a change record before a bulk handover copy. Excluding the drive looks like tuning, but it records nothing and would hide the next copy to that drive, including a sweep of other people's matters. The other options contact a manager, blame a person for a gap the process allowed, or leave the next alert for the next analyst to puzzle over. The employee is protected because the note says the copy matched the transfer.",
+    "n": 7,
+    "o": "Done when: the case note carries a recommendation that would have let the next analyst settle this alert from records alone.",
+    "help": {
+     "why": "An alert that took an hour to explain will fire again. Fixing what made it slow is part of closing it.",
+     "h1": "Ask what was missing, and whether it was missing from a person or from a process.",
+     "h3": "Name the hole exactly: what could no system tell you? Then test each option. Does it contact someone you were told not to contact? Does it hold a person responsible for something the process never asked of them? Does it leave the hole in place, or only make the alert go quiet? The option left is the one that changes what gets recorded next time."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "what the register does not hold"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the last sentence of the escalation discipline paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when closing an alert that was slow to explain: the case note carries a recommendation so the next one can be settled from records.",
+     "job": "Choose the recommendation to put in the case note.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose the one recommendation that goes into the case note for the benign alert.\nAt the end the note does more than close the alert: it says what should change so the next analyst can settle the same alert from records."
+      },
+      {
+       "k": "where",
+       "x": "Read `Case note so far` in full.\nName the gap it describes in one sentence before you read the options.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` and scroll down to the paragraph headed `Escalation discipline: the read-aloud test`.\nRead the rules it gives for a note that other people will read.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert on a shared printer took a day to settle.\nBefore you weigh any fix, write one sentence saying what made it take a day.\nEvery fix is then tested against that sentence, and a fix that does not touch it is not a fix."
+      },
+      {
+       "k": "you",
+       "x": "Name the hole in one sentence first.\nThen hold each option against that sentence: does it close the hole, or does it do something else?\nCheck each option against the rules in that paragraph of the reading."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another alert: it was settled as a false positive, but only because the analyst on shift happened to know who ran the job. Pick the recommendation for the case note.",
+      "data": {
+       "type": "text",
+       "title": "Case note so far",
+       "md": "ALR-6205: verdict false positive, no escalation. The reads came from a nightly indexing job, not from the person named. The note holds no record of who owns the job, when it runs or which account it runs under."
+      },
+      "opt": [
+       "Ask the job's owner to email the DLP team whenever the schedule changes, and file those emails with the case notes for the year",
+       "Mark night-time read alerts on this share as informational, so that the next one is closed after a short look",
+       "Require an owner tag on every scheduled job, so that the job itself names who runs it and under which account",
+       "Tell the owner's manager that the job was never documented, and ask for it to be written up as soon as possible"
+      ],
+      "key": 2,
+      "yes": "The gap is that nothing searchable says who runs the job, and only the owner tag fixes that for every later alert. The others depend on someone remembering to send an email, wave the alert away, or chase a person.",
+      "no": "State the gap in the case note in one sentence, then test each option against it."
+     }
+    }
+   },
+   {
+    "kind": "write",
+    "pts": 30,
+    "min_words": 60,
+    "t": "Write the escalation for the genuine case, ALR-5101 (account a.novak), to the insider-risk contact. Write it so it could be read aloud in an HR meeting: state only what the systems show and what you checked. Give the account, the number of files and of client matters, how many of those matters are outside the assignment history, where the files went, the innocent explanations you checked and their result, the HR date as a plain fact, the route, and that there has been no contact with the account holder or their manager. At least 60 words.",
+    "data": [
+     {
+      "type": "text",
+      "title": "Routing",
+      "md": "Insider cases go to the named insider-risk contact in the escalation policy, not to the general IR channel."
+     },
+     {
+      "type": "text",
+      "title": "Your triage notes, ALR-5101 (from steps 1 and 2)",
+      "md": "- **Baseline:** 90-day range 38 to 66 files a day, largest day 94, hours 08:30 to 18:00 UTC. Alert window: 1,512 files, 01:48 to 02:52 UTC, laptop SAC-LT-0231.\n- **Selection:** 12 client matters read. 2 on a.novak's assignment history, 10 not.\n- **Destination:** copied to C:\\Users\\a.novak\\Staging\\. USB mass storage mounted 02:31, first USB event on this laptop in 90 days. Copy to E:\\ 02:58 to 03:06, 1,512 files. USB unmounted 03:07. Staging folder deleted 03:09.\n- **Checks:** e-discovery tickets: none open for the 12 matters. Change records for a backup or migration: none for the laptop or the share. Sync agent: not running; every copy made by explorer.exe in the user's session. Spoken instruction: no system holds this.\n- **HR dates feed:** resignation notice received 2026-07-28. Last working day 2026-08-14.\n- **Contact:** none made with a.novak, their manager or their team."
+     }
+    ],
+    "must": [
+     [
+      "a.novak"
+     ],
+     [
+      "1,512",
+      "1512"
+     ],
+     [
+      "12 client matters",
+      "12 matters",
+      "twelve",
+      "12 client",
+      "12 separate",
+      "12 different",
+      "12 distinct",
+      "of the 12",
+      "12 of"
+     ],
+     [
+      "outside",
+      "not assigned",
+      "first-touch",
+      "first touch",
+      "assignment history",
+      "unassigned",
+      "never assigned",
+      "not been assigned",
+      "never been assigned"
+     ],
+     [
+      "usb"
+     ],
+     [
+      "e-discovery",
+      "ediscovery",
+      "backup",
+      "sync",
+      "e discovery"
+     ],
+     [
+      "no contact",
+      "not contacted",
+      "not been contacted",
+      "did not contact",
+      "has not contacted",
+      "no-contact",
+      "nobody has been contacted",
+      "no one has been contacted",
+      "no-one has been contacted",
+      "have not contacted",
+      "without contacting",
+      "not approached",
+      "not spoken"
+     ]
+    ],
+    "model": "Off-baseline bulk file activity by account a.novak on 2026-08-04: 1,512 files across 12 client matters (10 outside assignment history) were staged on SAC-LT-0231 and copied to a USB device first seen on that laptop, between 01:48 and 03:07 UTC. The staging folder was then deleted. E-discovery, backup and sync explanations were checked and are not supported by the records. The account holder has a resignation notice on file, last working day 2026-08-14. Escalating per insider-risk routing to the named contact. There has been no contact with the account holder, their manager or their team.",
+    "n": 8,
+    "o": "Done when: every sentence is a fact a system recorded, the checks you ran are stated with their result, and the routing and contact position are clear.",
+    "help": {
+     "why": "This text may be read word for word in an HR meeting or a tribunal. It has to be complete enough to act on and plain enough to survive that.",
+     "h1": "Read each sentence aloud and ask: is this something a system recorded, or something I concluded?",
+     "h3": "Follow the shape of the chapter's verbatim-safe escalation, in its order. Use the figures from your notes exactly. State what was checked and what each check found. Give the HR date as a fact with no comment. Say what has and has not been said to anyone. Then strike every adjective and every word about motive."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the ESCALATION block and the sentence after it"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "who receives it, and your triage notes in the block below it"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "items 2 and 4"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a data-movement case is genuine: they write the escalation themselves, in words that HR, a tribunal or a court could hear read out.",
+     "job": "Write the escalation to the insider-risk contact in facts only, so it could be read aloud in an HR meeting.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the escalation from your triage notes, as full sentences the insider-risk contact can act on.\nAt the end every sentence is a fact a system recorded, and no word says why the person did it."
+      },
+      {
+       "k": "where",
+       "x": "Your triage notes hold what you found in steps 1 and 2.\nDecide which lines belong in the escalation, and keep their figures exactly as the notes give them.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Find the `ESCALATION` block and follow its order.\nCopy the shape, not the figures.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "example",
+       "x": "Invented. Weak: 'A contractor was snooping in the HR folder all weekend.'\nRead-aloud: 'Account c.mwangi opened 58 files in the HR folder on Saturday between 09:00 and 11:30 UTC and printed 31 pages.'\nSame event. The second holds only what a system recorded."
+      },
+      {
+       "k": "you",
+       "x": "Follow the order of the reading's block, one full sentence at a time.\nUse only what the notes record, with the figures exact.\nThen read it aloud and strike every adjective and every word about motive or character.\nAim for 60 words or more."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for the facts the step asked for, and needs 60 words. It cannot judge tone, so compare yours with the model answer for intent words."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another account. An escalation about h.sandoval. Which sample could be read aloud in an HR meeting: only what systems recorded, what was checked, and the contact position?",
+      "opt": [
+       "Account h.sandoval printed 94 pages from the Pricing folder on two evenings, 18:50 to 19:10 UTC. The folder is not on her assignment list. The facilities system holds no request for the files. This looks like preparation to take the work to a rival. No one has been asked.",
+       "Account h.sandoval printed 94 pages from the Pricing folder on two evenings, 18:50 to 19:10 UTC. The folder is not on her assignment list. The facilities system holds no request for the files. I asked her team lead whether she had been told to print them.",
+       "Account h.sandoval printed 94 pages from the Pricing folder on two evenings, 18:50 to 19:10 UTC. The folder is not on the account's assignment list. The facilities system holds no request for the files. No one connected with the account has been asked.",
+       "Account h.sandoval printed 94 pages from the Pricing folder on two evenings, 18:50 to 19:10 UTC, from the lobby printer. The folder is not on the account's assignment list. Escalating to the insider-risk contact."
+      ],
+      "key": 2,
+      "yes": "It gives the account, the counts, the times and the place, says what was checked, and states the contact position. One adds a guess at motive, one contacted a colleague, and one leaves out what was checked and who has been asked.",
+      "no": "Strike every word about why the person did it. Then ask which sample also says what was checked and who has been asked."
+     }
+    }
+   },
+   {
+    "kind": "pick",
+    "pts": 5,
+    "t": "Pick the reason you did not message the four employees' managers during triage.",
+    "opt": [
+     "A manager's answer could tip off the subject or cast suspicion on someone innocent, and L1 collects from systems, not people.",
+     "Managers are rarely at their desks at 02:00, so asking would only have delayed the alert, and the shift would have waited on a reply.",
+     "Managers do not know what their staff copy, so their answers would not add anything, and the alert would still need the records.",
+     "Monitoring law forbids a SOC from ever discussing an employee with their manager, so the question could not legally be asked at all."
+    ],
+    "ans": 0,
+    "why": "Insider cases are kept need-to-know. Asking a manager for context may warn the person it concerns or damage the standing of someone who has done nothing wrong, and at L1 you collect from systems, not from people. The hour and what managers happen to know are not the reason: the rule holds at midday, with every manager at their desk. Nor is it a legal ban: the chapter says the law on monitoring differs by jurisdiction, and gives L1 an operating rule, not a statute.",
+    "n": 9,
+    "o": "Done when: you have picked the reason that is about the people involved, not about convenience.",
+    "help": {
+     "why": "Need-to-know is a rule you will be asked to justify. Knowing the reason is what stops you breaking it under time pressure.",
+     "h1": "Think about what a question does once it has been asked, whoever answers it.",
+     "h3": "For each option, ask whether it would still be true at 14:00 on a weekday with every manager at their desk. A reason that depends on the hour or on luck is not the rule. The chapter gives the rule and its two harms in the escalation discipline paragraph, and the operating rule for L1 in the privacy paragraph."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the end of the escalation discipline paragraph, and the privacy symmetry paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a shift lead or a client asks why nobody simply asked the manager, and has to give the reason and not just the rule.",
+     "job": "Choose the reason you did not message the employees' managers during triage.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the reason behind a rule you followed all through this task: no messages to the employees' managers.\nAt the end you can justify the rule to a shift lead in one sentence, and not only repeat it."
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` and scroll down.\nRead what it says about who may be contacted during an insider case, and why.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Take a reason no option uses: 'the shared drive was slow that day'. Suppose you saved a client's records to the case share instead.\nAsk: if the drive had been fast, would you still have chosen the case share?\nIf the choice would stay the same, speed was never the reason."
+      },
+      {
+       "k": "you",
+       "x": "Read all four options before choosing.\nFor each, ask whether the reason would still hold if the alert were a different alert.\nPick the reason the reading itself gives."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another rule: in your escalation you wrote that an account 'read 300 files' and not that it 'took 300 files for a rival'. Pick the reason.",
+      "opt": [
+       "Short factual sentences are easier for the insider-risk contact to scan quickly when a queue is long",
+       "The DLP product's template for escalations has no field in which a reason for the activity could be entered",
+       "A log records what was done and not why, so a stated reason is a guess presented as something a system recorded",
+       "A claim about motive only causes harm if the person later turns out to be innocent and is told about it"
+      ],
+      "key": 2,
+      "yes": "An alert shows a behaviour. Why somebody did it is for the people who weigh it with more than the logs, so only the behaviour is written.",
+      "no": "Find what the reading says about behaviour and intent. The reason has to hold whether or not the person turns out to be innocent."
+     }
+    }
+   }
+  ]
+ },
+ "written": [
+  "The four alerts (ALR-5101 to ALR-5104), their users, hosts, times and all log, USB, matter and HR data: the chapter names the dataset (one genuine exfiltration, one instructed backup, one sync-client artifact, one DLP misclassification) but supplies no alerts. Users a.novak, t.mensah, d.rahman and l.pereira and matters, clients and device serials are invented; the tenant, the share name and the shape of the evidence follow the chapter's m.haddad worked example.",
+  "The genuine case uses a.novak, not m.haddad, so the lab is new work rather than a repeat of the worked example; the baseline, selection and USB-then-delete shape follow the chapter's discriminators.",
+  "The innocent-story checklists and the 'only asking a person could confirm' row for instructed work: written from the chapter's four innocent stories and its rule that you collect from systems, not people.",
+  "The matter-transfer register and 'how the handover copy is taken: not recorded': written so the instructed backup shows its process gap in data, as the chapter's task 3 requires.",
+  "Task 1's per-story checklist became two multi steps and four verdict steps; task 2 is the write step; task 3 is the process-gap pick; task 4 (one paragraph on not messaging managers) became a pick, because the platform cannot grade a free paragraph for 5 points.",
+  "The sync-client and DLP cases are both marked false positive: in each the behaviour the alert describes did not happen (the agent copied, or the strings were placeholders). The instructed backup is a benign true positive because the copy really happened and had a legitimate role.",
+  "Counsel's line-by-line review and the intent-language automatic fail cannot be run by the platform; the write step checks for facts and neutral routing (the user, the counts, the checks and a no-contact statement) and the model answer shows the standard. The autofail line is kept in the lab record for the mentor.",
+  "Desk build (15 Dec 2026): a 'Show me how' guide on every step; no step was read-and-tick, so none was converted and no points moved. Step 1: an 'Approvals on record for this copy' block added (no e-discovery ticket or change record, consistent with step 2) and the instruction now asks for that check, so the verdict does not rest on a search the learner has not seen; the 'why' corrected from 15 to 16 times the largest day. Step 3: the issued drive's asset-register line now ends 'approved for client files'. Step 5: the alert title now reads 'Mass file download by a user', so that what the alert describes is plainly a person's action. Step 7: the option 'Block t.mensah's USB drive and tell them to stop' replaced by excluding the issued drive from the bulk-access rule (a tuning mistake of the same shape as the right answer). Step 8: a 'Your triage notes, ALR-5101' block added, restating the step 1 and step 2 facts the escalation needs; the instruction now names everything the check looks for; wider accepted phrases for the matter count, the assignment history and the no-contact statement. Step 9: the option 'The alerts were closed before anyone could ask' replaced by a claim that monitoring law forbids the question. Steps 1, 3 to 7 and 9: each 'why' now says what is wrong with the tempting wrong answer.",
+  "Guide content (batch 3, 22 Dec 2026): every step rewritten in the points, chips, job and practice-item shape. Practice verdicts (FP, IND, TP, BTP) each differ from their own step's; step 9's material is in the question. No person has reviewed it.",
+  "Guide content (batch 3, round 1 fixes, 22 Dec 2026): examples of steps 5, 6 and 9 no longer relate to the step's answer; cards of steps 3, 5, 6, 7 and 9 no longer name the deciding rows or cross out options; practices rebuilt for steps 2, 4, 8 and 9; step 8's practice has other figures and the right option moved. No person has reviewed it.",
+  "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practices of steps 1, 2, 6, 7, 8 rebuilt on other causes, checks and distractors; examples of steps 3, 5, 6, 7, 8 and 9 and the cards that listed the deciding parts rewritten; the step 9 test names no variable the options mention. No person has reviewed it.",
+  "Guide content (batch 3, round 3 pass, 23 Dec 2026): reading corrected so the worked example says 1,847 files in 55 min (02:20 to 03:15, as its escalation does) and the copy job completes at 03:15. Guide cards rewritten for steps 1 to 4 and 6 to 9: examples on other material and traps, cards no longer name the deciding block or the test for the right row, step 2 no longer says what to do with a row no system could answer, step 8's cards and hint no longer list what the check looks for. Practices rebuilt for steps 4, 6 (now a benign true positive), 7, 8 and 9, with options of similar length and a specific fault in each wrong one. No key, point, step or order changed. No person has reviewed it.",
+  "23 Dec 2026, repair round (V1-C10): step 7's question no longer states a verbal instruction as fact (it says nothing records why or how the copy was taken and a verbal instruction cannot be ruled out) and its five options are of similar length; its practice now keys a required owner tag on scheduled jobs, not a register entry, with the reason reworded. Step 9's four options rebalanced to one length and shape. Step 3's second guide card now says to read every block that comes with the alert and lights the alert, not the register. Step 2's check line no longer says that ticking all four scores less. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+ ]
+}

@@ -1,0 +1,1007 @@
+{
+  "id": "V0-C05",
+  "volume": 0,
+  "n": 5,
+  "tier": "soc100",
+  "week": 3,
+  "title": "Networking You Cannot Skip",
+  "tenant": "American Media Networks Corp",
+  "mentor": "Communications Coach — Collaborative Coach",
+  "attack": [
+    "T1071",
+    "T1090",
+    "T1571"
+  ],
+  "source": "V0-C05-Networking-You-Cannot-Skip.md",
+  "read": [
+    {
+      "h": "Cold open",
+      "md": "The alert says an internal workstation connected to a \"known-malicious IP\". The source IP in the alert is `10.8.0.4`. There are 1,900 employees behind `10.8.0.4`: it's the proxy. The alert, as written, accuses a piece of network equipment. Somewhere behind it is one actual human's machine, and finding it requires understanding exactly one thing: **where in the chain each device rewrites the addresses.**"
+    },
+    {
+      "h": "Why this matters",
+      "md": "Half of network triage errors are not about attacks at all: they're about not knowing what NAT, proxies, and load balancers do to source IPs, or what DNS and TLS do and don't reveal. Learn the plumbing once and an entire class of wrong verdicts disappears."
+    },
+    {
+      "h": "Concepts",
+      "md": "**DNS is the confession log.** Almost every connection begins with a name lookup. DNS logs (or Sysmon EID 22, or Zeek `dns.log`) tie *names* to *processes and hosts* before any encryption starts. Malware needs DNS too, which is why DNS is both your best telemetry and an attacker channel (tunneling: long, high-entropy subdomains, TXT-heavy query patterns).\n\n**HTTP still matters; TLS hides the middle.** For HTTPS you typically still see: the DNS query, the **SNI** (server name in the TLS handshake), certificate metadata, byte counts, and timing. You do *not* see URLs, headers, or content unless a decrypting proxy is in path. Triage accordingly: \"we can't see the payload\" ≠ \"we can't see anything.\"\n\n**Why the source IP lies.** Between a workstation and the internet sit: NAT (many private IPs → one public), the proxy (all web traffic appears to come *from* the proxy), and load balancers (inbound traffic appears to go *to* the VIP). To de-alias: proxy logs carry the true client IP (`X-Forwarded-For` or the client field); firewall logs pre-NAT do too; DHCP/identity logs map IP→machine→user *at that timestamp* (IPs are leased: a lookup an hour later can name the wrong person).\n\n**Directionality and the perimeter model.** Inbound exploitation is loud and mostly blocked; the traffic that matters most in modern intrusions is **outbound**: command-and-control (C2), staging, exfiltration. Egress is where you look.\n\n**Beaconing.** Implants phone home on a schedule: same destination, regular interval (± jitter), small consistent payloads. Three properties (periodicity, uniformity of size and destination rarity) separate beacons from browsing. Rarity makes a destination more suspicious and popularity makes it less, but neither clears a regular heartbeat: only a verified owner does. Recognition starts now."
+    },
+    {
+      "h": "Worked example",
+      "md": "Twenty minutes of Zeek `conn.log`, aggregated per destination (`id.resp_h`), from the American Media tenant:\n\n| dest | conns | interval μ / σ | bytes out μ | verdict path |\n|---|---|---|---|---|\n| 142.250.x.x (google) | 3,150 | irregular | varies wildly | human browsing shape |\n| 104.26.x.x (cdn) | 1,480 | irregular, bursty | varies | page assets |\n| **91.219.x.x** | **60** | **20.0 s / 0.3 s** | **148 ± 4 B** | 60 connections, metronome timing, near-identical size → beacon |\n\nThen the pivot that closes it: Sysmon EID 3/22 on the source host. Which process owns those connections? `C:\\Users\\r.haldane\\AppData\\Local\\Temp\\sync-helper.exe`. Done: network found it, endpoint named it."
+    },
+    {
+      "h": "Common failure modes",
+      "md": "1. Attributing proxy/NAT IPs to humans: always de-alias before accusing.\n2. IP→user mapping without matching the DHCP lease *timestamp*.\n3. \"It's encrypted, nothing to see\": SNI, certs, timing, and volume are all still visible.\n4. Hunting inbound while the intrusion talks outbound."
+    },
+    {
+      "h": "Detection corner",
+      "md": "A detection team would keep rules like these: `dns_high_entropy_subdomains.yml`, `beacon_low_jitter_interval.yml` (a statistical rule) and Suricata rules for known-C2 JA3."
+    },
+    {
+      "h": "Recap",
+      "md": "- DNS is your earliest, cheapest telemetry, and an attacker channel.\n- TLS hides content, not metadata; triage on SNI, certs, timing, volume.\n- NAT, proxies, and load balancers all rewrite addresses; de-alias before you accuse.\n- Egress beats ingress; periodicity + uniformity + rarity = beacon."
+    }
+  ],
+  "task": {
+    "title": "Find the beacon in twenty minutes of Zeek data and trace its host",
+    "obj": "One destination's traffic is summarised, the beacon is picked out and told apart from regular company traffic, the alert is traced to the real machine, and the next pivot is written down.",
+    "owner": "L2 Analyst",
+    "hrs": 1.25,
+    "skill": "Spotting command-and-control beaconing in network metadata and tracing a shared address back to one machine.",
+    "card": {
+      "do": "You get Zeek data from the American Media Networks tenant. You will summarise the traffic to one destination, pick the beacon out of a per-destination table and say why it is one. Then you will trace the alert past the shared gateway to a single machine and write what you would open next.",
+      "read": "Concepts (why the source IP lies, beaconing), the Worked example table and Common failure modes. In the lab: the log excerpt, the per-destination summary, alert ALR-0501, the gateway log and the address table.",
+      "deliver": "A beacon analysis: the per-destination summary, the three properties and the pivot to the machine."
+    },
+    "subs": [
+      {
+        "code": "BCN-ANLS",
+        "name": "Beacon analysis",
+        "fmt": "Platform (automatic)"
+      }
+    ],
+    "krs": [
+      {
+        "t": "One destination's traffic is summarised by count, gap and size",
+        "steps": [
+          1
+        ]
+      },
+      {
+        "t": "The beacon is picked out and told apart from regular company traffic",
+        "steps": [
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "t": "The alert is traced to the real machine and the next pivot is written",
+        "steps": [
+          5,
+          6
+        ]
+      }
+    ],
+    "msg": {
+      "at": 6,
+      "role": "Client Service Desk",
+      "text": "American Media service desk here. Our inventory export from 09:00 says the client address in your note is MEDIA-WS-0188, so we are about to collect that laptop and lock its user out. Your note points at a different machine. Which is right? We would rather not walk to two desks.",
+      "opt": [
+        "Hold off on that one. Addresses get reassigned and the traffic began at 10:00. Match the address to that time.",
+        "Go with your export. It is the official inventory, so collect MEDIA-WS-0188 and I will correct my note.",
+        "Collect both laptops to be safe. Two machines held that address today, so either one could be the source."
+      ],
+      "ans": 0,
+      "why": "The chapter says addresses are leased, so a lookup from another time can name the wrong person, and that the mapping must be read at the timestamp of the traffic. A 09:00 export answers for 09:00; the traffic began at 10:00.",
+      "reasons": [
+        "The desk waits a few minutes and collects one laptop, the right one, because the address is matched to the time of the traffic as the chapter requires.",
+        "The desk collects a laptop that no longer held the address when the traffic began. An innocent user is locked out and the machine that is beaconing stays on the network.",
+        "It sounds careful, but one of the two users is accused with no evidence. The chapter says to de-alias before you accuse, and the table already settles which machine it was."
+      ],
+      "ref": "Common failure modes"
+    }
+  },
+  "lab": {
+    "id": "V0-L5",
+    "title": "Lab 0.5: find the beacon in twenty minutes of conn.log",
+    "brief": "You will aggregate Zeek connection data per destination, pick out the one beacon, and say how you would name the process behind it. You finish with a short analysis of the beacon and the pivot that closes it.",
+    "dataset": "Written for the platform, modelled on media-conn-20min.log (Zeek conn.log, about 8,000 rows, one beacon seeded)",
+    "artifact": "Your beacon analysis: per-destination summary, the three properties, and the endpoint pivot",
+    "rubric": [
+      [
+        "Aggregation correct",
+        40
+      ],
+      [
+        "Beacon and reasoning",
+        40
+      ],
+      [
+        "Endpoint pivot articulated",
+        20
+      ]
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "kind": "fill",
+        "t": "These are the first connections from the proxy to one destination. Work out three numbers for them.",
+        "pts": 40,
+        "data": [
+          {
+            "type": "log",
+            "title": "conn.log excerpt, destination 198.51.100.23, 10:00-10:04",
+            "lines": [
+              "10:00:02 10.8.0.4 51800 198.51.100.23 443 tcp orig_bytes=312",
+              "10:00:32 10.8.0.4 51807 198.51.100.23 443 tcp orig_bytes=306",
+              "10:01:03 10.8.0.4 51814 198.51.100.23 443 tcp orig_bytes=318",
+              "10:01:33 10.8.0.4 51821 198.51.100.23 443 tcp orig_bytes=312",
+              "10:02:03 10.8.0.4 51828 198.51.100.23 443 tcp orig_bytes=309",
+              "10:02:34 10.8.0.4 51835 198.51.100.23 443 tcp orig_bytes=315",
+              "10:03:04 10.8.0.4 51842 198.51.100.23 443 tcp orig_bytes=312",
+              "10:03:34 10.8.0.4 51849 198.51.100.23 443 tcp orig_bytes=312"
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "label": "Number of connections shown",
+            "ans": "8",
+            "accept": [
+              "eight",
+              "8 connections",
+              "8 lines"
+            ]
+          },
+          {
+            "label": "Mean gap between connections (seconds, nearest whole number)",
+            "ans": "30",
+            "accept": [
+              "30.3",
+              "30.29",
+              "30 s",
+              "30s",
+              "30 seconds",
+              "30.0",
+              "30 sec",
+              "30 secs",
+              "30sec",
+              "30 second",
+              "about 30",
+              "~30"
+            ]
+          },
+          {
+            "label": "Mean bytes out (nearest whole number)",
+            "ans": "312",
+            "accept": [
+              "312 b",
+              "312 bytes",
+              "312.0",
+              "312b",
+              "312 byte",
+              "about 312"
+            ]
+          }
+        ],
+        "why": "The eight lines are 10:00:02 to 10:03:34, which is 212 seconds across 7 gaps (30, 31, 30, 30, 31, 30, 30), so the mean gap is about 30 seconds. The orig_bytes values add up to 2,496, and 2,496 / 8 = 312. Two slips to watch: 8 lines have 7 gaps, not 8, so dividing 212 by 8 gives 26.5, which is wrong; and the gap is measured from the first line to the last, not to 10:04.",
+        "o": "Done when: you have the count, the average gap in seconds and the average bytes sent for the lines shown.",
+        "help": {
+          "why": "A beacon shows up in numbers, not in any single line. Summarising per destination is how rows become a pattern.",
+          "h1": "Gaps sit between lines, so there is one fewer gap than there are lines.",
+          "h3": "Count the lines. For the gap, take the time from the first line to the last in seconds and divide by the number of gaps. For the size, add up the orig_bytes values and divide by the number of lines. Round each result to a whole number."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the columns of the aggregated table: count, interval and bytes out"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the time at the start of each line and the orig_bytes value at the end"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when one destination looks odd in the network logs: they turn its rows into a count, an average gap and an average size before calling it anything.",
+          "job": "Count the connections shown, then work out the average gap in seconds and the average bytes sent.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will turn the lines of the `conn.log excerpt` into three numbers: how many connections, the average gap and the average bytes sent.\nThat gives one summary row for this destination, shaped like a row of the table in the reading.\nNo single line shows a beacon; the numbers do."
+            },
+            {
+              "k": "where",
+              "x": "Each line is one connection. It starts with the time, then the source address and port, then the destination address and port.\nIt ends with `orig_bytes`, the number of bytes the source sent out.\nYou need only the first and the last item of each line.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "The table in the example summarises twenty minutes of traffic, one row per destination.\nIts `conns`, `interval μ / σ` and `bytes out μ` columns are the three numbers you work out here by hand.\nμ means the mean, which is the average, and σ is the spread around it.",
+              "on": "reading:Worked example"
+            },
+            {
+              "k": "example",
+              "x": "Three invented lines at 09:00:00, 09:00:20 and 09:00:40, sending 500, 520 and 480 bytes.\nCount: 3. The lines have 2 gaps, and first to last is 40 seconds, so the mean gap is 40 / 2 = 20.\nBytes: 500 + 520 + 480 = 1,500, and 1,500 / 3 = 500."
+            },
+            {
+              "k": "you",
+              "x": "First box: count the lines.\nSecond box: find the seconds from the first time to the last, divide by the number of gaps between lines, and round to a whole number.\nThird box: add every `orig_bytes` value and divide by the number of lines."
+            },
+            {
+              "k": "check",
+              "x": "Each box is checked on its own and is worth a third of the step. Capitals and extra spaces are ignored. Your first answer is final on every step of this task, so check your sums before you send them."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Practise on a different destination. Work out two numbers from this excerpt.",
+            "data": {
+              "type": "log",
+              "title": "conn.log excerpt, destination 203.0.113.50, 14:00-14:03",
+              "lines": [
+                "14:00:10 10.8.5.9 40110 203.0.113.50 443 tcp orig_bytes=200",
+                "14:00:48 10.8.5.9 40117 203.0.113.50 443 tcp orig_bytes=210",
+                "14:01:30 10.8.5.9 40124 203.0.113.50 443 tcp orig_bytes=190",
+                "14:02:10 10.8.5.9 40131 203.0.113.50 443 tcp orig_bytes=205",
+                "14:02:50 10.8.5.9 40138 203.0.113.50 443 tcp orig_bytes=195"
+              ]
+            },
+            "fields": [
+              {
+                "label": "Number of connections shown",
+                "key": "5",
+                "also": [
+                  "five",
+                  "5 connections",
+                  "5 lines"
+                ]
+              },
+              {
+                "label": "Mean gap between connections (seconds)",
+                "key": "40",
+                "also": [
+                  "40 s",
+                  "40s",
+                  "40 seconds",
+                  "40.0",
+                  "about 40",
+                  "~40"
+                ]
+              }
+            ],
+            "yes": "Five lines are five connections. The first is at 14:00:10 and the last at 14:02:50, which is 160 seconds across the gaps between lines, so the mean gap is 40 seconds.",
+            "no": "Count the lines for the first box. Lines and gaps are not the same count: find the time from the first line to the last, then divide by the number of gaps between lines."
+          }
+        }
+      },
+      {
+        "n": 2,
+        "kind": "pick",
+        "t": "Here is the whole 20 minutes, summed per destination. Which destination is the beacon?",
+        "pts": 12,
+        "data": [
+          {
+            "type": "table",
+            "title": "conn.log summary per destination, 20 minutes, all clients behind the proxy (gap and size are per user)",
+            "h": [
+              "Destination",
+              "Connections",
+              "Interval mean / σ (s)",
+              "Bytes out mean ± σ",
+              "Users who reached it"
+            ],
+            "r": [
+              [
+                "203.0.113.10",
+                "9,840",
+                "200.0 / 310.0",
+                "4,100 ± 3,900",
+                "1,640"
+              ],
+              [
+                "192.0.2.80",
+                "28,240",
+                "60.0 / 0.2",
+                "480 ± 2",
+                "1,412"
+              ],
+              [
+                "198.51.100.23",
+                "40",
+                "30.1 / 0.4",
+                "312 ± 6",
+                "1"
+              ],
+              [
+                "198.51.100.77",
+                "3,620",
+                "300.0 / 380.0",
+                "22,000 ± 30,000",
+                "905"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "203.0.113.10",
+          "192.0.2.80",
+          "198.51.100.23",
+          "198.51.100.77"
+        ],
+        "ans": 2,
+        "why": "198.51.100.23 gives 40 connections at 30.1 s with a spread of only 0.4 s, near-identical sizes (312 ± 6 B), and only one user reached it. The other three are either irregular (203.0.113.10, 198.51.100.77) or regular but reached by 1,412 users (192.0.2.80). The user count made 192.0.2.80 a poor beacon candidate, but step 4 shows that is not what clears it.",
+        "o": "Done when: you have picked the one destination that fits all the properties of a beacon together.",
+        "help": {
+          "why": "Thousands of rows hide one implant. The per-destination summary is where it stands out, if you know which columns to compare.",
+          "h1": "No single column settles it. Look for the row that is unusual in several columns at once.",
+          "h3": "For each row, mark the columns where it stands out from the other three. Then compare your marks with what the chapter's paragraph on beaconing says a beacon needs."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the beaconing paragraph: the three properties"
+          },
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "how the highlighted row differs from the other two"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "every column of the table, row by row"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when hunting for command-and-control traffic: they compare destinations on timing, size and how many machines use them, and pull out the one worth investigating.",
+          "job": "Choose the one destination in the summary that is the beacon, testing every row against the same three properties.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will read the per-destination table and choose the one destination that is the beacon.\nNo single column settles it: the beacon is the row that stands out in several columns at once.\nAt the end you can say why each of the other three rows is not it."
+            },
+            {
+              "k": "where",
+              "x": "Each row of the `conn.log summary per destination` table is one destination over twenty minutes.\n`Interval mean / σ (s)` shows how steady the timing is, and `Bytes out mean ± σ` shows how steady the size is.\n`Users who reached it` shows how many people in the company use the place.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that begins 'Beaconing'.\nIt names the properties that separate a beacon from browsing.\nTest each row against every one of them, not against your favourite.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Two invented rows. P: 400 connections, gaps anywhere from 1 to 90 seconds, sizes that vary widely, reached by 3 users.\nQ: 24 connections, gaps of 75 seconds with a spread of 0.4, sizes of 180 ± 3, reached by 6 users.\nThe two are reached by a similar small number of users, so that column cannot split them. Q is steady in time and in size; P is steady in neither."
+            },
+            {
+              "k": "you",
+              "x": "Go through the rows one at a time.\nFor each row, note the columns where it stands out from the other three, and the columns where it looks like them.\nChoose the row that stands out in the way the Beaconing paragraph describes, and check it against the numbers before you answer."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice summary of another network. Which destination is the beacon? Check every column, not just the timing.",
+            "data": {
+              "type": "table",
+              "title": "Practice: per destination, 20 minutes",
+              "h": [
+                "Destination",
+                "Gap mean / σ (s)",
+                "Bytes ± σ",
+                "Users"
+              ],
+              "r": [
+                [
+                  "203.0.113.200",
+                  "120.0 / 0.5",
+                  "90 ± 1",
+                  "1"
+                ],
+                [
+                  "192.0.2.150",
+                  "6.5 / 11.0",
+                  "2,300 ± 2,100",
+                  "1,200"
+                ],
+                [
+                  "198.51.100.210",
+                  "40.0 / 0.3",
+                  "7,000 ± 4,500",
+                  "3"
+                ],
+                [
+                  "198.51.100.250",
+                  "18.2 / 24.0",
+                  "15,000 ± 9,000",
+                  "700"
+                ]
+              ]
+            },
+            "opt": [
+              "203.0.113.200",
+              "192.0.2.150",
+              "198.51.100.210",
+              "198.51.100.250"
+            ],
+            "key": 0,
+            "yes": "203.0.113.200 is steady in timing (0.5 s of spread on 120 s), steady in size and reached by one user. 198.51.100.210 has steady timing but its sizes jump about, so it fails one property.",
+            "no": "Mark each row where it stands out from the others in the Gap and Bytes columns, then look at the Users column. Only one row stands out in all of them. Read the σ values, not just the means."
+          }
+        }
+      },
+      {
+        "n": 3,
+        "kind": "multi",
+        "t": "Tick every property of your chosen destination that makes it look like a beacon and not browsing.",
+        "pts": 14,
+        "data": [
+          {
+            "type": "table",
+            "title": "conn.log summary per destination, 20 minutes, all clients behind the proxy (gap and size are per user)",
+            "h": [
+              "Destination",
+              "Connections",
+              "Interval mean / σ (s)",
+              "Bytes out mean ± σ",
+              "Users who reached it"
+            ],
+            "r": [
+              [
+                "203.0.113.10",
+                "9,840",
+                "200.0 / 310.0",
+                "4,100 ± 3,900",
+                "1,640"
+              ],
+              [
+                "192.0.2.80",
+                "28,240",
+                "60.0 / 0.2",
+                "480 ± 2",
+                "1,412"
+              ],
+              [
+                "198.51.100.23",
+                "40",
+                "30.1 / 0.4",
+                "312 ± 6",
+                "1"
+              ],
+              [
+                "198.51.100.77",
+                "3,620",
+                "300.0 / 380.0",
+                "22,000 ± 30,000",
+                "905"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "The gaps between connections are almost identical",
+          "Every connection sends almost the same number of bytes",
+          "Almost nobody else in the company talks to it",
+          "It sends more data than any other destination",
+          "It uses port 443",
+          "It is contacted during working hours"
+        ],
+        "ans": [
+          0,
+          1,
+          2
+        ],
+        "why": "Periodicity (σ 0.4 s on a 30.1 s gap), uniform size (312 ± 6 B) and rarity (one user) are the three properties from the chapter. Volume is the opposite of what a beacon shows, and port 443 and time of day are shared by normal browsing.",
+        "o": "Done when: you have ticked the properties that separate a beacon from browsing, and none that ordinary web traffic also has.",
+        "help": {
+          "why": "You must be able to say why it is a beacon in terms another analyst can check. The wrong reasons make a right answer indefensible.",
+          "h1": "Test each option against normal browsing. If browsing has that property too, it tells you nothing.",
+          "h3": "Recall the properties the chapter lists for a beacon. For each option, first check that it is true of your chosen row in the table. Then ask whether it would also be true of an ordinary busy website. Keep only the options that pass both tests."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the sentence on what separates beacons from browsing"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "your chosen row against the other three"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when writing up a suspected beacon: they list only the reasons that tell it apart from normal traffic, because an L2 will challenge every reason in the ticket.",
+          "job": "Tick every property of your chosen destination that separates a beacon from browsing, and no property browsing also has.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will tick the properties of your chosen destination that make it look like a beacon and not like browsing.\nA property counts only if it is true of the row and an ordinary website would not show it.\nAt the end you can defend your ticks to another analyst."
+            },
+            {
+              "k": "where",
+              "x": "Read your chosen row against the other three, column by column.\nA column heading tells you what is measured; a property is something you can read off those numbers.\nIgnore any option the table cannot support.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that begins 'Beaconing'.\nUse its list, not your own guess: some options are true of the row but browsing has them too.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "An invented destination: a colleague said its address 'looks odd', it appears in a weekly report and the machine that reached it has a long uptime.\nAll three may be true of it.\nAsk of each one: does the table measure it, and would an ordinary website show it too?"
+            },
+            {
+              "k": "you",
+              "x": "For each option, first check that it is true of your row in the table.\nThen ask whether an ordinary busy website would show it too. If it would, leave it.\nTick only the options that are true of the row and that browsing would not show."
+            },
+            {
+              "k": "check",
+              "x": "A right tick earns part of the points. A wrong tick takes one right tick away, so ticking all six earns nothing. The step is marked right only when your ticks are exactly the right set."
+            }
+          ],
+          "try": {
+            "kind": "multi",
+            "q": "A practice summary from a different Zeek log. Tick every property that makes sync-hub.example look like a beacon and not browsing.",
+            "data": {
+              "type": "table",
+              "title": "Practice: ssl.log sessions per server name, 20 minutes",
+              "h": [
+                "Server name",
+                "Sessions",
+                "Gap mean / σ (s)",
+                "Machines connecting"
+              ],
+              "r": [
+                [
+                  "sync-hub.example",
+                  "18",
+                  "90.0 / 0.4",
+                  "2"
+                ],
+                [
+                  "news-portal.example",
+                  "260",
+                  "3.4 / 7.9",
+                  "980"
+                ]
+              ]
+            },
+            "opt": [
+              "Both names were captured by the same sensor",
+              "The sessions come at an almost fixed interval",
+              "A free certificate authority issued its certificate",
+              "Only two machines in the company reach it",
+              "Its name is longer than the other name"
+            ],
+            "key": [
+              1,
+              3
+            ],
+            "yes": "A gap with almost no spread (0.4 on 90.0) and only two machines connecting are what browsing does not show. The sensor, the certificate issuer and the length of a name say nothing about timing or reach.",
+            "no": "Test each option against ordinary browsing: if a busy website could show it too, or the table cannot show it, leave it. Read the Gap column and the Machines connecting column."
+          }
+        }
+      },
+      {
+        "n": 4,
+        "kind": "pick",
+        "t": "192.0.2.80 is the company's device management check-in service. It also fires on a steady timer with a near-identical size. Why is it not treated as a beacon?",
+        "pts": 14,
+        "data": [
+          {
+            "type": "table",
+            "title": "conn.log summary per destination, 20 minutes, all clients behind the proxy (gap and size are per user)",
+            "h": [
+              "Destination",
+              "Connections",
+              "Interval mean / σ (s)",
+              "Bytes out mean ± σ",
+              "Users who reached it"
+            ],
+            "r": [
+              [
+                "203.0.113.10",
+                "9,840",
+                "200.0 / 310.0",
+                "4,100 ± 3,900",
+                "1,640"
+              ],
+              [
+                "192.0.2.80",
+                "28,240",
+                "60.0 / 0.2",
+                "480 ± 2",
+                "1,412"
+              ],
+              [
+                "198.51.100.23",
+                "40",
+                "30.1 / 0.4",
+                "312 ± 6",
+                "1"
+              ],
+              [
+                "198.51.100.77",
+                "3,620",
+                "300.0 / 380.0",
+                "22,000 ± 30,000",
+                "905"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "It talks to an outside address, which a beacon never does",
+          "The company knows it and has verified it as its own service",
+          "It uses encrypted traffic, which a beacon never does",
+          "It repeats on a steady timer, which a beacon never does"
+        ],
+        "ans": 1,
+        "why": "Regular timing and size alone do not make a beacon, and they do not clear a destination either: an implant shows the same shape. What clears 192.0.2.80 is that the company knows it and has verified it as its own device management service. Popularity does not clear a heartbeat, so the 1,412 users are not the reason. The other options are true of an implant as well: it also talks to an outside address, uses encrypted traffic and repeats on a timer, so none of them clears a destination.",
+        "o": "Done when: you can say what clears this destination even though its shape looks like a beacon.",
+        "help": {
+          "why": "Regular traffic is everywhere: updates, health checks, management agents. Flagging all of it buries the real beacon in noise.",
+          "h1": "Shape alone does not clear a destination. Ask of each reason whether it would also hold for a hostile destination.",
+          "h3": "Take the options one at a time and ask whether a hostile destination with the same shape could say the same. Keep the reason it could not."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the beaconing paragraph"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the row for 192.0.2.80 beside the beacon row"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when a regular-looking destination turns up in a beacon hunt: they check whether it is a known company service before raising it, so management agents do not flood the queue.",
+          "job": "Choose the one reason the steady check-in destination is not treated as a beacon, testing each option against the table.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will choose the reason one steady-looking destination is not treated as a beacon.\nCheck every option against the table and against what the question tells you.\nAt the end you can defend the reason to another analyst."
+            },
+            {
+              "k": "where",
+              "x": "Put the row for the check-in address beside the row you chose in step 2.\nCompare them one column at a time and note where they agree and where they differ.\nThen test each option against both rows.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that begins 'Beaconing'.\nHold each option up against what it says a beacon is.\nAsk of each option whether an implant could say the same.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a colleague says an alert on 10.1.1.1 is harmless because it has been there for months.\nAsk of any such reason: would it still be true if an attacker had done the same thing?\nA reason that fits both the harmless case and the hostile case clears nothing."
+            },
+            {
+              "k": "you",
+              "x": "Take each option in turn.\nAsk whether it would also be true of a hostile destination with the same numbers.\nPick the reason a hostile destination could not claim, and say it in one sentence before you answer."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "In this practice table, 203.0.113.77 is on the company's asset register as its patch server. It also has steady gaps and sizes. Why is it not treated as a beacon?",
+            "data": {
+              "type": "table",
+              "title": "Practice: per destination, 20 minutes (gap and size are per user)",
+              "h": [
+                "Destination",
+                "Gap mean / σ (s)",
+                "Bytes ± σ",
+                "Users"
+              ],
+              "r": [
+                [
+                  "203.0.113.77",
+                  "50.0 / 0.2",
+                  "150 ± 1",
+                  "2"
+                ],
+                [
+                  "198.51.100.130",
+                  "6.0 / 11.0",
+                  "3,500 ± 3,000",
+                  "520"
+                ],
+                [
+                  "192.0.2.60",
+                  "25.0 / 9.0",
+                  "800 ± 600",
+                  "40"
+                ]
+              ]
+            },
+            "opt": [
+              "Its gaps are steady, and an implant never keeps to a steady timer",
+              "Only two users reached it, and a beacon is always reached by thousands",
+              "The company has verified it as its own patch server",
+              "Its sizes are small, and an implant never sends a small payload"
+            ],
+            "key": 2,
+            "yes": "The table shows steady gaps (0.2 on 50.0) and steady sizes, so the shape alone looks like a beacon. What clears it is that the company has verified the address as its own patch server.",
+            "no": "Take each option and ask whether an implant could say the same. Then reread the question for what else is known about the address."
+          }
+        }
+      },
+      {
+        "n": 5,
+        "kind": "pick",
+        "t": "The alert accuses 10.8.0.4. Using the proxy log and the lease table, which machine made the 10:00 connections to 198.51.100.23?",
+        "pts": 8,
+        "data": [
+          {
+            "type": "alert",
+            "alert": {
+              "id": "ALR-0501",
+              "title": "Outbound connection to known-malicious IP",
+              "severity": "High",
+              "time": "10:00:02",
+              "source": "Proxy + threat intel match",
+              "host": "10.8.0.4",
+              "user": "unknown",
+              "tenant": "american-media",
+              "fields": {
+                "source IP in alert": "10.8.0.4",
+                "destination": "198.51.100.23:443"
+              }
+            }
+          },
+          {
+            "type": "log",
+            "title": "proxy.log, client field",
+            "lines": [
+              "10:00:02 client=10.8.22.31 CONNECT 198.51.100.23:443 200 312",
+              "10:00:09 client=10.8.7.114 CONNECT 203.0.113.10:443 200 5120",
+              "10:00:32 client=10.8.22.31 CONNECT 198.51.100.23:443 200 306",
+              "10:00:41 client=10.8.7.114 CONNECT 198.51.100.77:443 200 41877",
+              "10:01:03 client=10.8.22.31 CONNECT 198.51.100.23:443 200 318"
+            ]
+          },
+          {
+            "type": "table",
+            "title": "DHCP leases",
+            "h": [
+              "IP",
+              "Machine",
+              "User",
+              "Lease start",
+              "Lease end"
+            ],
+            "r": [
+              [
+                "10.8.22.31",
+                "MEDIA-WS-0188",
+                "t.okafor",
+                "06:02",
+                "09:41"
+              ],
+              [
+                "10.8.22.31",
+                "MEDIA-WS-0231",
+                "p.novak",
+                "09:47",
+                "17:50"
+              ],
+              [
+                "10.8.7.114",
+                "MEDIA-WS-0090",
+                "k.lindqvist",
+                "07:15",
+                "18:30"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "10.8.0.4",
+          "MEDIA-WS-0188",
+          "MEDIA-WS-0231",
+          "MEDIA-WS-0090"
+        ],
+        "ans": 2,
+        "why": "The proxy log names the real client, 10.8.22.31. That address belonged to MEDIA-WS-0188 until 09:41 and to MEDIA-WS-0231 (p.novak) from 09:47, so at 10:00 it is MEDIA-WS-0231. A lookup that ignores the lease time would name the wrong person.",
+        "o": "Done when: you have named the machine that held the real client address at the time of the traffic.",
+        "help": {
+          "why": "The alert names a shared device. Until you find the machine behind it you have accused a piece of equipment, or the wrong person.",
+          "h1": "Two lookups are needed: one to get behind the shared device, one to turn an address into a machine at a given time.",
+          "h3": "In the proxy log, find the lines for the alert's destination and read the client field. Take that address to the DHCP table. More than one row may carry it, so compare the alert time with each row's start and end. Pick the machine whose window contains the alert time."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on why the source IP lies, and how to de-alias"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the client field on the lines for the alert's destination"
+          },
+          {
+            "k": "data",
+            "block": 2,
+            "find": "the Lease start and Lease end columns against the alert time"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this whenever an alert names a proxy, a NAT gateway or another shared address: they find the real client and match it to a machine at the time of the traffic.",
+          "job": "Choose the machine that held the real client address at the time of the alert's connections.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will trace the alert past the shared address to one machine.\nIt takes two lookups: the proxy log, to find who really made the connection, and the lease table, to turn that address into a machine at that time.\nAt the end you name one machine."
+            },
+            {
+              "k": "where",
+              "x": "In the proxy log, the `client` field is the real source of each connection.\nFind the lines whose destination is the one in the alert and read the client on them.\nLines for other destinations are not yours.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "An address is handed to different machines through the day. Each row of `DHCP leases` shows one machine's turn.\nSeveral rows can carry the same address, so read `Lease start` and `Lease end` against the alert time.",
+              "on": "data:2"
+            },
+            {
+              "k": "example",
+              "x": "Invented: an alert at 15:10 accuses the shared address 10.9.0.1. The proxy log shows client 10.9.4.20 for that destination.\nThe lease table gives 10.9.4.20 to LAB-PC-04 until 15:20 and to LAB-PC-09 from 15:25.\nAt 15:10 the address belonged to LAB-PC-04, because its lease had not ended yet."
+            },
+            {
+              "k": "you",
+              "x": "Read the client address from the proxy log lines for the alert's destination.\nLook it up in the lease table and note every row that carries it.\nChoose the row whose start and end contain the alert time, and pick that machine."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A practice alert fired at 08:40 against the shared address 10.9.0.2. The proxy log names client 10.9.30.5 for that destination. Which machine held 10.9.30.5 at 08:40?",
+            "data": {
+              "type": "table",
+              "title": "Practice: DHCP leases",
+              "h": [
+                "IP",
+                "Machine",
+                "Lease start",
+                "Lease end"
+              ],
+              "r": [
+                [
+                  "10.9.30.5",
+                  "LAB-PC-31",
+                  "07:00",
+                  "09:10"
+                ],
+                [
+                  "10.9.30.5",
+                  "LAB-PC-52",
+                  "09:18",
+                  "12:05"
+                ],
+                [
+                  "10.9.30.5",
+                  "LAB-PC-60",
+                  "12:12",
+                  "18:00"
+                ]
+              ]
+            },
+            "opt": [
+              "LAB-PC-60",
+              "LAB-PC-52",
+              "No machine: the address was free then",
+              "LAB-PC-31"
+            ],
+            "key": 3,
+            "yes": "Client 10.9.30.5 belonged to LAB-PC-31 from 07:00 to 09:10, so at 08:40 it was LAB-PC-31. The leases to LAB-PC-52 and LAB-PC-60 had not started yet.",
+            "no": "Take the client address from the question and find every row that carries it. Then compare 08:40 with the Lease start and Lease end of each of those rows."
+          }
+        }
+      },
+      {
+        "n": 6,
+        "kind": "write",
+        "t": "You now know the machine. Write a short note for the ticket: what you would open next on that machine to name the process behind the beacon to 198.51.100.23, why conn.log alone cannot tell you, and how the DHCP lease times told you it is the right machine.",
+        "pts": 12,
+        "min_words": 40,
+        "must": [
+          [
+            "sysmon",
+            "edr",
+            "endpoint",
+            "eid",
+            "event id",
+            "host log"
+          ],
+          [
+            "process"
+          ],
+          [
+            "198.51.100.23"
+          ],
+          [
+            "dhcp",
+            "lease"
+          ],
+          [
+            "conn"
+          ]
+        ],
+        "model": "conn.log only records which addresses talked, when, and how many bytes. It has no idea which program on the machine opened the connection. Next I would go to MEDIA-WS-0231, after matching the DHCP lease to the 10:00 time, and read the Sysmon network connection events (EID 3) and DNS events for connections to 198.51.100.23. They name the process that owns the beacon, so the network evidence and the endpoint evidence together give a defensible finding.",
+        "o": "Done when: your answer says what the network log cannot show, which evidence from the machine you would open next, and for which machine and destination.",
+        "help": {
+          "why": "Network evidence finds the machine. Only evidence from the machine itself can name what is running on it, and a finding needs both.",
+          "h1": "Ask what a record of addresses, times and byte counts can and cannot tell you.",
+          "h3": "Answer the three questions in the step, in the order it asks them. Use the exact names from the lab, not general phrases."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "what each kind of record can and cannot show"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this at the end of network triage: they write the note that says what the network proved, what it cannot prove, and which evidence on the host to open next.",
+          "job": "Write one note of 40 words or more that hands the case on to the machine.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write a short note for the ticket, 40 words or more.\nIt says what the network log cannot show, what you would open next on the machine, and how you know it is the right machine.\nAt the end the next analyst can carry on without asking you."
+            },
+            {
+              "k": "where",
+              "x": "Reread the Concepts section for what each kind of record can and cannot show, and for how an address is matched to a machine at a point in time.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "A note on another case, to show the shape.\n'Mail left the site from 10.2.3.4 at 14:05. A gateway record carries no username. The lease list says PC-77 held that address at 14:05. Next: PC-77's mail client log, to find the account.'\nIt states what one record lacks, how the machine was found for that time, and what to open next."
+            },
+            {
+              "k": "you",
+              "x": "Answer each of the three questions in the step, in order, in full sentences and your own words.\nUse the exact names from the lab, not general phrases.\nRead the note back as the next analyst: could they carry on without asking you?"
+            },
+            {
+              "k": "check",
+              "x": "The check looks for the facts the step asks for, in your own words. Each one found earns a share of the points. Under 40 words scores nothing. Afterwards you see a model answer to compare with yours."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Practise on another case. A DNS log showed 10.9.3.3 asking for the name backup-sync.example 300 times between 16:00 and 16:20, and the address list gave that address to FIN-LT-09 for that stretch. Which note does what this step asks?",
+            "opt": [
+              "The DNS log shows which name was asked for, not which program asked. I would check the scheduled tasks and installed programs on the company's busiest laptops, since the address could belong to any of them.",
+              "The DNS log shows only which name 10.9.3.3 asked for, not which program asked. The address list puts 10.9.3.3 on FIN-LT-09 for 16:00 to 16:20, so next I would check that laptop's scheduled tasks and installed programs for what makes the lookups.",
+              "The address list puts 10.9.3.3 on FIN-LT-09 for 16:00 to 16:20, so the lookups of backup-sync.example came from that laptop, and the note records that and closes the ticket as understood."
+            ],
+            "key": 1,
+            "yes": "It says what the DNS log leaves out, matches the address to a machine for the time of the lookups, and names a next source to open. Each of the others leaves one of those three out.",
+            "no": "Look for three parts in the note: what the log cannot show, how the machine was identified for that time, and what you would open next. Check which option has all three."
+          }
+        }
+      }
+    ]
+  },
+  "written": [
+    "Lab data for 0.5: the source names a 20-minute, ~8,000-row conn.log but supplies none. A short excerpt for one destination (step 1) and a four-destination summary table (steps 2-4) are ours; the beacon's 40 connections, 30.1 s / 0.4 s and 312 ± 6 B come from the chapter's worked example.",
+    "External addresses use documentation ranges (198.51.100.x, 192.0.2.x, 203.0.113.x) instead of the chapter's masked 91.219.x.x, to keep to the synthetic-data rule.",
+    "The decoy destination (regular timing, uniform size, reached by 1,412 users), the proxy log, DHCP lease table, alert ALR-0501 and workstation MEDIA-WS-0231 are ours; the proxy 10.8.0.4 and user p.novak are from the chapter.",
+    "Source task 1 (aggregate 8,000 rows with any tool) cannot run on the page, so step 1 aggregates a short excerpt; task 3 (what you need to name the process) is a write step.",
+    "Rubric weights follow the source: aggregation 40, beacon and reasoning 40, pivot 20.",
+    "Desk build (15 Dec 2026): no read step, so nothing converted and no points moved. Step 4: the instruction now names 192.0.2.80 as the device management check-in service (nothing on screen said which row it was), and the option 'Its interval is too short to be a beacon' is replaced by 'It made only 20 connections, too few to be a beacon'. Step 6: the instruction now asks for the destination address and the DHCP lease check, which the check always looked for; 'eid', 'event id' and 'host log' are accepted for the evidence source. Step 1: wider accepted spellings; steps 1 and 4: the 'why' names the tempting wrong answers. Step 5 hint says 'proxy log' as the block is titled. A 'Show me how' guide on every step.",
+    "22 Dec 2026, guide round 7: every step gained a job, cards written as points and a practice item (how.try), all on other material: an invented five-line conn.log excerpt (203.0.113.50), a four-row summary (203.0.113.200 is the beacon), a dns.log summary for cdn-sync.example, a time-sync lookalike row (192.0.2.220), an invented lease table (LAB-PC-31, LAB-PC-52) and three sample note sentences for FIN-LT-09. No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "22 Dec 2026, guide batch 1 round 1 (verifier fixes): step 3 example and practice rebuilt (an ssl.log summary for sync-hub.example, right ticks 2 and 4 of 5, wrong options about the sensor, the certificate issuer and name length); step 4 practice rebuilt (203.0.113.90 has steady sizes and few users but irregular timing, right option third); step 5 practice rebuilt (three leases for 10.9.30.5, alert at 08:40 in the first, right option last). No question, option, key or points of a step changed.",
+    "23 Dec 2026, specialist review and verifier fixes for this chapter. Review items 10 and 11: the destination table (steps 2 to 4) now has connection counts that match its user counts, with gap and size stated per user (203.0.113.10: 9,840 connections, gap 200.0 / 310.0; 192.0.2.80: 28,240; 198.51.100.77: 3,620, gap 300.0 / 380.0); the reading's worked example beacon row is now a different row (60 connections, 20.0 s / 0.3 s, 148 ± 4 B). Review item 12: step 4 option 2 (second in the list) now gives the reason that the company knows and has verified the service, not popularity; option 1 is now about connection count (false on the table); the key index (1) is unchanged. Guide fixes: step 2 example and `you` card no longer list the properties or the crowd; step 4 guide rebuilt (no column pointer), practice rebuilt on a verified patch server; step 5 `do` and `you` no longer cross out the shared address; step 6 cards and hints no longer list the checked facts, practice rebuilt on a DNS log with a different next source and the example note reworded; practice tables cut to four short columns; 'Practise on' in steps 1 and 6. No step id, order, kind or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "23 Dec 2026, repair round on V0-C05 after a fresh read. The reading's worked example now ends on r.haldane and sync-helper.exe, a user and file that are not in the lab's lease table, and the Concepts beaconing paragraph says once that rarity raises suspicion, popularity lowers it, and only a verified owner clears a regular heartbeat (step 2's explanation now says the user count made the address a poor candidate but is not what clears it). Step 4: the three wrong options no longer rest on table numbers (outside address, encrypted traffic, steady timer, each equally true of an implant); the hints and cards no longer say to cross out options the table contradicts; the practice's right option is now 'the company has verified it as its own patch server' and its wrong options are as long. Step 6: the guide no longer points at the worked example (card and source removed) and the practice's wrong options are plausible notes of the same length (one names a next source but skips the lease check, one matches the lease but names no next evidence). The key of step 4 is still option 2 of 4 (index 1). No step id, order, kind or points changed."
+  ]
+}

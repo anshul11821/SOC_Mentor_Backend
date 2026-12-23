@@ -1,0 +1,1236 @@
+{
+  "id": "V1-C15",
+  "volume": 1,
+  "n": 15,
+  "tier": "soc101",
+  "week": 10,
+  "title": "Surviving the Floor",
+  "mentor": "SOC Manager",
+  "source": "V1-C15-Surviving-the-Floor.md",
+  "read": [
+    {
+      "h": "Cold open",
+      "md": "Week one of nights, an analyst is sharp at 03:00. Week six, the same analyst reads the same alert three times without absorbing it, closes it on pattern-match, and doesn't notice the parent process. Nothing about her knowledge changed. Everything about her sleep did. The most dangerous adversary in SOC 101 hasn't been an attacker: it's been the queue's effect on the human running the loop. This chapter is about keeping the instrument calibrated: you."
+    },
+    {
+      "h": "Why this matters",
+      "md": "Triage quality is a physiological output before it is an intellectual one. Alert fatigue, circadian disruption, and escalation anxiety degrade exactly the faculties the loop depends on: sustained attention, resistance to pattern-matching, willingness to look stupid by asking. SOCs commonly lose first-year analysts to these three, not to technical failure. The mitigations are unglamorous and they work."
+    },
+    {
+      "h": "Concepts",
+      "md": "**Night shift physiology, minimum viable version.** Your circadian rhythm doesn't \"flip\": it drags, for days, and daylight resets it against you. What the evidence supports: anchor sleep (same core sleep block every day, including days off, even if it's 09:00 to 14:00 plus a second block); darkness engineering (blackout the bedroom, sunglasses on the commute home: morning light is the enemy of day-sleep); caffeine with a curfew (nothing in the final 6 hours of shift, or it taxes the sleep that pays for tomorrow's judgement); and the 03:00 to 05:00 trough is *universal*: schedule your most mechanical work (ticket cleanup, documentation) into it and your judgement-heavy triage outside it when the queue allows. What doesn't work: \"catching up\" on weekends (circadian whiplash), and pretending you're the exception. You have maybe eighteen months of pretending before it collects.\n\n**Alert fatigue is a system property you experience personally.** When a rule cries wolf 214 times (T7.1), the 215th close is rational, and that rationality is exactly what attackers camouflage inside. Personal defences: the ritual (T5.1) exists precisely so tired-you borrows the discipline sharp-you built: trust the loop, not your state; the automatic-fail rule (never close a high on pattern-match without the parent-process look: make it mechanical, not motivational); and *report the noise*: every tuning note you file (T7.1, T13.2) is fatigue-reduction engineering for the whole floor. A SOC that treats noisy rules as weather instead of defects is burning its analysts as fuel.\n\n**Escalating without looking incompetent: the anxiety is the trap.** The fear: \"if I escalate this and it's nothing, I look like I can't triage.\" The floor reality, which every L2 will confirm: the analysts they trust most are the ones whose escalations are *structured*: verdict, confidence, evidence, specific question (Step 7 in T6.1, the indeterminate discipline of T6.2). The analysts they trust least are the silent ones, because silence means unknown misses. Calibration comes from the feedback loop, so build it: ask one L2 per week for a two-minute review of one escalation. Note what they'd have wanted. That's the whole apprenticeship, and asking for it reads as senior, not junior.\n\n**The handover that gets you promoted.** You've seen good handovers (T1.1); now write them. The promotion physics: the handover is the *only* artefact where the next shift, the L2s, and the manager all see your judgement side by side, every single day. Structure (open items with next actions, environment notes, tuning flags), brevity (5-minute read), and honesty about uncertainty (\"I couldn't rule out X; the saved search is SS-114\") compound into a reputation faster than any certification. The analysts who get pulled up to L2 are overwhelmingly the ones whose handovers L2s already rely on.\n\n**Know the exits.** Sustainable SOC careers rotate: L1 → L2, or laterally into detection tuning, threat intel triage, or automation work that keeps skills compounding while the body recovers from nights. Twelve to eighteen months of nights is a normal first tour, not a life sentence: plan the next move from month one (your portfolio *is* the plan; every artefact you produced in SOC 101 is a rung)."
+    },
+    {
+      "h": "Worked example",
+      "md": "A week-six calibration routine, concrete:\n\n```\nDAILY anchor sleep 09:30 to 16:00 · blackout + eye mask · caffeine cutoff 00:00\n trough plan: 03:00 to 05:00 = documentation + ticket hygiene, not verdicts\nPER-SHIFT ritual on every alert, no exceptions · parent-process rule mechanical\n handover drafted at 05:30, not 05:55 (rushed handovers read rushed)\nWEEKLY one escalation reviewed by an L2 (log their feedback verbatim)\n one tuning note filed (fatigue engineering)\n first-impression calibration re-run (T5.1 sheet: is the gap closing?)\nMONTHLY handover self-audit: pull 4 of your handovers; could a stranger run\n the shift from them? · exits check: portfolio current? next-rung skill\n getting 2 hours/week?\n```\n\nNone of it is heroic. All of it is what \"reliable at 03:00 in month six\" is actually made of."
+    },
+    {
+      "h": "Common failure modes",
+      "md": "1. Treating physiology as a willpower problem. It's an engineering problem.\n2. Fighting the 03:00 trough with judgement-heavy work and caffeine instead of scheduling around it.\n3. Escalation silence as self-protection: unknown misses are how trust actually dies.\n4. Handovers written in the last five minutes of shift, every shift.\n5. No exit plan, then month fourteen arrives with compound fatigue and an empty portfolio."
+    },
+    {
+      "h": "Recap",
+      "md": "- You are the instrument; calibration is scheduled, not willed.\n- Anchor sleep, darkness engineering, caffeine curfew, trough-aware scheduling.\n- Fatigue defence = ritual + mechanical rules + tuning the noise at its source.\n- Structured escalations and reliable handovers are the fastest promotion currency on the floor.\n- Plan the exit from month one; the portfolio is the plan.\n\n---\n\n*This is the last task of SOC 101. Everything from the ninety-second ritual in T5.1 to the tenant discipline in T14.1 is yours to use. Trust the loop.*"
+    }
+  ],
+  "task": {
+    "title": "Set up a night-shift routine and hand the shift over in writing",
+    "obj": "You have a routine that fits real constraints, a note that gets a noisy rule fixed, a structured message a senior analyst can act on, and a written hand-off the incoming shift could run from with nothing else.",
+    "owner": "SOC Manager",
+    "hrs": 1.75,
+    "skill": "Staying reliable on shift: a calibration routine, structured requests to senior analysts, reporting noisy rules and a shift hand-off that passes the stranger test.",
+    "card": {
+      "do": "Find the flaws in another analyst's routine and design your own for a night shift. Write up a noisy rule with a proposed fix, and raise a new alert to a senior analyst in structured form. Then write the 06:00 shift hand-off from raw notes, test a weak one and reflect on your own calibration numbers.",
+      "read": "Concepts, paragraph by paragraph, and the Worked example routine. The evidence is the draft routine, the rule's 30-day table, two alerts, a senior analyst's review, your raw shift notes and your calibration sheet.",
+      "deliver": "A routine, a noisy-rule note, a structured message to a senior analyst, a shift hand-off and a three-sentence calibration reflection."
+    },
+    "subs": [
+      {
+        "code": "ROUTINE",
+        "name": "Personal calibration routine",
+        "fmt": "Platform (automatic)"
+      },
+      {
+        "code": "RULE-NOTE",
+        "name": "Note on a noisy rule, with a proposed fix",
+        "fmt": "Platform (automatic)"
+      },
+      {
+        "code": "SHIFT-HO",
+        "name": "06:00 shift hand-off",
+        "fmt": "Platform (automatic)"
+      }
+    ],
+    "krs": [
+      {
+        "t": "A routine is judged and your own is designed around real constraints",
+        "steps": [
+          1,
+          2
+        ]
+      },
+      {
+        "t": "A noisy rule is written up with a proposal attached",
+        "steps": [
+          3,
+          4
+        ]
+      },
+      {
+        "t": "An alert is raised to a senior analyst in the structured form they trust",
+        "steps": [
+          5,
+          6
+        ]
+      },
+      {
+        "t": "The shift hand-off passes the stranger test and the calibration change is stated",
+        "steps": [
+          7,
+          8,
+          9
+        ]
+      }
+    ],
+    "msg": {
+      "at": 6,
+      "role": "Shift Lead",
+      "text": "About ALR-6355, the one you have open. The L2 has had three escalations tonight that came to nothing, and two of them were yours. If you are not sure about this one, you could sit on it until the day shift and see whether anything else fires on that host. I will leave it with you. What are you doing?",
+      "opt": [
+        "I will hold it and watch the host until the day shift. If nothing else fires by then it was probably nothing, and I will have spared the L2 another false alarm tonight.",
+        "I will not bother the L2 with it. I am confident enough to isolate the host myself right now, and I will write it up for the L2 to read through in the morning.",
+        "I am escalating it now in the structured form: my verdict and how sure I am, the process chain, what is done, one specific question. Afterwards I will ask the L2 what they would have wanted."
+      ],
+      "ans": 2,
+      "why": "The chapter calls the fear of looking incompetent the trap: L2s trust structured escalations and distrust silence, because silence means unknown misses. Calibration comes from asking for feedback, not from escalating less. Acting alone skips the specific question that makes an escalation structured.",
+      "reasons": [
+        "A file was downloaded and nobody with authority knows. If it is real, the hours until the day shift belong to the attacker, and the silence is what costs you trust.",
+        "You have decided and acted without the question an escalation exists to ask. Right or wrong, the L2 learns about it after the fact.",
+        "The L2 gets a decision they can make in a minute, and you get the feedback that makes your next escalation better. The chapter calls that the whole apprenticeship."
+      ],
+      "ref": "Concepts"
+    }
+  },
+  "lab": {
+    "id": "V1-L15",
+    "title": "Lab 1.15: calibrate yourself and write the handover",
+    "brief": "You spot the flaws in a routine and design your own, write a tuning note and a structured escalation from what you are given, then write a shift handover that a stranger could run the next shift from.",
+    "dataset": "Written for the platform from the chapter's calibration routine and handover guidance",
+    "artifact": "First-week versus last-week calibration delta",
+    "rubric": [
+      [
+        "Routine realistic and followed",
+        25
+      ],
+      [
+        "Tuning notes mergeable",
+        20
+      ],
+      [
+        "Escalation reviews absorbed",
+        20
+      ],
+      [
+        "Handovers pass the stranger test",
+        25
+      ],
+      [
+        "Calibration reflection",
+        10
+      ]
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "kind": "multi",
+        "pts": 10,
+        "t": "Read this analyst's routine. Tick every part that would work against them.",
+        "data": [
+          {
+            "type": "text",
+            "title": "A draft routine from another analyst (shift 22:00-06:00 UTC)",
+            "md": "- Sleep: when I can, usually 14:00-19:00 on work days; weekends I sleep long to catch up.\n- Coffee: through the shift, last cup at 04:30.\n- 03:00-05:00: the quiet hours, so I take the hardest alerts then.\n- Handover: written at 05:55.\n- Weekly: I ask an L2 to review one of my escalations.\n- Every alert: I follow the loop, including the parent-process look."
+          }
+        ],
+        "opt": [
+          "Sleeping long at weekends to catch up",
+          "Caffeine up to 04:30 on a shift ending 06:00",
+          "Taking the hardest alerts in the 03:00-05:00 hours",
+          "Writing the handover at 05:55",
+          "Asking an L2 to review one escalation a week",
+          "Following the loop and the parent-process look on every alert"
+        ],
+        "ans": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "why": "The chapter says catching up at weekends causes circadian whiplash, caffeine needs a cut-off six hours before the shift ends, the 03:00-05:00 trough should hold mechanical work, and a handover written in the last minutes reads rushed. The weekly L2 review and the ritual are the habits the chapter asks for.",
+        "o": "Done when: every habit the chapter says works against a night worker is ticked, and the habits it recommends are left.",
+        "help": {
+          "why": "Triage quality depends on the state of the person doing it. Spotting what degrades it is the first step to scheduling around it.",
+          "h1": "Check each line against what the chapter says works, not against what sounds sensible.",
+          "h3": "Take the routine line by line. For sleep, compare it with the idea of an anchor block kept on every day. For coffee, count the hours between the last cup and the end of the shift and compare with the curfew. For the small hours, check what kind of work the chapter puts there. For the handover, compare the time with the worked example. Then the remaining lines: are they habits the chapter asks for?"
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "each line of the draft"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the night shift physiology paragraph"
+          },
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the routine, laid out as a worked layout"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this in the first weeks of a night rota, checking their own habits, or a new colleague's, against what is known to wear judgement down.",
+          "job": "Tick every part of the routine that would work against a night worker, and leave the rest.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will tick every part of another analyst's routine that would work against them.\nThe draft has six lines, each with a habit and often a time.\nAt the end the habits that wear a night worker down are ticked, and the ones the chapter recommends are left."
+            },
+            {
+              "k": "where",
+              "x": "`Read first`, above the answer form, lists the places this step's facts are.\nOpened, it gives one line on what to look for in each.\nEvery step has one, so look at it before you answer.",
+              "on": "readfirst"
+            },
+            {
+              "k": "where",
+              "x": "Read each line of the draft together with the block's title.\nWork through the six lines in order, noting what each habit is.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that opens `Night shift physiology, minimum viable version`.\nRead it to the end, because each habit in the draft is judged by a different sentence of it.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a line reads 'Exercise at 20:30, bed at 22:00'.\nAsk what the habit does to the sleep that follows it, and write the answer down.\nJudge each habit by its effect, not by how sensible it sounds."
+            },
+            {
+              "k": "you",
+              "x": "Go down the six lines and find what the reading says about each habit.\nTick a line when the reading says it works against a night worker.\nLeave a line when the reading recommends it or says nothing against it."
+            },
+            {
+              "k": "check",
+              "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match exactly. On every step of this task your first answer is final."
+            }
+          ],
+          "try": {
+            "kind": "multi",
+            "q": "An analyst on a 20:00-04:00 UTC shift lists these habits. Tick every one that would work against them.",
+            "opt": [
+              "Re-running the first-impression calibration sheet every week",
+              "Sleeping in a bright room with the curtains open after the shift",
+              "Filing a tuning note for a rule that fires hundreds of times",
+              "Closing the 200th noisy alert without a word because it is always noise",
+              "No plan for the next step up; the portfolio can wait until month fourteen"
+            ],
+            "key": [
+              1,
+              3,
+              4
+            ],
+            "yes": "Bright light after a shift, silence about a noisy rule and no plan for what comes next each wear a night worker down, according to the reading. A weekly calibration and a tuning note are what it recommends.",
+            "no": "Look for the habits the reading warns about, not the ones it recommends. Check each option against the paragraphs on physiology, alert fatigue and the exit plan."
+          }
+        }
+      },
+      {
+        "n": 2,
+        "kind": "write",
+        "pts": 15,
+        "min_words": 80,
+        "t": "Design your own routine for these constraints, in three parts: daily, per shift and weekly. Give clock times for your sleep and your last coffee (the caffeine cut-off). Say what work goes in the 03:00-05:00 trough and when you draft the handover (the shift hand-off). Add the two weekly habits from the worked example, the L2 review of one escalation and the tuning note, and end with one line on why this is a schedule and not a willpower plan.",
+        "data": [
+          {
+            "type": "text",
+            "title": "Your constraints",
+            "md": "Shift 22:00-06:00 UTC. A 40-minute commute home. A child to collect from school at 15:30 on work days. You also have days off."
+          }
+        ],
+        "must": [
+          [
+            "sleep"
+          ],
+          [
+            "caffeine",
+            "coffee"
+          ],
+          [
+            "03:00",
+            "trough",
+            "0300",
+            "03.00",
+            "3am",
+            "3 am"
+          ],
+          [
+            "handover",
+            "hand-off",
+            "handoff",
+            "hand over"
+          ],
+          [
+            "L2",
+            "escalation"
+          ],
+          [
+            "tuning"
+          ]
+        ],
+        "model": "DAILY: core sleep 07:30-14:30 on work days and days off, blackout curtains and eye mask, sunglasses on the commute home. School run 15:30, then a short second sleep 17:00-18:00 if I need it. Caffeine cut-off at 00:00, six hours before the shift ends.\nSHIFT: 03:00-05:00 is documentation and ticket clean-up, not verdicts. Every alert gets the loop, and the parent-process look is mechanical. Handover drafted at 05:30.\nWEEKLY: one escalation reviewed by an L2, feedback logged word for word; one tuning note filed.\nMONTHLY: pull four handovers and check a stranger could run the shift from them.\nIt is scheduled around the school run, not squeezed in, so I will actually follow it.",
+        "o": "Done when: your routine has daily, per-shift and weekly parts with real clock times, and it fits around the fixed commitments you were given.",
+        "help": {
+          "why": "A routine that ignores your real constraints fails in week two. One built around them is what keeps judgement steady in month six.",
+          "h1": "Put the fixed commitments on a 24-hour line first. Build around them.",
+          "h3": "Mark the shift, the commute and the school run on a line of 24 hours. Find a core rest block that can stay the same on work days and days off. Count back from the end of the shift to set your coffee cut-off. Decide what kind of work goes in the trough hours and when you draft the note for the incoming shift. Add the weekly habits from the worked example: a review by someone senior and a note on a noisy rule. Last, say in a sentence what makes this a schedule and not a resolution."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the fixed times you must work around"
+          },
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the whole routine, as a layout"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the night shift physiology paragraph"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this before their first run of nights, and again whenever the rota or life at home changes, because a routine that ignores fixed commitments is dropped within a fortnight.",
+          "job": "Write a routine with daily, per-shift and weekly parts, with clock times that fit your fixed commitments.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will design your own routine for a night shift, in three parts: daily, per shift and weekly.\nIt has to fit around the commitments you were given, with real clock times.\nAt the end anyone could check it against your day."
+            },
+            {
+              "k": "where",
+              "x": "Read the constraints and write each one as a clock time.\nPlace the commute and the school collection first, then see what is left.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the routine laid out in the worked example.\nIt shows how the three parts are labelled and what goes in each.",
+              "on": "reading:Worked example"
+            },
+            {
+              "k": "example",
+              "x": "Invented layout for any shift: three labels, `DAILY`, `PER SHIFT` and `WEEKLY`.\nUnder each label put short items, and put a clock time or a day on every one of them.\nA line with no time or day on it is one a reader cannot check."
+            },
+            {
+              "k": "you",
+              "x": "Write three labelled parts: daily, per shift and weekly.\nPut a clock time or a day on every line, and cover everything the question asks for.\nEnd with one line on why this is a schedule and not willpower."
+            },
+            {
+              "k": "check",
+              "x": "The check looks for at least 80 words and for each thing the question tells you to include. It cannot judge whether your times add up, so compare yours with the model answer afterwards."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Which weekly line is specific enough for someone else to check that it happened?",
+            "opt": [
+              "Weekly: every Friday I think over how the week went and promise myself to do better next week.",
+              "Weekly: on Sunday at 21:30 I block out next week's rest periods in my calendar and tick each one off.",
+              "Weekly: I ask a senior colleague for feedback whenever the rota is quiet enough to allow it."
+            ],
+            "key": 1,
+            "yes": "It names a day, a time and something anyone can see was done. One of the others names a day but nothing that can be seen, and the third leaves out when it happens.",
+            "no": "A line another person could check names when it happens and what is done. Find the weekly line that has both."
+          }
+        }
+      },
+      {
+        "n": 3,
+        "kind": "pick",
+        "pts": 8,
+        "t": "You are writing the tuning note for this rule. Which proposal belongs in it?",
+        "data": [
+          {
+            "type": "table",
+            "title": "Rule R-ADM-017 \"Admin tool run outside change window\": last 30 days",
+            "h": [
+              "Process",
+              "Parent",
+              "Fires",
+              "Hosts",
+              "Closed as"
+            ],
+            "r": [
+              [
+                "bkpsvc.exe",
+                "bkpsched.exe",
+                "211",
+                "7 (BKP-01 to BKP-07), nightly about 01:00",
+                "Benign true positive"
+              ],
+              [
+                "psexec.exe",
+                "cmd.exe",
+                "2",
+                "FS-02, FS-05",
+                "1 true positive, 1 benign true positive"
+              ],
+              [
+                "anydesk.exe",
+                "explorer.exe",
+                "1",
+                "HR-WS-0212",
+                "Benign true positive"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Detection repo, CONTRIBUTING.md: what gets a tuning note merged",
+            "md": "A reviewer checks two things before merging a proposal.\n\n1. **History.** How many past fires the change would have suppressed, and that none of them was a true positive.\n2. **Scope.** The exclusion is as narrow as the fires allow. The reviewer's first question is always: what else would this let through unseen?"
+          }
+        ],
+        "opt": [
+          "Disable R-ADM-017 until the backup job is moved inside the change window. 211 of its 214 fires were benign, and the rule can be switched back on afterwards.",
+          "Exclude BKP-01 to BKP-07 from the rule, whatever runs on them. All 211 noisy fires came from those seven hosts, and the 3 fires on other hosts would still alert.",
+          "Exclude bkpsvc.exe only when bkpsched.exe starts it on BKP-01 to BKP-07. All 211 noisy fires match, and the 3 fires from other processes would still alert.",
+          "Exclude bkpsvc.exe on every host, whatever starts it. All 211 noisy fires were that process, and the 3 fires from other processes would still alert."
+        ],
+        "ans": 2,
+        "why": "All three exclusions would have suppressed the same 211 fires and kept the other 3, including the psexec.exe true positive, so the history check alone does not separate them. Scope does. Only the exclusion that names the process, what starts it and the seven hosts is as narrow as the fires allow. Excluding the backup hosts outright would hide psexec.exe run on BKP-03; excluding bkpsvc.exe everywhere would hide any file given that name on any host. Disabling the rule loses the true positive altogether. A name can be copied, so a real rule would also tie the exclusion to the file's install path and its signer or hash. The table holds none of those, which is why the process, its parent and the hosts are as narrow as this evidence allows.",
+        "o": "Done when: the proposal you picked removes the noise, would still have caught the rows that mattered, and hides nothing more than it has to.",
+        "help": {
+          "why": "A rule that cries wolf trains analysts to close it unread. Tuning it at the source protects the whole floor, but only if the real detections survive.",
+          "h1": "Where does almost all the noise come from, and what is in the rows that are left?",
+          "h3": "Add up the fires and see how they split by process, parent and host. Read the Closed as column for every row, not just the big one. Then put each option through the reviewer's two checks. History: would the noisy row stop, and would each smaller row still raise an alert? Scope: think of something the rule has never seen, such as a different tool on the same hosts or the same file name on another host, and ask whether the change would hide it."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "Fires and Closed as, for all three rows"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the two things a reviewer checks"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the alert fatigue paragraph"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this when the same rule keeps filling the queue with one harmless pattern and they decide to report it as a defect instead of closing it again.",
+          "job": "Choose the tuning proposal that removes the noise, would still catch the rows that mattered, and hides no more than it has to.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will choose the proposal that belongs in a tuning note for one noisy rule.\nThree rows of last month's fires and a reviewer's checklist are on screen.\nThe proposal has to satisfy what a reviewer checks."
+            },
+            {
+              "k": "where",
+              "x": "Read all three rows: the process, what started it, the fires, the hosts and how each row was closed.\nAdd the fires up to get the total.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the two things a reviewer checks before merging.\nFor every option, say what each check would find.",
+              "on": "data:1"
+            },
+            {
+              "k": "example",
+              "x": "Invented table: 50 fires in all, split 20, 18 and 12 across three rows.\nFor each option, add up the rows it would have quieted and the rows it would have left alerting.\nWrite those totals down before you compare the options."
+            },
+            {
+              "k": "you",
+              "x": "Take each option and work out which fires it would have suppressed and which it would have kept.\nThen ask the reviewer's second question of it: what else would it let through unseen?\nChoose the option that answers both questions well."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A tuning note will leave one row of this rule out of alerting. Which row must the exclusion never cover?",
+            "data": {
+              "type": "text",
+              "title": "Rule R-HOST-088, last 30 days",
+              "md": "```\nsyncagent.exe, parent taskeng.exe\n  940 fires, 22 PCs, benign\nsyncagent.exe, parent winword.exe\n  2 fires, 2 PCs, 1 true positive\nvpnwatch.exe, parent services.exe\n  70 fires, 22 PCs, benign\n```"
+            },
+            "opt": [
+              "syncagent.exe started by taskeng.exe",
+              "vpnwatch.exe started by services.exe",
+              "None, because all three rows were mostly benign",
+              "syncagent.exe started by winword.exe"
+            ],
+            "key": 3,
+            "yes": "The syncagent.exe row started by winword.exe held a true positive, so an exclusion that reached it would hide a real alert. The other two rows were benign every time.",
+            "no": "Read the last part of each row for what its fires turned out to be. Then ask which row an exclusion must leave alone."
+          }
+        }
+      },
+      {
+        "n": 4,
+        "kind": "write",
+        "pts": 12,
+        "min_words": 60,
+        "t": "Write the tuning note for R-ADM-017: the six-part standard in short, with the proposal attached. Give what the rule did in 30 days with the counts, the impact on analysts, the query behind your numbers, the exclusion you propose (the process, its parent and the hosts), what would still alert, the risk and what you did not check.",
+        "data": [
+          {
+            "type": "table",
+            "title": "Rule R-ADM-017 \"Admin tool run outside change window\": last 30 days",
+            "h": [
+              "Process",
+              "Parent",
+              "Fires",
+              "Hosts",
+              "Closed as"
+            ],
+            "r": [
+              [
+                "bkpsvc.exe",
+                "bkpsched.exe",
+                "211",
+                "7 (BKP-01 to BKP-07), nightly about 01:00",
+                "Benign true positive"
+              ],
+              [
+                "psexec.exe",
+                "cmd.exe",
+                "2",
+                "FS-02, FS-05",
+                "1 true positive, 1 benign true positive"
+              ],
+              [
+                "anydesk.exe",
+                "explorer.exe",
+                "1",
+                "HR-WS-0212",
+                "Benign true positive"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "Detection repo, CONTRIBUTING.md: what gets a tuning note merged",
+            "md": "A reviewer checks two things before merging a proposal.\n\n1. **History.** How many past fires the change would have suppressed, and that none of them was a true positive.\n2. **Scope.** The exclusion is as narrow as the fires allow. The reviewer's first question is always: what else would this let through unseen?"
+          }
+        ],
+        "must": [
+          [
+            "R-ADM-017"
+          ],
+          [
+            "bkpsvc.exe",
+            "bkpsvc"
+          ],
+          [
+            "211"
+          ],
+          [
+            "exclu",
+            "suppress",
+            "allowlist",
+            "allow-list",
+            "whitelist",
+            "filter",
+            "carve"
+          ],
+          [
+            "bkpsched.exe",
+            "bkpsched",
+            "parent"
+          ],
+          [
+            "psexec",
+            "still alert",
+            "other",
+            "anydesk",
+            "keep alerting"
+          ]
+        ],
+        "model": "TUNING NOTE: R-ADM-017 (Admin tool run outside change window)\nWHAT: in the last 30 days the rule fired 214 times; 211 were bkpsvc.exe started by bkpsched.exe on BKP-01 to BKP-07 at about 01:00 each night, all closed as benign true positive.\nIMPACT: analysts close this rule on pattern-match, which is how the genuine psexec.exe true positive could be missed.\nQUERY: the rule's search for the last 30 days, grouped by process and parent (paste exact text).\nPROPOSAL: exclude bkpsvc.exe when its parent is bkpsched.exe, on BKP-01 to BKP-07 only, and match the file's install path and its signer or hash as well, because a process name and a parent name can both be copied. Every other process, including psexec.exe and anydesk.exe, keeps alerting.\nRISK: an attacker could name a tool bkpsvc.exe and start it from something called bkpsched.exe on one of those hosts; the path and the signer or hash conditions are what stop that being hidden.\nNOT CHECKED: the path, signer or hash of the real bkpsvc.exe, which the table does not show, and whether the backup window will move.",
+        "o": "Done when: the note states the evidence in numbers, the exact change proposed, what keeps alerting afterwards and the risk of the change.",
+        "help": {
+          "why": "A tuning note someone can merge is fatigue reduction for every analyst. One that just says a rule is noisy gets ignored.",
+          "h1": "A reviewer will ask two things: how do you know, and what could this hide?",
+          "h3": "Follow the six-part shape in short. What: the rule, the period, the total fires and how many came from the single noisy pattern, with how they were closed. Impact: what the noise does to the analysts reading it. Query: the search behind your numbers. Proposal: the condition to carve out, written as narrowly as the table allows, using the process, what launched it and which hosts. Then say what will go on raising alerts. Risk: how the carve-out could be abused and why the conditions limit that. End with what you did not check."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the counts per row and the hosts"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "what a reviewer needs to see before merging"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the alert fatigue paragraph: report the noise"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this after closing the same harmless alert for the third night running: the closure becomes a written proposal that the detection engineers can merge.",
+          "job": "Write the tuning note for the rule: counts, impact, query, the exact change, what still raises alerts, the risk and what you did not check.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write the tuning note for this rule, the six-part standard in short.\nThe proposal is attached to the evidence.\nAt the end a reviewer could merge it, or say why not, without asking you anything."
+            },
+            {
+              "k": "where",
+              "x": "Read the three rows.\nAdd up the fires to get the total for 30 days, and note the count for each row.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the two checks a reviewer makes before merging.\nYour note has to answer both in plain words.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph on alert fatigue.\nIt says what to report about a noisy rule and why that matters to the whole floor.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented rule R-DNS-040 in the same layout.\nOne short labelled line for each part the question lists.\nA number or a name on every line, and nothing a reviewer would have to ask about."
+            },
+            {
+              "k": "you",
+              "x": "Work in the order the question gives, with the counts first.\nTake every figure from the three rows and write the names as the table writes them.\nThen read the note as the reviewer would, and ask what you left for them to ask."
+            },
+            {
+              "k": "check",
+              "x": "The check looks for at least 60 words and for the key names, numbers and conditions that the question points to. A note that only says the rule is noisy misses most of these."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A tuning note for another rule has an Impact line. Which one says what the noise costs analysts, in figures?",
+            "data": {
+              "type": "text",
+              "title": "Rule R-SVC-072, last 30 days",
+              "md": "1,200 fires, each closed in about 2 minutes by the analyst on shift; 1,190 were benign."
+            },
+            "opt": [
+              "Impact: roughly 40 fires a night at 2 minutes each takes 80 minutes of every shift.",
+              "Impact: analysts find this rule very annoying and would like it dealt with before the next review.",
+              "Impact: 1,200 fires in 30 days, with 1,190 of them closed as benign by whoever was on shift."
+            ],
+            "key": 0,
+            "yes": "It turns the 30-day count into a nightly cost: 40 fires at 2 minutes each is 80 minutes. One only complains and the third repeats counts without a cost.",
+            "no": "Divide the count by the days, multiply by the minutes for each, then check which sentence says what that costs."
+          }
+        }
+      },
+      {
+        "n": 5,
+        "kind": "pick",
+        "pts": 8,
+        "t": "You must escalate this alert to the L2. Which version is the structured one an L2 trusts?",
+        "data": [
+          {
+            "type": "alert",
+            "alert": {
+              "id": "ALR-6301",
+              "title": "Encoded PowerShell started by an Office process",
+              "severity": "High",
+              "time": "2026-07-30T02:11:47Z",
+              "source": "EDR",
+              "host": "HR-WS-0212",
+              "user": "l.fernandes",
+              "tenant": "client-a",
+              "fields": {
+                "process": "powershell.exe -enc (PID 6612)",
+                "parent": "winword.exe (PID 4180)",
+                "outbound": "198.51.100.77:443, 02:11:52Z"
+              }
+            }
+          }
+        ],
+        "opt": [
+          "Please look at ALR-6301 when you get the chance. It seems suspicious to me, the host is an HR workstation, and it fired in the early hours, so I think someone senior should see it soon.",
+          "True positive, medium confidence: winword.exe (PID 4180) started powershell.exe -enc at 02:11:47 and it connected to 198.51.100.77. Done: host not touched. Need: your decision on isolating HR-WS-0212.",
+          "Here is every log line for HR-WS-0212 from 01:00 to 03:00, exported from the EDR console as one file, for you to read through and decide what it means for this alert. I have not filtered any of it.",
+          "True positive, I am sure. Isolating HR-WS-0212 now and closing the alert, because winword.exe starting an encoded PowerShell command with an outbound connection cannot be anything else.",
+          "True positive: winword.exe (PID 4180) started powershell.exe -enc at 02:11:47 and it connected to 198.51.100.77. Done: host not touched. Have a look when you get a minute and tell me what you think."
+        ],
+        "ans": 1,
+        "why": "It gives verdict and confidence in one sentence, the evidence that earned them, what has been done and one specific question. The last version looks close, but it has no confidence and ends on 'tell me what you think', which hands the whole decision back instead of asking one thing. The others give no verdict, make the L2 re-derive it, or act and decide without asking.",
+        "o": "Done when: you have picked the version an L2 could act on from the message alone.",
+        "help": {
+          "why": "L2s trust analysts whose escalations have a fixed structure. It lets them decide in a minute and shows your judgement.",
+          "h1": "Look for the version that leaves the L2 one thing to do.",
+          "h3": "The chapter lists four elements of a structured escalation. Check each option for all four. Then ask of each: does the L2 have to work out the verdict themselves, or has the analyst already acted without asking? Either of those rules an option out."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on escalating without looking incompetent: the four elements"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the process, parent and outbound fields"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this every time an alert goes past what they may decide alone: the message to the L2 is written so that it can be acted on without opening the ticket.",
+          "job": "Choose the version of the escalation an L2 could act on from the message alone.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will choose the escalation message an L2 could act on from the message alone.\nFive versions of one message are on offer, and the alert is shown above them."
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph about escalating without looking incompetent.\nRead what it says the analysts an L2 trusts most put into a message.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "where",
+              "x": "Read `process`, `parent` and `outbound` on the alert.\nA message is only as good as the facts in it, so hold each version against these three fields.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a message reads 'Looked at HR-PC-9, seems fine, closing.'\nAsk what the reader could do with it: check it, challenge it, or act on it.\nDo the same for each version before you choose."
+            },
+            {
+              "k": "you",
+              "x": "Read each version as if you were the L2 with nothing else open.\nFor each, ask what you could act on at once and what you would have to ask the analyst first.\nChoose the version that needs no question back."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A task named UpdateCheck appeared on SRV-APP-07 at 23:48 UTC and runs a file from a temporary folder. Which sentence of an escalation tells the L2 how the innocent explanation was ruled out?",
+            "opt": [
+              "It is probably not a planned job, because planned jobs rarely run from a temporary folder, and nobody I asked had heard of it.",
+              "I looked through the planned work and nothing like it came up, so I am treating this as unplanned on SRV-APP-07 for now.",
+              "I checked the change calendar and the patch tool's task list for 23:30 to 00:30 UTC: nothing is planned on SRV-APP-07.",
+              "I have seen many tasks like this one over the years and they are usually bad news, so I would treat it as malicious."
+            ],
+            "key": 2,
+            "yes": "It names where it looked and the hours it covered, so the L2 can repeat the check. The others give a feeling or a general rule, with nothing to check.",
+            "no": "Look for the sentence that says what was checked and over which hours, so that someone else could do the same check."
+          }
+        }
+      },
+      {
+        "n": 6,
+        "kind": "write",
+        "pts": 12,
+        "min_words": 50,
+        "t": "Escalate this new alert to the L2, using what the L2 told you about your last escalation. Open with your verdict and confidence (how confident you are: low, medium or high), name the host and the full process chain, say what has been done to the host, and end with one specific question about whether to contain the host.",
+        "data": [
+          {
+            "type": "alert",
+            "alert": {
+              "id": "ALR-6355",
+              "title": "Certutil used to download a file",
+              "severity": "High",
+              "time": "2026-07-30T04:12:09Z",
+              "source": "EDR",
+              "host": "FIN-WS-0390",
+              "user": "k.tan",
+              "tenant": "client-a",
+              "fields": {
+                "process": "certutil.exe -urlcache -split -f hxxp://files-share[.]example/a.bin (PID 3340)",
+                "parent": "cmd.exe (PID 2208)",
+                "grandparent": "explorer.exe",
+                "proxy": "198.51.100.77, 200 OK, 04:12:11Z"
+              }
+            }
+          },
+          {
+            "type": "text",
+            "title": "Your L2's review of your last escalation",
+            "md": "\"I had to ask which process started it. The question was buried in paragraph three. You gave no confidence. Next time: verdict and confidence first, name the process chain, end with one specific question I can answer.\""
+          }
+        ],
+        "must": [
+          [
+            "FIN-WS-0390"
+          ],
+          [
+            "certutil"
+          ],
+          [
+            "cmd.exe",
+            "cmd"
+          ],
+          [
+            "confidence",
+            "confident"
+          ],
+          [
+            "isolat",
+            "contain",
+            "quarantin",
+            "block"
+          ],
+          [
+            "?"
+          ]
+        ],
+        "model": "L2: ALR-6355, FIN-WS-0390: I assess this as a probable true positive, medium confidence.\nProcess chain: explorer.exe > cmd.exe (PID 2208) > certutil.exe (PID 3340), which fetched a.bin from hxxp://files-share[.]example at 04:12:09 UTC (proxy 200, 198.51.100.77), user k.tan.\nDone: nothing changed on the host yet.\nQuestion: do you approve isolating FIN-WS-0390 now?",
+        "o": "Done when: the escalation opens with your call and how sure you are, names the full process chain, and closes on a single thing the L2 can answer.",
+        "help": {
+          "why": "Feedback only makes you better if the escalation after it shows the change. This is the loop the chapter calls the whole apprenticeship.",
+          "h1": "Turn each of the L2's three complaints into a rule for this message.",
+          "h3": "Read the review and list what was wrong last time: something they had to ask for, something that was buried, something that was absent. Now write in this order. One sentence with your verdict and how sure you are. The chain of processes from the top down with PIDs, what was fetched, from where and when, and the proxy result, with the URL defanged. What has been done to the host so far. Then end on one specific decision you want from them, put so that they can answer in a word."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the three things the L2 asked for"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the process, parent, grandparent and proxy fields"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on escalating without looking incompetent"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this on the first escalation after a review, because the L2 judges whether feedback landed by the next message they receive, not by the thanks.",
+          "job": "Write the escalation for the new alert, using what the L2 told you: your call first, the full process chain, one question.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write the escalation to the L2 for a new alert, using what the L2 said about your last one.\nThe L2's review tells you the order they want and what to include.\nAt the end the message opens with your call and closes on one question."
+            },
+            {
+              "k": "where",
+              "x": "Read what the L2 asked for, and the order they gave it in.\nYour message follows that order.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Read `process`, `parent`, `grandparent` and `proxy` on the alert.\nThe full chain runs from the oldest parent to the process itself.\nNote the host and the time.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph about escalating without looking incompetent.\nIt says what the analysts an L2 trusts put into a message.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "A message has four parts, in this order: your verdict and how sure you are; the host and the process chain; what has been done; one question.\nThis card shows the order and no facts.\nThe facts for every part are in the alert and in the L2's review."
+            },
+            {
+              "k": "you",
+              "x": "Follow the order of the L2's review.\nPut your call and how certain you are first, then the facts of the alert, then what has been done, then the one decision you need.\nMake the question one the L2 can answer in a word."
+            },
+            {
+              "k": "check",
+              "x": "The check looks for at least 50 words and for the key facts and the one question the instruction asks for. It cannot see the order, so check that yourself against the review."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A different alert on LAB-WS-0118. Three analysts wrote escalations to the L2. Which one gives the whole chain, from the oldest parent to the last process?",
+            "data": {
+              "type": "text",
+              "title": "EDR chain on LAB-WS-0118",
+              "md": "```\nservices.exe\n  > svchost.exe (PID 880)\n  > mshta.exe (PID 4412)\n  > powershell.exe (PID 4460)\n```"
+            },
+            "opt": [
+              "LAB-WS-0118: probable true positive, low certainty. powershell.exe (PID 4460) was started by mshta.exe (PID 4412), which I have not traced further up. Nothing has been touched yet. May I take the host off the network?",
+              "LAB-WS-0118: probable true positive, medium certainty. The chain is services.exe, then svchost.exe (PID 880), then mshta.exe (PID 4412), then powershell.exe (PID 4460). Nothing has been touched yet. May I take the host off the network?",
+              "LAB-WS-0118: probable true positive, medium certainty. services.exe started svchost.exe (PID 880), which started powershell.exe (PID 4460). Nothing has been touched yet. May I take the host off the network?"
+            ],
+            "key": 1,
+            "yes": "The second lists every link in order: services.exe, svchost.exe, mshta.exe and powershell.exe. The first stops at mshta.exe, and the third leaves mshta.exe out.",
+            "no": "Read the chain in the data, then check which message names every process in it, from the oldest parent to the last."
+          }
+        }
+      },
+      {
+        "n": 7,
+        "kind": "write",
+        "pts": 15,
+        "min_words": 120,
+        "t": "Write the 06:00 shift handover from these raw notes. The next shift sees nothing else. For every open item give its id, what is done, what it waits on, the next action and anything not ruled out with its saved search. Add the environment note with its ticket, the tuning flag and the queue count. Leave out what the next shift cannot use.",
+        "data": [
+          {
+            "type": "text",
+            "title": "Your raw shift notes, 05:30 UTC (handover due 06:00)",
+            "md": "- 22:40 ALR-6150 (Client A) closed false positive. Done.\n- 01:05 R-ADM-017 fired 9 times, all bkpsvc.exe; drafted tuning note TN-31, not filed.\n- 02:05 EDR console slow from 02:00 to 03:30; searches over 24 hours time out, 6-hour windows work. Ticket TOOLS-221 open with the platform team.\n- 02:30 INC-6120 (Client A): inbox rule forwarding mail outside, user p.demir. Forwarding rule removed 04:08. Password reset 04:10, sessions revoked 04:12. L2 on call (T. Hughes) has not yet decided whether to review the user's other mailboxes. Next: check p.demir's sign-ins after 06:00 and list what was already forwarded outside. Saved search SS-114. Could not rule out that p.demir's phone is also compromised.\n- 03:40 ALR-6188 (Client B), medium: AnyDeskPortable seen on a workstation. Asked the client contact if it is approved. No reply yet. Client B SLA next business day. If no reply by 12:00 UTC, chase through their service manager.\n- 05:10 Queue: 14 Low alerts from Client B, untriaged, all within SLA.\n- 05:20 Went for coffee."
+          }
+        ],
+        "must": [
+          [
+            "INC-6120"
+          ],
+          [
+            "ALR-6188"
+          ],
+          [
+            "SS-114"
+          ],
+          [
+            "TOOLS-221",
+            "EDR"
+          ],
+          [
+            "R-ADM-017",
+            "TN-31",
+            "tuning"
+          ],
+          [
+            "14"
+          ],
+          [
+            "next"
+          ]
+        ],
+        "model": "HANDOVER 2026-07-30, 22:00-06:00 UTC\n\nOPEN ITEMS\n1. INC-6120 (Client A), p.demir mailbox with external forwarding rule. Done: forwarding rule removed 04:08, password reset 04:10, sessions revoked 04:12. Waiting on L2 T. Hughes: review of the user's other mailboxes. Next: check p.demir's sign-ins after 06:00 (saved search SS-114) and list what was already forwarded outside. Not ruled out: the user's phone may also be compromised.\n2. ALR-6188 (Client B), medium: AnyDeskPortable on a workstation. Asked the client contact if it is approved; no reply yet. SLA is next business day. Next: if no reply by 12:00 UTC, chase through their service manager.\n3. Queue: 14 Low alerts from Client B, untriaged, all within SLA.\n\nENVIRONMENT\nEDR console slow 02:00-03:30. Searches over 24 hours time out; use 6-hour windows. Ticket TOOLS-221.\n\nTUNING\nR-ADM-017 fired 9 times, all bkpsvc.exe. Tuning note TN-31 drafted, not filed: please file it.",
+        "o": "Done when: the incoming shift could run from your handover alone: every open item with its state and what happens now, the environment problem, the rule flag and the queue count.",
+        "help": {
+          "why": "The handover is the one artefact where the incoming shift, the L2s and the manager all see your judgement every day.",
+          "h1": "Sort the notes into what is open, what is about the environment, what is about a noisy rule, and what is finished or irrelevant.",
+          "h3": "Go through the raw notes and label each line. For every open item write: its id and client, what has been done with times, who or what it is waiting on, the action that follows and when, and anything you could not rule out, with the saved search. Put the tool problem under an environment heading with its workaround and ticket. Put the noisy rule under its own heading with the state of the note you drafted. Give the queue as a number, a severity and a client. Leave out closed work and anything else the incoming shift cannot use. Keep it to a five-minute read."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "which lines are open, which are closed and which do not belong"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on the handover that gets you promoted"
+          },
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the MONTHLY line: the stranger test"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this in the last half hour of every shift: the night's notes become the one page the incoming shift, the L2s and the manager all read.",
+          "job": "Write the 06:00 handover so the incoming shift can run from it: every open item with its state, the environment note, the rule flag and the queue count.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write the 06:00 handover from your raw notes.\nThe incoming shift sees nothing else, so it has to say who holds what and what happens now.\nAt the end every open item has its state and an action."
+            },
+            {
+              "k": "where",
+              "x": "Read the notes line by line and mark each as open, closed or of no use to the incoming shift.\nUse the times in the notes as they are written.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph about the handover that gets you promoted.\nIt gives the structure and the qualities to keep.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "where",
+              "x": "Find the monthly line: the stranger test.\nIt is the question to ask of your finished handover.",
+              "on": "reading:Worked example"
+            },
+            {
+              "k": "example",
+              "x": "Invented layout for one open item on another night: a heading line with its ID and client, then one short line for each thing a stranger would otherwise have to ask.\nPut a time on every step already taken.\nA stranger should never have to ask which part of a line they are reading."
+            },
+            {
+              "k": "you",
+              "x": "Take the open items one at a time and write each so that a stranger could carry on with it.\nThen cover the rest of what the question lists, one short heading for each.\nLeave out what the incoming shift cannot use."
+            },
+            {
+              "k": "check",
+              "x": "The check looks for at least 120 words and for the ids, names and figures a stranger could not work without. It cannot judge layout, so compare yours with the model."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "These lines come from another night's raw notes. Which one gives the shift coming on an instruction it must follow and would not otherwise know?",
+            "opt": [
+              "Client T seemed pleased with how quickly we replied to their questions during the night.",
+              "I was busy for most of the night with a steady stream of alerts and a few odd requests.",
+              "Client T said at 02:00 UTC: no phone calls to their staff before 08:00 UTC, email only.",
+              "The weekly report might be needed at some point, so it is worth keeping in mind for later."
+            ],
+            "key": 2,
+            "yes": "It tells the incoming shift what to do differently, with a time limit, and nobody else would know it. The others are opinions or vague mentions with nothing to act on.",
+            "no": "Ask of each line what the shift coming on would change in what it does. The line that matters tells them to do or avoid something, with a time."
+          }
+        }
+      },
+      {
+        "n": 8,
+        "kind": "multi",
+        "pts": 10,
+        "t": "Apply the stranger test to this handover. Tick every gap that would stop the next shift running from it.",
+        "data": [
+          {
+            "type": "text",
+            "title": "A handover left by another analyst",
+            "md": "```\nHandover 2026-07-30, shift 22:00-06:00 UTC\nQuiet night mostly.\nINC-6120 still going, p.demir, see ticket. Waiting on L2.\nClient B thing waiting on client. EDR was slow.\nCouple of rules noisy. Lows still in the queue.\n```"
+          }
+        ],
+        "opt": [
+          "Gives no next action for any open item",
+          "Does not say which ticket the slow EDR console is logged under",
+          "Does not name the noisy rules or say whether a tuning note exists",
+          "Does not say how many low alerts are waiting or for which client",
+          "Is too long to read in five minutes",
+          "Says nothing about what could not be ruled out",
+          "Does not give the date or shift",
+          "Does not name the user involved in INC-6120"
+        ],
+        "ans": [
+          0,
+          1,
+          2,
+          3,
+          5
+        ],
+        "why": "Each item is a pointer with no action: no next step, no ticket for the console problem, no rule names, no count or client for the lows, and no uncertainty stated. The handover is short, carries its date and shift, and does name the user (p.demir), so those three are not gaps.",
+        "o": "Done when: every gap that would force the incoming shift to ask a question is ticked, and things the handover does carry are left.",
+        "help": {
+          "why": "Testing someone else's handover is the quickest way to see what yours must hold.",
+          "h1": "Try to start the shift from these five lines. Where do you get stuck?",
+          "h3": "Take each line of the handover and ask what you would do about it at 06:05. For open work: do you know the action and when? For the tool problem: could you find its record? For rules and queue: do you have names and numbers? Is any uncertainty stated? Then check the two options about length and about date against the text itself."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "each line, and the heading"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on the handover that gets you promoted"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this at 06:00 when they are the incoming shift, and once a month on their own handovers, to find what a reader would have to ask.",
+          "job": "Tick every gap that would stop the next shift running from this handover, and leave what it does carry.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will apply the stranger test to a handover another analyst left.\nThe test is whether someone who has never met the author could run the shift from it.\nYou tick every gap that would make that person ask a question."
+            },
+            {
+              "k": "where",
+              "x": "Read the handover line by line, with its heading.\nFor each line ask what the next shift would do with it, and what they would have to ask.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that starts with the words about a handover getting you promoted.\nRead all of it before you tick anything.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented line: 'Server thing sorted, see Sam.'\nAsk what a stranger could do with it.\nWrite down every question they would have to put to the author before acting."
+            },
+            {
+              "k": "you",
+              "x": "Read each option and find the part of the handover it is about, or note that the handover does not mention it.\nTick an option when the next shift would have to ask the author a question to carry on.\nLeave an option when the handover already carries what it describes."
+            },
+            {
+              "k": "check",
+              "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. Some options describe things this handover does carry, so ticking all of them scores badly. The step counts as right only when your ticks match exactly."
+            }
+          ],
+          "try": {
+            "kind": "multi",
+            "q": "Tick every gap that would stop the next shift running from this handover.",
+            "data": {
+              "type": "text",
+              "title": "A handover from another night",
+              "md": "```\nHandover 2026-09-08, 22:00-06:00 UTC\nClient W: confirm the clean-up at 9.\nSame as the thing we talked about.\nThe lift on floor 2 is out of order.\nPhish drill ran 23:00 UTC; four\n  reports, all logged.\n```"
+            },
+            "opt": [
+              "Does not say what happens at 9, or which 9",
+              "Does not say what 'the thing we talked about' is",
+              "Does not say which floor the lift is on",
+              "Does not say when the phishing drill ran or how many reports came in",
+              "Does not say which client the clean-up is for"
+            ],
+            "key": [
+              0,
+              1
+            ],
+            "yes": "'At 9' does not say what happens or which 9, and the talk is not described, so a stranger could not act on either. The lift's floor, the drill's time and count, and the client's name are all written down.",
+            "no": "For each option, find the line of the handover it is about. Tick it only when that line leaves out something a stranger would have to ask for."
+          }
+        }
+      },
+      {
+        "n": 9,
+        "kind": "write",
+        "pts": 10,
+        "min_words": 40,
+        "t": "Read your calibration sheet and write three sentences on what changed between your first week and your last. Give both figures for how often your first impression matched the final verdict, use at least one other row's figures, and say what the parent-process row has to do with the change.",
+        "data": [
+          {
+            "type": "table",
+            "title": "Your T5.1 first-impression calibration sheet",
+            "h": [
+              "Measure (20 alerts each)",
+              "First week",
+              "Last week"
+            ],
+            "r": [
+              [
+                "First impression matched the final verdict",
+                "11 of 20",
+                "16 of 20"
+              ],
+              [
+                "Confident impressions that turned out wrong",
+                "6",
+                "2"
+              ],
+              [
+                "Alerts where I looked at the parent process before deciding",
+                "8 of 20",
+                "20 of 20"
+              ],
+              [
+                "Median minutes per alert",
+                "14",
+                "9"
+              ]
+            ]
+          }
+        ],
+        "must": [
+          [
+            "11",
+            "eleven",
+            "55%",
+            "55 %"
+          ],
+          [
+            "16",
+            "sixteen",
+            "80%",
+            "80 %"
+          ],
+          [
+            "parent"
+          ]
+        ],
+        "model": "My first impression matched the final verdict on 11 of 20 alerts in my first week and 16 of 20 in my last. Confident impressions that were wrong fell from 6 to 2, and I now look at the parent process before deciding on all 20 alerts, up from 8. I am also faster, from 14 to 9 minutes median, because the loop replaces guessing.",
+        "o": "Done when: three sentences state what changed between the two weeks, each using figures from the sheet.",
+        "help": {
+          "why": "Calibration is measured, not felt. Stating the change in numbers is how you know the loop is working and where it is not.",
+          "h1": "Read the rows as before-and-after pairs. Which pair explains the others?",
+          "h3": "Take the rows in turn and state each as a change from one week to the other, with both figures. Start with how often your first impression held. Then the confident misses. Then the row about the check you made before deciding, and the time per alert. In the last sentence, say what you think connects them."
+        },
+        "src": [
+          {
+            "k": "data",
+            "block": 0,
+            "find": "both columns, row by row"
+          },
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the WEEKLY line on first-impression calibration"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the alert fatigue paragraph"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this at a quarterly review or the end of probation, when a lead asks what has changed in their triage and expects numbers, not a feeling.",
+          "job": "Write three sentences on what changed between your first and last week, each with figures from the sheet.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write three sentences on what changed between your first week and your last.\nEach sentence uses figures from the calibration sheet.\nAt the end a reader can see how much changed and what the sheet suggests lay behind it."
+            },
+            {
+              "k": "where",
+              "x": "Read both columns, row by row.\nFor each row note the first-week figure, the last-week figure and which way it moved.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph that opens 'Alert fatigue is a system property you experience personally'.\nRead it to the end.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented row: `Tickets closed with no note`, out of 24 in each month.\nA sentence for a row holds four things: the name of the row, the earlier figure, the later figure and which way it moved.\nWrite the four things for every row you use."
+            },
+            {
+              "k": "you",
+              "x": "Write three sentences on what changed.\nGive the first-week and last-week figures for each row you use.\nThe last sentence says what you think connects the rows."
+            },
+            {
+              "k": "check",
+              "x": "The check looks for at least 40 words, both first-impression figures and a mention of the parent-process row. Three sentences that say you improved, with no numbers, will not pass."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Which sentence reads this other analyst's sheet the right way round?",
+            "data": {
+              "type": "text",
+              "title": "Another analyst's sheet: first month, then third",
+              "md": "```\nItems with a next action: 4/10, 9/10\nQuestions the next shift asked: 8, 3\nMinutes to write a handover: 30, 18\n```"
+            },
+            "opt": [
+              "The questions the incoming shift had to ask fell from 8 to 3, and items with a next action rose from 4 of 10 to 9 of 10.",
+              "The questions the incoming shift had to ask rose from 3 to 8, which shows my handovers got clearer over the two months.",
+              "Minutes to write a handover rose from 18 to 30, so I have become faster at writing them over time."
+            ],
+            "key": 0,
+            "yes": "A fall in questions asked is the good result, and the sheet shows 8 falling to 3 while next actions rose from 4 to 9. The other two read a rise and a fall the wrong way round.",
+            "no": "For each row decide whether a higher or a lower number is the better result, then check which way the figures moved."
+          }
+        }
+      }
+    ]
+  },
+  "written": [
+    "The two-week mentor-reviewed lab cannot run alone: each task became a step on supplied data (routine, tuning note, second-cycle escalation, handover, calibration reflection). 'Followed for two weeks' cannot be checked and is not graded.",
+    "Rule R-ADM-017 statistics, alerts ALR-6301 and ALR-6355 and the L2 review wording: invented; the chapter names tuning notes, escalation review and the 214-fire example but supplies no data.",
+    "Shift notes and weak handover (INC-6120, ALR-6188, SS-114, TOOLS-221, TN-31): invented; SS-114 is taken from the chapter's own handover example.",
+    "Calibration sheet numbers: invented. The chapter points to a 'Lab 1.1 sheet' whose layout this source does not describe, so the four measures are illustrative.",
+    "The persona constraints in step 2 (night shift, school run) are written for the chapter's 'real constraints' task.",
+    "Desk build (15 Dec 2026): a 'Show me how' guide on every step; no step was read-and-tick, so none was converted and the points are unchanged. Steps 3 and 4: an invented excerpt of the detection repo's CONTRIBUTING.md (history and scope checks) is shown with the rule table; Chapter 13 names the file but not its wording. Step 3: the options 'raise the severity' and 'close quickly' replaced by two wider exclusions (hosts only, process only) and the disable option given its reason, so the choice needs the table. Step 5: a fifth version added (evidence but no confidence and no specific question). Step 8: an eighth option added (the user is named, so it is not a gap). Step 7: the console note moved from 23:15 to 02:05 in the raw notes, because it describes 02:00 to 03:30. Step 6: an em dash removed from the model answer. Steps 2, 4, 6, 7 and 9: the instruction now asks for everything the check looks for, with wider accepted wording.",
+    "22 Dec 2026, batch 5: the guide of every step was written as points with chips, a one-line job and a practice item (how.try) on other material (habits of another analyst, another analyst's constraints, a two-row rule history, a risk line for another rule, an alert about a mail rule, other raw notes and another handover, another calibration sheet). No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "22 Dec 2026, batch 5 round 1 (verifier fixes): the practice items of steps 2 to 9 and the examples of steps 2, 4, 7 and 9 reworked so that each practice judges a different quality (a weekly line that can be checked, a row an exclusion must not cover, an impact line in figures, the missing part of a message, a missing process chain, a task to hand over, gaps in another handover, a sentence tying two rows together) and no example holds a step's content.",
+    "Guide fixes, batch 5 round 2 (22 Dec 2026): each practice of steps 3 and 5 to 9 now judges its own quality on its own material. Step 3 uses one program under two different parents; step 5 asks how an innocent explanation was ruled out (no list of the five parts); step 6's example shows the order of the four parts with no facts and its practice is a four-link service chain; step 7's line is a standing instruction from a client, not an open item; step 8's handover holds a staffing change, a pointer without content and two facts that are written down; step 9 asks which way each row moved. Step 4's practice (an Impact line with figures) is unchanged and no other practice judges figures. No question, option, key or points changed.",
+    "23 Dec 2026, specialist and guide pass (V1-C15): the worked example's caffeine cut-off moved from 01:00 to 00:00 to match the six-hours rule; the step 4 model answer no longer says the parent and host stop a renamed tool, and now ties the exclusion to the file's install path and its signer or hash (the table has none, so the note lists them as not checked), with a matching sentence in the step 3 explanation. No key, question, option set or points changed. Guides: the practices of steps 2 to 9 rebalanced so the right option is not the longest; step 6's practice reason corrected (the second option is the full chain) and reworded so it does not copy the model layout or hold the step's marked words; step 8's practice is now about a time with no zone and an unexplained reference; step 9's example shows the parts of a sentence with no figures; the lists of marked facts were taken out of the cards and check lines of write steps 2, 4, 6, 7 and 9; step 1's cards no longer sort the lines by whether they hold a time; the Read first lines of steps 1, 8 and 9 no longer name the lines or sentences that hold the answers. Written by the platform; not reviewed by a practising SOC analyst.",
+    "23 Dec 2026, repair round (V1-C15): step 9's guide cards put back in their slots (the paragraph pointer opens Concepts, the invented row is the example, the instruction is the you card, one check card). Step 5: the three short options lengthened to the length of the other two, and the practice's wrong options now sound like checks without naming a source or hours. Step 6: the model asks one question. Step 7: a raw note added that the forwarding rule was removed at 04:08 and a next action to list what was already forwarded, both carried into the model; the closed ALR-6150 line removed from the model and the hint now says to leave closed work out. Step 8's practice: the first gap now says what happens at 9 and which 9, with the reason reworded. Reading: the unsupported 'most of their first-year analysts' softened. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+  ]
+}

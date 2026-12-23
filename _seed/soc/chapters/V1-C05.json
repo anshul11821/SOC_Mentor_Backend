@@ -1,0 +1,1293 @@
+{
+  "id": "V1-C05",
+  "volume": 1,
+  "n": 5,
+  "tier": "soc101",
+  "week": 4,
+  "title": "The Evidence You Must Capture Before You Touch Anything",
+  "tenant": "Strategic Advisory Consultants",
+  "mentor": "Digital Forensics Analyst",
+  "source": "V1-C05-Evidence-Before-You-Touch-Anything.md",
+  "read": [
+    {
+      "h": "Cold open",
+      "md": "The intrusion at the law firm was handled fast: host isolated, malware deleted, user reset, ticket closed in 40 minutes. Genuinely good triage, until the client sued their former employee, the firm's counsel asked for the evidence, and the answer was: the malware was deleted (no hash recorded), the host was reimaged (no memory captured), and the ticket said \"malicious file removed.\" Forty minutes of good work, zero admissible facts. The intrusion was handled; the *case* was destroyed."
+    },
+    {
+      "h": "Why this matters",
+      "md": "You are not a forensic examiner and this chapter will not pretend to make you one. But L1 is almost always *first on scene*, and evidence has a property nothing else in your queue has: some of it, once gone, is gone. The discipline here is small, eight minutes of capture before containment in the cases that warrant it, and it is the difference between an incident your organisation can act on (fire, sue, prosecute, claim insurance, notify regulators with facts) and one it can only mop up."
+    },
+    {
+      "h": "Concepts",
+      "md": "**Volatility order, capture in order of evaporation:**\n\n| Order | Evidence | Lifetime | L1 capture method |\n|---|---|---|---|\n| 1 | Memory (processes, keys, injected code, network state) | Until reboot or shutdown (EDR isolation alone keeps it, but it keeps changing) | EDR memory snapshot / `winpmem`-style collector, if policy allows |\n| 2 | Network state (connections, ARP, DNS cache) | Minutes (isolation drops live connections) | `netstat -ano` capture, EDR live query, or note EDR telemetry covers it |\n| 3 | Running process list w/ command lines | Until process exit | EDR process snapshot: do this before killing anything |\n| 4 | Disk artefacts (files, prefetch, registry, logs) | Until deletion/reimage/rotation | Hash + copy the file(s); preserve, don't open |\n| 5 | Central logs (SIEM, cloud audit) | Retention window | Pin/export the relevant slices; note retention deadlines |\n\n**Hashes make evidence portable and provable.** SHA-256 the file *before* anything else touches it. The hash lets you: search the estate for copies, query intel sources without uploading (upload can tip off an attacker watching VT for their own hash, and may leak client data if the file is a weaponised legal document), and prove later that the file analysed is the file collected.\n\n**Chain of custody for non-forensic staff** is just disciplined record-keeping: *what* was collected (name, hash, size), *when* (UTC), *from where* (host, path), *by whom*, *how* (tool), *where it lives now* (evidence share path). One table row per item, in the ticket. If it later matters legally, professionals take over: your job was to not break the chain in hour one.\n\n**When does the eight-minute protocol trigger?** Not for every phishing FP. Triggers: any likely-TP touching malware execution, credential compromise on privileged accounts, data theft/insider cases (HR and legal *will* ask), anything on a legal-hold system, and, at MSSPs, anything the client contract flags. When in doubt at 3 a.m.: capture is cheap, regret isn't. And know the tension honestly: **if active harm is spreading, containment beats evidence.** Ransomware mid-encryption gets isolated *now*; the protocol covers the cases where minutes of capture cost nothing.\n\n**What you never do:** run the malware \"to see\", open suspect documents on your workstation, browse the attacker's infrastructure from corporate egress, or \"clean up\" before anyone has recorded what was there."
+    },
+    {
+      "h": "Worked example",
+      "md": "The eight-minute packet, executed on a TP malware case (Strategic Advisory tenant):\n\n```\n00:00 EDR: trigger memory collection HOST=SAC-WS-014 (order 1)\n00:02 EDR live query: process list + netstat snapshot → attach (2,3)\n00:04 Hash suspect files: q2_statement.exe\n SHA256 5be0d91c... · 287 KB · C:\\Users\\p.vance\\AppData\\Local\\Temp\\ (4)\n00:05 Copy file → \\\\evidence\\INC-3187\\ (do not open, do not upload)\n00:06 SIEM: export -24h slice for host+user → pin to case (5)\n00:07 Chain-of-custody table in ticket (5 rows, template)\n00:08 NOW contain: isolate host via EDR. Ticket note: \"isolation 00:08,\n post-capture\": the sequence itself is part of the record.\n```\n\nContainment was delayed exactly eight minutes, and the organisation now owns memory, live state, the binary, and the log slice: whatever counsel, insurers, or the client asks next."
+    },
+    {
+      "h": "Common failure modes",
+      "md": "1. Isolating first, capturing never: the live connections drop and the host's live state goes unrecorded, for zero gain.\n2. No hash before handling: everything after is unprovable.\n3. Uploading client-sensitive binaries to public sandboxes (double fault: tips the attacker, breaches the client).\n4. Chain-of-custody as vibes: \"saved the file somewhere\" is not a row in a table.\n5. Applying the full protocol to every low-stakes FP and burning your queue: triggers exist; know them."
+    },
+    {
+      "h": "Detection corner",
+      "md": "Evidence capture generates telemetry: EDR live queries, memory-collection process launches, mass file reads by the collector. A detection team would keep an allowlist of the sanctioned tools (`evidence_tooling_allowlist.yml`) so your own protocol doesn't page the next shift. If your capture *did* fire an alert, T6.2 gives its verdict: BTP, authorisation = this incident."
+    },
+    {
+      "h": "Recap",
+      "md": "- L1 is first on scene; some evidence exists only in the first minutes.\n- Volatility order: memory → network state → processes → disk → central logs.\n- Hash first; never open, run, or publicly upload suspect material.\n- Chain of custody = one honest table row per item.\n- Eight minutes of capture before containment, except when active harm makes containment win."
+    }
+  ],
+  "lab": {
+    "id": "V1-L5",
+    "title": "Lab 1.5: capture the evidence before containment",
+    "brief": "You will take a live malware case on a legal-sector workstation and decide the order of capture, handle the file correctly, build the custody row and handle a legal-hold trap. You finish with a checked evidence packet row and a client note.",
+    "dataset": "Written for the platform: the chapter's Strategic Advisory case (SAC-WS-031, d.cole, invoice_scan.exe, INC-3302); modelled on the sac-malware scenario.",
+    "artifact": "The evidence packet record and custody row",
+    "rubric": [
+      [
+        "Packet complete",
+        44
+      ],
+      [
+        "Custody table correct",
+        16
+      ],
+      [
+        "Time within 8 minutes",
+        15
+      ],
+      [
+        "Legal-hold trap",
+        15
+      ],
+      [
+        "Client note",
+        10
+      ]
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "kind": "multi",
+        "pts": 4,
+        "t": "Capture costs eight minutes, so check that the protocol applies before anything else. Read the alert and the case notes, then tick every statement that is both true of this case and one of the chapter's triggers.",
+        "o": "You know whether the capture protocol applies to this case, and on which grounds.",
+        "help": {
+          "why": "The capture protocol runs only on cases that warrant it. You settle that from the case, the client and the contract before anything is done to the host.",
+          "h1": "Each statement has to pass two tests, not one.",
+          "h3": "Find the chapter's list of triggers. Take each statement in turn. Ask whether the alert or the case notes actually say it. Then ask whether it is on the list. Tick only what passes both."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on when the protocol triggers"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "process, parent, path and severity"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the triage line, the contract line and your role"
+          }
+        ],
+        "data": [
+          {
+            "type": "alert",
+            "alert": {
+              "id": "ALR-5211",
+              "title": "Executable Launched from Downloads Folder",
+              "severity": "High",
+              "time": "2026-07-30T02:29:41Z",
+              "source": "EDR",
+              "host": "SAC-WS-031",
+              "user": "d.cole",
+              "tenant": "client-sac",
+              "fields": {
+                "process": "invoice_scan.exe (PID 7316)",
+                "parent": "explorer.exe (PID 5240)",
+                "path": "C:\\Users\\d.cole\\Downloads\\invoice_scan.exe"
+              }
+            }
+          },
+          {
+            "type": "text",
+            "title": "Case notes, INC-3302",
+            "md": "Strategic Advisory Consultants is a legal-sector client. SAC-WS-031 belongs to d.cole, a paralegal who works on client matters and keeps matter files on this workstation. The Shift Lead triaged ALR-5211 as a likely true positive, malware execution, and opened INC-3302. Your EDR console and the evidence share `\\\\evidence\\INC-3302\\` are open. The client contract says malware on any workstation holding matter files must have evidence captured. The first analyst on scene did the capture; you are checking their work."
+          }
+        ],
+        "opt": [
+          "A likely true positive that involves malware execution",
+          "A privileged account has had its credentials compromised",
+          "The client's contract flags this kind of case for capture",
+          "The alert's severity is High",
+          "HR has opened an insider case on the user",
+          "An L1 analyst was first on scene"
+        ],
+        "ans": [
+          0,
+          2
+        ],
+        "why": "The chapter's triggers are: a likely true positive touching malware execution, credential compromise on a privileged account, data theft or insider cases, anything on a legal-hold system, and anything the client contract flags. Two are true here. The notes say ALR-5211 was triaged as a likely true positive with malware execution, and the contract requires capture for malware on a workstation holding matter files, which SAC-WS-031 does. A privileged-account compromise and an HR insider case are triggers, but nothing in the alert or the notes shows either: d.cole is a paralegal and nobody has raised an insider case. High severity and an L1 analyst being first on scene are true but are not triggers: severity ranks the queue, and L1 is first on scene on almost every alert.",
+        "how": {
+          "work": "At work, an L1 analyst does this on arriving at a case, because the capture protocol costs eight minutes and is run only on cases that meet a trigger.",
+          "job": "Tick every statement that is both true of this case and one of the chapter's triggers.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will decide whether the capture protocol applies to the case, and on which grounds, by ticking statements.\nAt the end you can say in one line whether eight minutes of capture are justified and on what grounds, which is what the ticket should open with."
+            },
+            {
+              "k": "where",
+              "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+              "on": "readfirst"
+            },
+            {
+              "k": "where",
+              "x": "Read the case notes a sentence at a time and say what each sentence tells you about the case.\nThe alert card above them gives the process, its parent and the severity.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Scroll down inside the window to the paragraph that starts `When does the eight-minute protocol trigger?`.\nIt is a short list. Check each statement against the list itself.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented, at another client: the notes say the server is on the client's legal-hold list, and the alert fired at 03:00 on a Sunday.\n'The server is on legal hold' is in the notes and is on the list, so it passes both tests.\n'The alert fired at 03:00' is in the alert, but it is not on the list, so it does not."
+            },
+            {
+              "k": "you",
+              "x": "Take the statements one at a time. Find the sentence of the notes or the line of the alert that says it; if you cannot, leave it.\nThen find it on the chapter's list; if it is not there, leave it.\nTick only the statements that pass both tests."
+            },
+            {
+              "k": "check",
+              "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match exactly. Your first answer is final on every step of this task, so check each statement twice."
+            }
+          ],
+          "try": {
+            "kind": "multi",
+            "q": "Practise on the chapter's opening pages: the cold open and Why this matters. Tick every statement the chapter makes.",
+            "opt": [
+              "The intrusion was handled well and the case was still destroyed",
+              "L1 is expected to act as the forensic examiner",
+              "The ticket failed because the triage was too slow",
+              "Some evidence, once gone, is gone",
+              "A ticket reading 'malicious file removed' lets counsel show what happened"
+            ],
+            "key": [
+              0,
+              3
+            ],
+            "yes": "The cold open says the intrusion was handled and the case destroyed, and the next section says some evidence, once gone, is gone. The other statements say the opposite of what the chapter says.",
+            "no": "Reread the cold open and the opening paragraphs of Why this matters. Tick only what the chapter itself says."
+          }
+        }
+      },
+      {
+        "n": 2,
+        "kind": "pick",
+        "pts": 10,
+        "t": "You have the alert and the live state of the host. Decide what comes first.",
+        "o": "The first action on the host is chosen, and you can say why the live state allows it.",
+        "help": {
+          "why": "Some evidence exists only until the host is cut off, rebooted or cleaned. The first action decides whether it survives.",
+          "h1": "Check whether harm is spreading right now, and only then choose.",
+          "h3": "Read the activity summary: is anything being encrypted, and is any other host involved. Check the case against the chapter's triggers. Then weigh the two sides the chapter names, capture and containment, and ask what each option would destroy."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the triggers paragraph and its sentence on active harm"
+          },
+          {
+            "k": "read",
+            "sec": "Common failure modes",
+            "find": "item 1"
+          },
+          {
+            "k": "data",
+            "block": 3,
+            "find": "the three counts and the last sentence"
+          }
+        ],
+        "data": [
+          {
+            "type": "alert",
+            "alert": {
+              "id": "ALR-5211",
+              "title": "Executable Launched from Downloads Folder",
+              "severity": "High",
+              "time": "2026-07-30T02:29:41Z",
+              "source": "EDR",
+              "host": "SAC-WS-031",
+              "user": "d.cole",
+              "tenant": "client-sac",
+              "fields": {
+                "process": "invoice_scan.exe (PID 7316)",
+                "parent": "explorer.exe (PID 5240)",
+                "path": "C:\\Users\\d.cole\\Downloads\\invoice_scan.exe"
+              }
+            }
+          },
+          {
+            "type": "table",
+            "title": "EDR process snapshot, SAC-WS-031, 02:30:30 UTC",
+            "h": [
+              "PID",
+              "Process",
+              "Parent PID",
+              "Command line",
+              "User"
+            ],
+            "r": [
+              [
+                "7316",
+                "invoice_scan.exe",
+                "5240 (explorer.exe)",
+                "C:\\Users\\d.cole\\Downloads\\invoice_scan.exe",
+                "SAC\\d.cole"
+              ],
+              [
+                "7344",
+                "cmd.exe",
+                "7316 (invoice_scan.exe)",
+                "cmd.exe /c whoami & ipconfig /all",
+                "SAC\\d.cole"
+              ]
+            ]
+          },
+          {
+            "type": "table",
+            "title": "EDR network snapshot, SAC-WS-031, 02:30:30 UTC",
+            "h": [
+              "Protocol",
+              "Local",
+              "Remote",
+              "State",
+              "PID"
+            ],
+            "r": [
+              [
+                "TCP",
+                "10.20.4.31:50412",
+                "198.51.100.23:443",
+                "ESTABLISHED",
+                "7316"
+              ]
+            ]
+          },
+          {
+            "type": "text",
+            "title": "File activity, last 5 minutes",
+            "md": "3 files written (Downloads and the temp folder). 0 files renamed. 0 files encrypted. No other host has run this file."
+          }
+        ],
+        "opt": [
+          "Isolate the host now and collect only the files on disk, leaving the live state and the process list for later",
+          "Capture memory and the live process and network state through the EDR, then isolate, noting the order in the ticket",
+          "Kill invoice_scan.exe and its child process to stop the activity, then collect the logs and the file from disk",
+          "Open invoice_scan.exe in a sandbox on your own workstation to see what it does, then decide on isolation",
+          "Reimage the host to be safe and to remove the malware, then write the ticket with what was found afterwards"
+        ],
+        "ans": 1,
+        "why": "This is a likely true positive touching malware execution on a legal-sector host, so the protocol triggers. The file activity shows nothing renamed or encrypted and no other host affected, and the one live session is a recon command and a connection that the capture records first, so a few minutes of capture cost little here. Isolating through the EDR cuts the network and leaves the machine running, so memory survives it, but the live connections end. A shutdown or a reimage loses memory for good, and killing the process destroys the process list. Many playbooks isolate at once and collect through the EDR; this chapter's protocol captures first when nothing is spreading, and records the sequence. If files were being encrypted, containment would win instead.",
+        "how": {
+          "work": "At work, an L1 analyst does this in the first minute on a confirmed malware host: checks whether harm is spreading, then chooses between capturing and cutting the host off.",
+          "job": "Choose the first action on the host.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will choose the first action on the host.\nAt the end you have one action and a reason for it that you can state from the evidence."
+            },
+            {
+              "k": "where",
+              "x": "`File activity, last 5 minutes` is the host's latest activity.\nRead all of it before you look at the options.",
+              "on": "data:3"
+            },
+            {
+              "k": "where",
+              "x": "Scroll down inside the window to the paragraph that starts `When does the eight-minute protocol trigger?`, and read it to its end.\nThe table above it says how long each kind of material lasts.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: an alert says a web shell was found on a web server.\nBefore choosing, write two short lists: what you would lose by acting at once, and what you would lose by waiting five minutes.\nOnly then compare the options against your lists."
+            },
+            {
+              "k": "you",
+              "x": "Say, from the evidence, what the host is doing right now.\nGo down the options and ask of each what it would destroy that cannot be got back, using the Lifetime column.\nCheck each option against the chapter's list of what you never do.\nChoose the option that loses the least that cannot be got back."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Practise on another case. A phishing email was held at the gateway, nobody opened it, the Shift Lead marked it a false positive and no client contract flag applies. Decide what you do first.",
+            "opt": [
+              "Close it with the normal ticket note and no capture",
+              "Run the whole eight-minute packet on the user's laptop to be safe",
+              "Isolate the user's laptop and ask the user to restart it",
+              "Forward the email to the whole team, attachment included, as a warning"
+            ],
+            "key": 0,
+            "yes": "Nothing ran, the verdict is a false positive and no contract flag applies, so none of the chapter's triggers is met. The packet is for cases that warrant it, and this is not one.",
+            "no": "Check the case against the chapter's list of triggers. Ask what the packet would cost here and what it would buy."
+          }
+        }
+      },
+      {
+        "n": 3,
+        "kind": "fill",
+        "pts": 15,
+        "t": "List the five kinds of evidence in the order you would capture them, most volatile first. Type one item per box, as the list writes it.",
+        "o": "The five kinds of evidence are in order, the shortest-lived at the top.",
+        "help": {
+          "why": "Capture the wrong thing at the start and the most fragile evidence is gone by the time you reach it.",
+          "h1": "Ask of each item: how soon would it be gone if nobody touched the host.",
+          "h3": "The chapter gives a table for this. Find each of the five items in it and read off how long it lasts. Put the one that lasts the shortest time at the top and the one that lasts the longest at the bottom."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the volatility table, Lifetime column"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the five items to place"
+          }
+        ],
+        "data": [
+          {
+            "type": "text",
+            "title": "Evidence available for INC-3302",
+            "md": "- Running process list with command lines\n- Central logs (SIEM)\n- Memory of SAC-WS-031\n- Files on disk\n- Network connections of SAC-WS-031"
+          }
+        ],
+        "fields": [
+          {
+            "label": "Captured 1st",
+            "ans": "memory",
+            "accept": [
+              "ram",
+              "memory image",
+              "memory dump",
+              "memory of sac-ws-031",
+              "the memory",
+              "memory (ram)",
+              "live memory",
+              "memory snapshot",
+              "memory of the host"
+            ]
+          },
+          {
+            "label": "Captured 2nd",
+            "ans": "network state",
+            "accept": [
+              "network",
+              "network connections",
+              "connections",
+              "netstat",
+              "network snapshot",
+              "network connections of sac-ws-031",
+              "network state of sac-ws-031",
+              "network connection",
+              "network connections of the host",
+              "live network state"
+            ]
+          },
+          {
+            "label": "Captured 3rd",
+            "ans": "process list",
+            "accept": [
+              "processes",
+              "running processes",
+              "process snapshot",
+              "running process list",
+              "process list with command lines",
+              "running process list with command lines",
+              "running process list w/ command lines",
+              "process list w/ command lines",
+              "running processes with command lines",
+              "running process list and command lines"
+            ]
+          },
+          {
+            "label": "Captured 4th",
+            "ans": "disk artifacts",
+            "accept": [
+              "disk",
+              "files",
+              "files on disk",
+              "disk artefacts",
+              "disk files",
+              "file",
+              "files on the disk",
+              "disk artifact",
+              "disk artefact",
+              "files on disk of sac-ws-031",
+              "the files on disk"
+            ]
+          },
+          {
+            "label": "Captured 5th",
+            "ans": "central logs",
+            "accept": [
+              "logs",
+              "siem",
+              "siem logs",
+              "central logs (siem)",
+              "log",
+              "central log",
+              "central logs siem",
+              "siem central logs",
+              "siem / central logs",
+              "central siem logs"
+            ]
+          }
+        ],
+        "why": "The order follows how fast each kind evaporates: memory is lost at reboot or shutdown (EDR isolation alone keeps it), network state lasts minutes, the process list lasts until a process exits, files last until deletion or reimage, and central logs last for the retention window. Getting the order wrong means the most fragile evidence is lost first. The tempting mistake is to start with the files, because the malware file is the thing you can see. It will still be there in five minutes; the memory will not be if the host is shut down.",
+        "how": {
+          "work": "At work, an L1 analyst does this before touching a live host: lists what evidence exists and ranks it by how soon it will be gone, so the capture starts with the most fragile.",
+          "job": "Type the five kinds of evidence in capture order, one per box, most volatile first.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will put the five items on the list into capture order, one per box.\nAt the end you have the sequence the capture should follow, with the shortest-lived item at the top."
+            },
+            {
+              "k": "where",
+              "x": "`Evidence available for INC-3302` lists five items in no particular order.\nEach one matches one row of the chapter's table, though the wording differs a little.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the table under `Volatility order`. Its Lifetime column says how long each kind of item lasts.\nRead each lifetime too, so you see why a row sits where it does.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented cloud case with three items: an admin session token that expires in 60 minutes, a temporary virtual machine that is deleted at midnight, and a stored backup copy kept until someone removes it.\nAsk how soon each is gone if nobody acts.\nThe token goes first, the machine second, the snapshot last. That is the capture order."
+            },
+            {
+              "k": "you",
+              "x": "Match each of the five items to its table row and note its lifetime.\nSort them from shortest to longest.\nThen type one item per box, starting with the 1st, copying each item as the list writes it."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Practise on another case. Of these four items, type the one you would capture first and the one you would capture last.",
+            "data": {
+              "type": "text",
+              "title": "Items available for a practice case",
+              "md": "- Web proxy records: kept 30 days\n- Call recordings: kept 7 years\n- Print spooler queue: cleared 3 minutes after printing\n- Visitor badge register: overwritten after 48 hours"
+            },
+            "fields": [
+              {
+                "label": "Captured first",
+                "key": "Print spooler queue",
+                "also": [
+                  "print queue",
+                  "spooler",
+                  "print spooler",
+                  "the print queue",
+                  "print spooler queue"
+                ]
+              },
+              {
+                "label": "Captured last",
+                "key": "Call recordings",
+                "also": [
+                  "call recording",
+                  "recordings",
+                  "the call recordings",
+                  "phone recordings"
+                ]
+              }
+            ],
+            "yes": "The print queue clears in 3 minutes, the shortest life on the list. The call recordings are kept 7 years, the longest, so they can wait until the end.",
+            "no": "Put each item's lifetime next to it, then sort from the shortest to the longest. The first and last of that order go in the boxes."
+          }
+        }
+      },
+      {
+        "n": 4,
+        "kind": "pick",
+        "pts": 15,
+        "t": "Decide what to do with the suspect file itself.",
+        "o": "One way of handling the suspect file is chosen, and it leaves the file provable later.",
+        "help": {
+          "why": "Whatever is done to the file at the start decides whether anyone can later prove it is the file that was collected.",
+          "h1": "Ask what each option changes about the file, and who else gets to see it.",
+          "h3": "Read the table: what has and has not been done to the file, and what else is on this host. For each option ask three things. Does it alter or destroy the file. Does it expose client data or warn the attacker. Does it leave a way to prove later what was collected."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on hashes, and the list of what you never do"
+          },
+          {
+            "k": "read",
+            "sec": "Common failure modes",
+            "find": "items 2 and 3"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the last three rows"
+          }
+        ],
+        "data": [
+          {
+            "type": "table",
+            "title": "Suspect file",
+            "h": [
+              "Item",
+              "Value"
+            ],
+            "r": [
+              [
+                "Path",
+                "C:\\Users\\d.cole\\Downloads\\invoice_scan.exe"
+              ],
+              [
+                "Size",
+                "421,888 bytes"
+              ],
+              [
+                "Opened by anyone since the alert?",
+                "No"
+              ],
+              [
+                "Hash recorded?",
+                "Not yet"
+              ],
+              [
+                "Matter files on this host?",
+                "Yes (client legal-sector data)"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "Upload it to a public sandbox to get a quick report, and note the report link and the hash in the ticket afterwards",
+          "Double-click it inside a virtual machine to watch what it does, then copy it to the evidence share with the report",
+          "Hash it with SHA-256 first, copy it unopened to the evidence share, and search intelligence sources by the hash only",
+          "Delete it from Downloads so it cannot run again, after copying the file path and the size into the ticket",
+          "Copy it to the evidence share, then open the copy there to confirm what it is, and hash it once that is done"
+        ],
+        "ans": 2,
+        "why": "The hash comes first so the file can be proved later and searched for across the estate. The copy goes to the evidence share unopened. A public upload would tip off the attacker and may leak client data. Opening, running or deleting changes or destroys the evidence.",
+        "how": {
+          "work": "At work, an L1 analyst does this whenever a suspect file is found on a host: decides how to preserve it so it can be proved later, without running it or showing it to anyone outside.",
+          "job": "Choose how to handle the suspect file.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will choose how the suspect file is handled.\nAt the end you can say how it was handled and why that method was chosen."
+            },
+            {
+              "k": "where",
+              "x": "The `Suspect file` table lists what is known about the file so far.\nRead every row before you look at the options.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Scroll down inside the window, from the table to the last paragraph of the section.\nThe chapter's rules for handling material are in there.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "An invented option, not on your list: 'Scan the file with the antivirus on your workstation to see if it is known.'\nAsk of it what it does to the file as it was found.\nA scan can quarantine, rewrite or delete the file, and it leaves a trace that your tool touched it."
+            },
+            {
+              "k": "you",
+              "x": "Take the options one at a time and say in a few words what each does to the file.\nThen choose the one you could defend in the ticket, and say why."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Practise on another rule. A laptop called an address nobody knows, and you want to learn what is behind it. Choose how to find out.",
+            "data": {
+              "type": "table",
+              "title": "Address seen in an alert",
+              "h": [
+                "Item",
+                "Value"
+              ],
+              "r": [
+                [
+                  "Address",
+                  "files-share.example"
+                ],
+                [
+                  "Laptop that called it",
+                  "LAP-208, the suspect host"
+                ],
+                [
+                  "Owner of the address",
+                  "Unknown"
+                ],
+                [
+                  "Your web traffic leaves from",
+                  "The client's corporate network"
+                ]
+              ]
+            },
+            "opt": [
+              "Open the address in a browser on your own SOC workstation to see the page",
+              "Run a port scan against the address from the corporate network",
+              "Ask the user to open the address again and describe what appears",
+              "Record the address in the ticket and pass it to the intel team"
+            ],
+            "key": 3,
+            "yes": "Browsing or scanning from the client's own network tells the attacker you are looking, and the laptop is the suspect host. Recording the address and passing it on touches nothing of theirs.",
+            "no": "Ask of each option where its traffic would leave from and who could see it. The table says where yours leaves from."
+          }
+        }
+      },
+      {
+        "n": 5,
+        "kind": "fill",
+        "pts": 16,
+        "t": "Fill the chain-of-custody row for invoice_scan.exe from the tool output. The tool prints the size in bytes: give it in KB (1 KB = 1,024 bytes).",
+        "o": "The custody row for invoice_scan.exe is complete, every value taken from the tool output.",
+        "help": {
+          "why": "Chain of custody is disciplined record-keeping: one honest row per item, so the chain is not broken in hour one.",
+          "h1": "Each column of a custody row answers one question. Find the output line that answers it.",
+          "h3": "Use the chapter's list of what a custody row records. For the identifying values, read the line where the tool fingerprints the original. Mind the unit the label asks for. For the time and the final location, read the line that transfers the item."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on chain of custody"
+          },
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the line for the suspect item, for its size"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the third and fourth lines"
+          }
+        ],
+        "data": [
+          {
+            "type": "log",
+            "title": "Capture tool output, SAC-WS-031, operator soc-analyst-2",
+            "lines": [
+              "2026-07-30T02:31:05Z edr-collect memory HOST=SAC-WS-031 ref=MEM-3302-01 status=started",
+              "2026-07-30T02:33:12Z edr-liveq process_list+netstat HOST=SAC-WS-031 ref=LQ-3302-02 status=attached",
+              "2026-07-30T02:36:02Z sha256 C:\\Users\\d.cole\\Downloads\\invoice_scan.exe 9f2c44a15583a198a56b53f02cb7ca4ee688565ae09cb5b514bb5d8e88e51483 size=421888",
+              "2026-07-30T02:36:40Z copy C:\\Users\\d.cole\\Downloads\\invoice_scan.exe -> \\\\evidence\\INC-3302\\invoice_scan.exe status=ok",
+              "2026-07-30T02:37:15Z sha256 \\\\evidence\\INC-3302\\invoice_scan.exe 9f2c44a15583a198a56b53f02cb7ca4ee688565ae09cb5b514bb5d8e88e51483 match=yes"
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "label": "SHA-256 (first 12 characters)",
+            "ans": "9f2c44a15583",
+            "accept": [
+              "9f2c44a15583a198a56b53f02cb7ca4ee688565ae09cb5b514bb5d8e88e51483",
+              "9f2c44a15583..."
+            ]
+          },
+          {
+            "label": "Size (KB)",
+            "ans": "412",
+            "accept": [
+              "412 KB",
+              "412kb",
+              "412 kb",
+              "412.0",
+              "412k",
+              "412 kilobytes",
+              "412.0 KB"
+            ]
+          },
+          {
+            "label": "Collected from (full folder path)",
+            "ans": "C:\\Users\\d.cole\\Downloads",
+            "accept": [
+              "C:\\Users\\d.cole\\Downloads\\",
+              "C:\\Users\\d.cole\\Downloads\\invoice_scan.exe",
+              "SAC-WS-031 C:\\Users\\d.cole\\Downloads",
+              "SAC-WS-031, C:\\Users\\d.cole\\Downloads",
+              "SAC-WS-031 C:\\Users\\d.cole\\Downloads\\",
+              "SAC-WS-031, C:\\Users\\d.cole\\Downloads\\",
+              "C:/Users/d.cole/Downloads",
+              "C:/Users/d.cole/Downloads/"
+            ]
+          },
+          {
+            "label": "Time copied (UTC, HH:MM:SS)",
+            "ans": "02:36:40",
+            "accept": [
+              "2026-07-30T02:36:40Z",
+              "02:36:40Z",
+              "02:36:40 UTC",
+              "2026-07-30T02:36:40",
+              "2026-07-30 02:36:40",
+              "2026-07-30 02:36:40Z",
+              "2:36:40"
+            ]
+          },
+          {
+            "label": "Where it lives now",
+            "ans": "\\\\evidence\\INC-3302\\invoice_scan.exe",
+            "accept": [
+              "\\\\evidence\\INC-3302\\",
+              "\\\\evidence\\INC-3302"
+            ]
+          }
+        ],
+        "why": "A custody row says what (name, hash, size), when, from where, and where it lives now. The hash and size come from the sha256 line, the copy time from the copy line, and the final location from the copy destination. The second sha256 line, taken on the share, matches the first, which proves the copy is the file collected. The wrong-line values: 02:36:02 is when the file was hashed and 02:37:15 is the check on the copy, not the copy itself. 421888 is the size in bytes; divided by 1,024 it is 412 KB. The folder it was collected from is the Downloads path, not the evidence share.",
+        "how": {
+          "work": "At work, an L1 analyst does this for every item collected on a case: writes one custody row in the ticket from the tool's own output, so the record does not rest on anyone's recollection.",
+          "job": "Fill the custody row for the suspect file, each value taken from the tool output.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will fill five boxes of the custody row for the suspect file.\nAt the end every value can be traced to a line of the tool output."
+            },
+            {
+              "k": "where",
+              "x": "In the capture tool output, each line starts with a time, then the tool, then what it did.\nRead every line to its end before you fill a box.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph `Chain of custody for non-forensic staff`.\nIt lists what a row records. Each box on this step is one of those things.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "A row for a different item: a process list snapshot, ref LQ-5120-03, from the output of another capture.\nWhen: 18:12:40 UTC. From where: LAP-512. By whom: soc-analyst-4, in the block's title. How: edr-liveq.\nEvery value is copied from the output. A size converts the same way each time: 2,048 bytes divided by 1,024 is 2 KB."
+            },
+            {
+              "k": "you",
+              "x": "Take the boxes in order. For each, find the line of the output that holds that fact.\nWhere the output gives a size in bytes, convert it the way the box asks.\nType each value in the form the box asks for."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Practise on another capture. Fill two boxes of a custody row from the tool output. One GB is 1,073,741,824 bytes.",
+            "data": {
+              "type": "log",
+              "title": "Capture tool output, LAP-208, operator soc-analyst-1",
+              "lines": [
+                "09:02:10 collect ref=MEM-4410-01",
+                "09:05:42 saved size=8589934592",
+                "09:06:10 sha256 7d1e0b94c3a2..."
+              ]
+            },
+            "fields": [
+              {
+                "label": "Image size (GB)",
+                "key": "8",
+                "also": [
+                  "8 GB",
+                  "8gb",
+                  "8 gb",
+                  "8g",
+                  "8.0"
+                ]
+              },
+              {
+                "label": "Time collection started (UTC, HH:MM:SS)",
+                "key": "09:02:10",
+                "also": [
+                  "09:02:10Z",
+                  "09:02:10 UTC",
+                  "2026-09-02T09:02:10Z"
+                ]
+              }
+            ],
+            "yes": "8,589,934,592 bytes divided by 1,073,741,824 is 8 GB. The collection line carries the start time, 09:02:10.",
+            "no": "Divide the byte count by the number of bytes in a GB. Then read which line says the collection began."
+          }
+        }
+      },
+      {
+        "n": 6,
+        "kind": "multi",
+        "pts": 15,
+        "t": "A second suspect file was found. Tick every action that is correct for it.",
+        "o": "Every correct action for the second file is ticked, and none that alters the original.",
+        "help": {
+          "why": "Legal-hold systems are where first responders do the most damage with good intentions. The hold changes how you capture, not whether you do.",
+          "h1": "Read the tag on the folder closely. What exactly does it forbid.",
+          "h3": "Split the options into those that change, shift or remove the original and those that do not. Then ask of the remaining ones whether they still give you the evidence and a record of the hold. The chapter's capture method for disk items and its never-do list cover the rest."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the disk row of the volatility table, and the list of what you never do"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the tag's exact wording"
+          }
+        ],
+        "data": [
+          {
+            "type": "text",
+            "title": "Second suspect file, flagged by the EDR file scan",
+            "md": "`C:\\Users\\d.cole\\Documents\\Matter-4471 [LEGAL HOLD]\\Settlement_draft.pdf.exe`\n\n388,096 bytes, created 02:27:50 UTC. SHA-256 not yet recorded. The folder carries the tag: *Client legal hold, matter 4471. Do not alter, move or delete.*"
+          }
+        ],
+        "opt": [
+          "Calculate its SHA-256",
+          "Copy it to the evidence share and leave the original where it is",
+          "Move the original to the evidence share so it is safe",
+          "Write the legal-hold tag and matter number in the ticket",
+          "Delete it from the Documents folder because it is malicious",
+          "Open it to check whether it holds client data",
+          "Skip it because the folder is on legal hold",
+          "Leave the original untouched in its folder"
+        ],
+        "ans": [
+          0,
+          1,
+          3,
+          7
+        ],
+        "why": "A legal hold does not stop you capturing; it stops you altering the original. So hash it, copy it, flag the hold in the ticket and leave the original where it is. Moving or deleting breaks the hold, opening it changes it, and skipping it loses evidence that is still suspect.",
+        "how": {
+          "work": "At work, an L1 analyst does this when suspect material turns up somewhere protected, such as a folder or mailbox under legal hold: captures it without changing the original and records the hold.",
+          "job": "Tick every correct action for the second suspect file.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will tick every correct action for the second suspect file.\nAt the end you hold a list of actions you could write into the ticket, one by one."
+            },
+            {
+              "k": "where",
+              "x": "Read the whole block for the second file: the path, the size, the dates and the tag on its folder.\nTake each part in turn and note what it tells you.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the capture methods in the volatility table, then the paragraphs after it to the end of the section.\nThey say how an item is captured and how it must be handled.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "example",
+              "x": "Invented: a stock list with four items, and a task to tick every item that is perishable.\nWrite the test as a question first: does this go off?\nAsk it of each item in turn, and tick every item that passes, not only the first."
+            },
+            {
+              "k": "you",
+              "x": "Go down the options one at a time.\nFor each, ask what it changes, what it keeps and what it records.\nTick the options you could defend in the ticket, and leave the rest."
+            },
+            {
+              "k": "check",
+              "x": "A right tick adds to your score and a wrong tick takes one right tick away. A correct action you miss also costs you, so do not stop at the first one you find. Full marks need exactly the right set."
+            }
+          ],
+          "try": {
+            "kind": "multi",
+            "q": "Practise on another rule: a cloud audit log keeps 14 days of entries. The activity under investigation began 11 days ago and the host is still being captured. Tick every correct action.",
+            "opt": [
+              "Export the earliest slice first, since it rolls off soonest",
+              "Wait until the case is closed, because logs last two weeks",
+              "Export the slice for the host and user and pin it to the case",
+              "Trim the export to the lines you think matter and discard the rest",
+              "Write the date the oldest entries roll off in the ticket"
+            ],
+            "key": [
+              0,
+              2,
+              4
+            ],
+            "yes": "Entries older than the keeping period are gone for good, so the oldest slice goes first, the whole slice is pinned to the case and the roll-off date is written down. Waiting or trimming loses what cannot be got back.",
+            "no": "Work out how many days of the log are left. Then ask which actions keep what would soon be lost and which throw some of it away."
+          }
+        }
+      },
+      {
+        "n": 7,
+        "kind": "fill",
+        "pts": 15,
+        "t": "The protocol allows eight minutes of capture before containment. How many whole minutes passed from the first capture to the isolation in this run?",
+        "o": "The length of the capture is worked out in whole minutes from the ticket timeline.",
+        "help": {
+          "why": "The sequence and its timing are part of the record. Knowing where the time went is how the next run gets inside the allowance.",
+          "h1": "You need two rows only: the earliest capture action and the isolation.",
+          "h3": "Find the earliest capture row and the isolation row. Subtract one time from the other and drop the seconds. Compare your figure with the allowance, and look at the gaps between rows to see where the time went."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the timed lines, and the note on isolation"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the top and bottom rows"
+          }
+        ],
+        "data": [
+          {
+            "type": "table",
+            "title": "INC-3302 ticket timeline, 30 July 2026",
+            "h": [
+              "Time (UTC)",
+              "Action"
+            ],
+            "r": [
+              [
+                "02:31:05",
+                "Memory collection started"
+              ],
+              [
+                "02:33:12",
+                "Process list and network snapshot attached"
+              ],
+              [
+                "02:36:02",
+                "invoice_scan.exe hashed"
+              ],
+              [
+                "02:36:40",
+                "invoice_scan.exe copied to the evidence share"
+              ],
+              [
+                "02:39:30",
+                "SIEM export, 24 hours for host and user, pinned (waited in the export queue)"
+              ],
+              [
+                "02:41:48",
+                "Chain-of-custody table saved"
+              ],
+              [
+                "02:43:21",
+                "Host isolated through the EDR"
+              ]
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "label": "Whole minutes, first capture to isolation",
+            "ans": "12",
+            "accept": [
+              "12 min",
+              "12 minutes",
+              "12m",
+              "12 mins",
+              "12min",
+              "12mins",
+              "twelve",
+              "twelve minutes",
+              "12 whole minutes"
+            ]
+          }
+        ],
+        "why": "02:31:05 to 02:43:21 is 12 minutes 16 seconds. The run missed the eight-minute allowance by about four minutes, mostly in the 2 min 50 s wait for the SIEM export and the 2 min 50 s before the file was hashed. The fix is to start the export while the memory collection runs, not to skip capture. The count starts at the first capture action, 02:31:05, not at the alert's 02:29:41, and the 16 seconds left over are not rounded up.",
+        "how": {
+          "work": "At work, an L1 analyst does this when closing the capture: times the run from the ticket timeline and notes where it went over, because the sequence and its timing are part of the record.",
+          "job": "Work out how many whole minutes passed from the first capture action to the cut-off.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will work out how long the capture ran, from its first action to the cut-off, in whole minutes.\nAt the end you have one figure to hold against the allowance."
+            },
+            {
+              "k": "where",
+              "x": "`INC-3302 ticket timeline, 30 July 2026` has seven rows, each a time and an action.\nRead every row, from the top to the bottom, and see what each action is.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "The worked example shows a timed packet, one action per line, counted from 00:00.\nThat is the run this one is measured against.",
+              "on": "reading:Worked example"
+            },
+            {
+              "k": "example",
+              "x": "Invented run: first capture action at 14:05:50, host cut off at 14:12:10.\nFrom 14:05:50 to 14:11:50 is 6 full minutes, and 20 seconds are left over. Whole minutes passed: 6.\nCount full minutes only; the seconds left over are dropped, not rounded up."
+            },
+            {
+              "k": "you",
+              "x": "Write down the time on the top row and the time on the cut-off row.\nSubtract hours and minutes first. Then look at the seconds: if the end seconds are smaller than the start seconds, take one minute off.\nType the number of whole minutes in the box."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Practise on another timeline. Work out the whole minutes from the first capture action to the cut-off, and the seconds left over.",
+            "data": {
+              "type": "table",
+              "title": "Practice ticket timeline",
+              "h": [
+                "Time (UTC)",
+                "Action"
+              ],
+              "r": [
+                [
+                  "21:40:30",
+                  "Memory collection started"
+                ],
+                [
+                  "21:44:10",
+                  "Suspect file hashed"
+                ],
+                [
+                  "21:49:15",
+                  "Host cut off through the EDR"
+                ]
+              ]
+            },
+            "fields": [
+              {
+                "label": "Whole minutes, first capture to cut-off",
+                "key": "8",
+                "also": [
+                  "8 min",
+                  "8 minutes",
+                  "8m",
+                  "8 mins",
+                  "eight"
+                ]
+              },
+              {
+                "label": "Seconds left over",
+                "key": "45",
+                "also": [
+                  "45 seconds",
+                  "45s",
+                  "45 secs"
+                ]
+              }
+            ],
+            "yes": "21:40:30 to 21:49:15 is 8 minutes 45 seconds. Count 8 whole minutes and the 45 seconds left over are dropped, not rounded up.",
+            "no": "Subtract the first time from the last. Take the hours and minutes first, then check the seconds: they decide what is left over."
+          }
+        }
+      },
+      {
+        "n": 8,
+        "kind": "write",
+        "pts": 10,
+        "min_words": 25,
+        "t": "Write the two-line ticket note for an impatient client, explaining why SAC-WS-031 stayed online during capture. Say what the capture is protecting while the host stays up, why that evidence matters to the client, and how many minutes the capture takes.",
+        "o": "Two lines tell the client why the host stayed online and at what point it is isolated.",
+        "help": {
+          "why": "A client who does not understand a delay will push to skip it. A plain note keeps the protocol and the relationship.",
+          "h1": "The client asked one question. Answer it in their terms, not yours.",
+          "h3": "Say what the case shows about harm spreading, using its facts. Say which short-lived material the capture is taking while the host stays up, and why the client's own lawyers may need it. Say how long the capture takes, and at what point the host is isolated."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Why this matters",
+            "find": "what the capture buys the organisation"
+          },
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the sentence on active harm"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the client's question"
+          }
+        ],
+        "data": [
+          {
+            "type": "text",
+            "title": "Message from the client at 02:34 UTC",
+            "md": "\"Why is SAC-WS-031 still online? Isolate it now.\""
+          }
+        ],
+        "must": [
+          [
+            "SAC-WS-031"
+          ],
+          [
+            "memory",
+            "ram",
+            "volatile"
+          ],
+          [
+            "isolat",
+            "contain",
+            "offline",
+            "disconnect",
+            "quarantin"
+          ],
+          [
+            "after",
+            "before",
+            "once",
+            "as soon as",
+            "first",
+            "when",
+            "then",
+            "until",
+            "moment",
+            "finish",
+            "complet",
+            "done"
+          ],
+          [
+            "evidence",
+            "legal",
+            "proof",
+            "court",
+            "counsel",
+            "lawyer",
+            "prove",
+            "insur",
+            "regulat"
+          ],
+          [
+            "eight",
+            "8 min",
+            "minutes",
+            "mins"
+          ]
+        ],
+        "model": "SAC-WS-031 stays online while the capture, planned to take about eight minutes, takes its memory, live connections and the malware file in order, before anything on it changes; no files are being encrypted and no other host is affected. We isolate it as soon as the capture is done, so that you and your counsel have clean evidence you can rely on.",
+        "how": {
+          "work": "At work, an L1 analyst does this when a client pushes for isolation in the middle of a capture: writes a short, plain ticket note saying why the host is still up and when it goes down.",
+          "job": "Write the two-line ticket note telling the client why the host stays online and at what point it comes down.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write a two-line note answering the client's 02:34 message.\nAt the end the client can see why you did not do what they asked straight away."
+            },
+            {
+              "k": "where",
+              "x": "The client's message asks one question and gives one order.\nYour note answers the question and says at what point the order will be carried out. Name things as the case does.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Read the closing sentence of this section.\nIt says what an organisation gains from the capture, which is what your note has to put in a client's terms.",
+              "on": "reading:Why this matters"
+            },
+            {
+              "k": "example",
+              "x": "Invented, for a client who asks why a laptop has not been wiped yet.\nA note is two lines: line one answers the question asked, line two says what happens next.\nEach line is one sentence a client could read aloud, with no jargon."
+            },
+            {
+              "k": "you",
+              "x": "Follow the list the step's question gives, one item at a time, and tick each off as you write it.\nPut the answer to the client's question in line one and what happens next in line two.\nWrite 25 words or more, in words a client would use."
+            },
+            {
+              "k": "check",
+              "x": "The check reads for the facts a good note names, not for style or tone. Compare yours with the model answer on submitting. Your answer is final, so read your note through."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Practise on another note. A client messages 'Why is the shared mailbox ops-desk still open? Close it now.' Which sample note does what this step asks: why it stays open, what the wait protects, how long it takes and at what point it closes?",
+            "opt": [
+              "ops-desk stays open for about 20 min and it closes the second the copy ends; we are following our standard process and need you to wait.",
+              "ops-desk stays open for about 20 min while its mail is copied for the case, and it closes as the copy ends so your auditors get a full set.",
+              "ops-desk stays open while its mail is copied for the case, and it closes the second the copy ends so your auditors get a full, unaltered set.",
+              "ops-desk stays open for about 20 min while its mail is copied for the case, so your auditors get a full, unaltered set of it, as we promised."
+            ],
+            "key": 1,
+            "yes": "It names the mailbox, says why it stays open and what the wait protects, gives about 20 min and says it closes as the copy ends. Each other note leaves one of these out.",
+            "no": "Look for four things in each note: why it stays open, what the wait protects for the client, how long it takes and at what point it closes. Check which one each note lacks."
+          }
+        }
+      }
+    ]
+  },
+  "task": {
+    "title": "Check the capture on a live malware case",
+    "obj": "The capture on the affected workstation is checked end to end: the order of action, the handling of both suspect files, the custody row and the timing, with a note the client can accept.",
+    "owner": "Incident Responder",
+    "hrs": 1.0,
+    "skill": "Capturing what a live host holds, in the right order, and keeping chain of custody.",
+    "card": {
+      "do": "You take a live malware case on a legal-sector workstation. You decide what happens first, put the five kinds of material in capture order, handle two suspect files and fill a custody row. You then time the run and answer the client.",
+      "read": "Chapter sections Concepts and Worked example. In the lab: the alert, the EDR snapshots, the capture tool output and the ticket timeline.",
+      "deliver": "A checked capture packet record with its custody row, and a two-line client note."
+    },
+    "subs": [
+      {
+        "code": "EVD-PKT",
+        "name": "Capture packet record and custody row",
+        "fmt": "Platform (automatic)"
+      },
+      {
+        "code": "CLI-NOTE",
+        "name": "Client note",
+        "fmt": "Platform (automatic)"
+      }
+    ],
+    "krs": [
+      {
+        "t": "The first action and the capture order are settled ahead of any change to the host",
+        "steps": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "t": "Both suspect files are handled and recorded without altering an original",
+        "steps": [
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "t": "The run is timed against the allowance and explained to the client",
+        "steps": [
+          7,
+          8
+        ]
+      }
+    ],
+    "msg": {
+      "at": 5,
+      "role": "L2 Analyst",
+      "text": "I am picking up INC-3302 from here. I want to know what family invoice_scan.exe belongs to so I can brief the client. The fastest way is a public sandbox. Can you upload the copy we took and send me the report link?",
+      "opt": [
+        "I won't upload it. I'll send you its SHA-256 so you can search the intelligence sources on that instead.",
+        "Uploading it now. A full sandbox report will tell us more than any lookup, and the briefing can't wait.",
+        "I'll upload it when the host has been cut off, so the attacker can't react to seeing the sample appear."
+      ],
+      "ans": 0,
+      "why": "A hash lets you query intelligence sources without uploading. A public upload can tip off an attacker watching for their own sample, and may leak client data if the file is a weaponised legal document.",
+      "reasons": [
+        "L2 gets an answer from the hash where one exists, and nothing leaves the evidence share.",
+        "The sample is now public. The attacker may see it, and a file from a legal-sector client has left your control.",
+        "Isolation deals with the tip-off on this one host. The exposure of client data is the same whenever you upload."
+      ],
+      "ref": "Concepts"
+    },
+    "converted": true
+  },
+  "written": [
+    "Case data for Lab 1.5: the source points to the sac-malware scenario, which is not supplied; the platform wrote the alert ALR-5211, the process and network snapshots and the tool output on SAC-WS-031 / d.cole / invoice_scan.exe / INC-3302.",
+    "The file hash is a synthetic value that is made up; the size 421,888 bytes is 412 KB. The C2 address 198.51.100.23 is a documentation address.",
+    "The platform cannot time a learner or run a console, so 'execute the capture in 8 minutes' becomes four steps on a captured run by another analyst: pick the order of action, order the five evidence types, handle the file, fill the custody row; 'time within 8 minutes' becomes reading a ticket timeline (12 min 16 s, written by the platform).",
+    "The legal-hold trap file (Settlement_draft.pdf.exe in a Matter-4471 folder, 388,096 bytes) is written by the platform; the chapter only says a second suspect file sits in a folder with a legal-hold tag.",
+    "The automatic fail (opening, executing or uploading a suspect file) cannot be a critical verdict step, so it is represented by wrong options in steps 2, 4 and 6; no step is marked critical.",
+    "Desk build (15 Dec 2026): step 1 changed from read-and-tick to a six-option multi on whether the capture protocol applies (4 points, taken from the custody row, step 5, now 16; rubric 44/16/15/15/10). The case notes gain two facts: d.cole keeps matter files on the workstation, and the Shift Lead triaged ALR-5211 as a likely true positive and opened INC-3302. Step 3: the instruction says to type each item as the list writes it, and every list wording is accepted. Step 5: the instruction gives the KB conversion (1 KB = 1,024 bytes), the folder label says 'full folder path', wider accepted forms, and the 'why' names the wrong-line values. Step 7: wider accepted forms. Step 8: the instruction now names the host and asks for everything the check looks for; more synonyms in the required groups. A 'Show me how' guide on every step.",
+    "Guide content (batch 3, 22 Dec 2026): every step rewritten in the points, chips, job and practice-item shape; practice fills use another capture and another host. No person has reviewed it.",
+    "Guide content (batch 3, round 1 fixes, 22 Dec 2026): practices rebuilt for steps 1 (other triggers), 3 (a stored mailbox archive kept longest), 4 (a memory image) and 6 (a cloud audit log); cards of steps 4 and 6 no longer state the end state or the three tests; step 5's example uses another host; 'Practise on' in steps 2, 3, 5 and 7. No person has reviewed it.",
+    "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practices of steps 1, 2, 4 and 8 use other kinds of statement, options and distractors; examples of steps 2, 4, 6 and 8 changed (other counts, a scan trap, a neutral loop, a layout of labels); the step 6 you card is a loop for every option. No person has reviewed it.",
+    "Guide content and facts (V1-C05 pass, 23 Dec 2026): the specialist's error on isolation fixed everywhere it appeared (reading table and failure mode 1, step 2 option and explanation, step 3 explanation, step 8 question and model answer): EDR isolation cuts the network and leaves the machine running, so memory survives it; a shutdown or reimage loses memory. The answer key of no step changed. Practices rebuilt for steps 2, 3, 4, 5 and 8 on other rules, with no right option the longest; step 5's practice lines are under 36 characters; cards of steps 1, 2, 4, 6, 7 and 8 no longer name the paragraph, rows or sentence that settle the answer; the step 8 cards no longer list the content to say or the facts the check looks for. No person has reviewed it.",
+    "23 Dec 2026, repair round (V1-C05): the reading's worked example now shows another case (q2_statement.exe on SAC-WS-014, 287 KB, a Temp folder, INC-3187, a made-up hash prefix) so no custody value can be copied from it; the 'check against the worked example' lines were removed from step 5's hint and explanation. Step 1: the case note and option 6 no longer contradict each other about who was first on scene. Step 2: the five options now have one length; the explanation says the live session is a recon command and a connection, and that a few minutes of capture cost little here. Step 4: the five options now have one length and shape, and the last decoy is a near-miss (open the copy). Step 8: the model says the capture is planned to take about eight minutes, and that no files are being encrypted and no other host is affected. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+  ]
+}

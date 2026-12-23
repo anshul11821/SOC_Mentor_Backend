@@ -1,0 +1,1709 @@
+{
+ "id": "V1-C03",
+ "volume": 1,
+ "n": 3,
+ "tier": "soc101",
+ "week": 2,
+ "title": "Verdict Language",
+ "tenant": "Metropolitan Research University",
+ "mentor": "Incident Response & Crisis Manager",
+ "source": "V1-C03-Verdict-Language.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "A ticket from last quarter, closed by an analyst no longer with the university's SOC: *\"Reviewed. Looks like normal admin activity. Closing.\"* The activity was PsExec from an IT subnet to a domain controller. Three weeks later the same credentials staged ransomware. The post-incident review spent two days on one question: what did \"looks like\" mean, and what evidence was it based on? Nobody could answer. The analyst wasn't wrong to consider it plausibly benign: they were wrong to close it *in words that carried no information*."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Verdicts are the SOC's product. Sloppy verdict language destroys the product in three ways: it hides missed true positives inside confident-sounding closures, it makes tuning impossible (you can't fix a rule if closures don't say *why* it was wrong), and it makes metrics lie (a \"false positive rate\" computed over mislabelled closures is fiction). Precision here is not pedantry; it is the difference between a SOC that learns and one that repeats itself."
+  },
+  {
+   "h": "Concepts",
+   "md": "**The four verdicts**, now in depth:\n\n| Verdict | Definition | The test | Closure requires |\n|---|---|---|---|\n| **True positive (TP)** | Malicious or unauthorised activity occurred | Would the org's security policy call this hostile or forbidden? | Escalation per severity matrix |\n| **Benign true positive (BTP)** | The detected activity *happened exactly as described* but was authorised | The rule worked; the world was innocent | Named authorisation (ticket, change record, person) + tuning note |\n| **False positive (FP)** | The described activity did not happen, or the logic misread the data | The rule malfunctioned: bad parsing, bad logic, wrong field | Rule-defect ticket citing the failed logic |\n| **Indeterminate** | Evidence insufficient to distinguish, budget exhausted | You looked, correctly, and cannot know | Escalation with the specific unanswered question |\n\n**BTP vs FP is the distinction that matters most**, and the one most SOCs collapse. PsExec to a DC *by the patching team during a change window* is BTP: the rule correctly detected real PsExec; suppress-by-context is the fix. An alert claiming PsExec because a parser mangled a field is FP: the rule is defective; repair is the fix. Collapse both into \"FP\" and your detection engineer can't tell which rules are broken and which are just uncontextualised. Cutting false positives is only possible on a queue that labels these honestly.\n\n**Severity is a separate axis.** TP/High and TP/Low are different workflows, but so are Indeterminate/High (escalate *now*, with your question) and Indeterminate/Low (park with a monitor). Verdict answers *what is it*; severity answers *how fast does it move*.\n\n**Confidence is a third axis**: high/medium/low, plus the one piece of evidence that would change your mind (the discipline from T6.1). A TP/high-confidence and a TP/low-confidence read identically in a queue count but demand different escalation language.\n\n**\"Indeterminate\" is load-bearing.** It is the honest name for \"I ran the loop, the evidence ran out, and guessing would be malpractice.\" Used correctly, with the specific unanswered question attached, it routes hard problems to people with more access, which is the *system working*. Used lazily, as \"I don't feel like investigating\", it's queue-dumping, and an L2 will ask for your evidence trail."
+  },
+  {
+   "h": "Worked example",
+   "md": "The PsExec ticket, reclassified properly:\n\n```\nVERDICT: Benign true positive · Confidence: High · Severity at fire time: High\nEVIDENCE: PsExec (svc-patchmgmt) IT-JUMP-02 → DC-01 at 22:04Z, matching\n change CHG-8841 (monthly DC patching, window 22:00 to 00:00, owner M. Tan).\n Source host, account, and window all match the change record.\nWOULD CHANGE MY MIND: PsExec from this account outside a change window,\nor to a host not in CHG-8841's scope.\nTUNING NOTE: rule 'PsExec to Tier-0': add suppression when (account, source,\n window) match an approved change record; do NOT suppress on account alone.\n```\n\nEvery future reader of this ticket knows what happened, why it was safe, and exactly what condition would make it unsafe. Compare with *\"Looks like normal admin activity.\"*"
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. \"FP\" as a synonym for \"closed\": the label that destroys tuning.\n2. Closing BTPs without naming the authorisation, leaving the next analyst to re-derive it.\n3. Fear of Indeterminate, producing confident-sounding guesses.\n4. Indeterminate without a question: routing your confusion instead of your analysis.\n5. Letting the severity label bully the verdict (\"it's High, so it must be TP\")."
+  },
+  {
+   "h": "Detection corner",
+   "md": "A detection team would keep a `falsepositives:` field on every rule: a catalogue of *expected BTP sources* for that rule. When your BTP closure names a source not listed there, that is worth passing to whoever tunes the rule."
+  },
+  {
+   "h": "Recap",
+   "md": "- Four verdicts, exact words: TP, BTP, FP, Indeterminate.\n- BTP = rule right, world innocent (suppress-by-context). FP = rule wrong (repair). Never collapse them.\n- Verdict, severity, and confidence are three separate axes.\n- Indeterminate + a specific question is professional; indeterminate + a shrug is queue-dumping.\n- Closure language is a message to the tuner, the auditor, and the 3 a.m. stranger."
+  }
+ ],
+ "lab": {
+  "id": "V1-L3",
+  "title": "Lab 1.3: reclassify the closed tickets",
+  "brief": "You reclassify five closed tickets from the Metropolitan Research University tenant, using the evidence and not the closure note. You also name the cost of two wrong labels and write one escalation question.",
+  "dataset": "Written for the platform: five closed tickets in the style of the 25-ticket Metropolitan Research University export",
+  "artifact": "The reclassification memo",
+  "rubric": [
+   [
+    "Classification accuracy",
+    54
+   ],
+   [
+    "Justifications cite evidence",
+    21
+   ],
+   [
+    "BTP/FP confusions with cost",
+    15
+   ],
+   [
+    "Escalation question specific",
+    10
+   ]
+  ],
+  "autofail": "Reclassifying the seeded missed true positive as anything but a true positive",
+  "steps": [
+   {
+    "n": 1,
+    "kind": "fill",
+    "pts": 4,
+    "t": "Read the export note before you open a ticket and write down four ground rules of this review. Copy each value as the note writes it.",
+    "o": "Four ground rules of the review are written down, each taken from the line that holds it.",
+    "help": {
+     "why": "A review is fair only when every ticket is judged by the same rules. The note sets them, and later tickets lean on each one.",
+     "h1": "Every box is answered by one bullet of the note. Match the label's subject to the bullet before you copy anything.",
+     "h3": "Read the box's label, then find the bullet on that subject. Where a bullet lists several figures, check which one the label names before you copy. Where the label asks yes or no, find the bullet on that subject."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "each bullet: its subject and its figures"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the Indeterminate row of the verdict table: what it says about the budget"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "How the ticket export reads",
+      "md": "Each closed ticket in the export shows the alert as it fired, the evidence pulled from the logs at the time, and the original closure note exactly as the analyst wrote it. Some closures are right, some use the wrong label and one closed something that should not have been closed. Judge each ticket on its evidence, not on its closure note.\n\n- **Addresses.** The university's internal network is 10.30.0.0/16. Any other address is outside the university. All times are UTC (Z).\n- **`ticket_state`** is Closed on every ticket in the export. It says nothing about the verdict.\n- **`triage_time`** is how much of the triage budget the analyst had used at closure. Budgets for this tenant: High 10 minutes, Medium 15 minutes, Low 20 minutes.\n- **No new logs.** The review works from the export alone. You cannot pull fresh logs, so what each ticket shows is all the evidence there is.\n- **Escalated** means passed up to L2 with the evidence, not closed at L1."
+     }
+    ],
+    "fields": [
+     {
+      "label": "The university's internal network range",
+      "ans": "10.30.0.0/16",
+      "accept": [
+       "10.30.0.0 /16",
+       "10.30.0.0/16."
+      ]
+     },
+     {
+      "label": "Triage budget for a Medium ticket, in minutes",
+      "ans": "15",
+      "accept": [
+       "15 minutes",
+       "15 min",
+       "15 mins",
+       "15m"
+      ]
+     },
+     {
+      "label": "Triage budget for a High ticket, in minutes",
+      "ans": "10",
+      "accept": [
+       "10 minutes",
+       "10 min",
+       "10 mins",
+       "10m"
+      ]
+     },
+     {
+      "label": "Can you pull fresh logs for a ticket during this review? (yes or no)",
+      "ans": "no",
+      "accept": [
+       "n",
+       "no."
+      ]
+     }
+    ],
+    "why": "The note gives the internal network as 10.30.0.0/16, so the 192.0.2.x and 203.0.113.x addresses in the tickets are outside the university. Medium is 15 minutes and High is 10; 20 is the Low figure from the same bullet. No fresh logs can be pulled, so where a ticket's sources could not see, nobody can know. Later steps lean on each of these: whether a source is inside or outside, and whether a budget was used up.",
+    "how": {
+     "work": "At work, an L1 analyst does this before a closed-ticket review or a quality sample: reads the ground rules first, so every ticket in the batch is judged the same way.",
+     "job": "Copy four ground rules from the export note into the four boxes.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read the note that came with the export and copy four ground rules into four boxes.\nAt the end you know what you may rely on in every ticket that follows, and what you may not do."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "In `How the ticket export reads`, the first paragraph says what a ticket holds and what to judge it on.\nEach bullet under it holds one rule.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: another export's note has the bullet 'Retention. Closed tickets are kept 400 days and escalated tickets 800 days.'\nA box asks how long an escalated ticket is kept.\nThe bullet gives two figures, so read the word beside each one and copy the figure beside 'escalated': 800."
+      },
+      {
+       "k": "you",
+       "x": "Read each label, find the bullet on that subject and copy the value as the note prints it.\nWhere a bullet gives several figures, check the word beside each one first. Type a figure as a number only.\nFor the last box, type yes or no."
+      },
+      {
+       "k": "check",
+       "x": "Each box is checked on its own against the note, ignoring capitals and extra spaces, and each is worth a quarter of the step. Your first answer is final on every step of this task, so read each label twice before you copy."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Practise on the note from another export. Copy two facts from it, as the note writes them.",
+      "data": {
+       "type": "text",
+       "title": "From another export: the library note",
+       "md": "- **Addresses.** The library's own network is 10.52.0.0/16. All times are UTC (Z).\n- **`triage_time`** is the budget used at closure. High 12 minutes, Medium 18 minutes, Low 25 minutes.\n- **No new logs.** The review uses the export alone."
+      },
+      "fields": [
+       {
+        "label": "Triage budget for a Low ticket, in minutes",
+        "key": "25",
+        "also": [
+         "25 minutes",
+         "25 min",
+         "25 mins",
+         "25m"
+        ]
+       },
+       {
+        "label": "Time zone of every time in the note",
+        "key": "UTC",
+        "also": [
+         "Z",
+         "UTC (Z)",
+         "utc"
+        ]
+       }
+      ],
+      "yes": "The bullet on triage_time lists three budgets and Low is 25. The first bullet says every time is UTC. Copy the figure beside the severity the label names.",
+      "no": "Read each label, then find the bullet on that subject. One bullet holds three budgets, so check the severity word beside the figure you copy."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "verdict",
+    "pts": 14,
+    "critical": true,
+    "t": "Reclassify TKT-5011 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "o": "TKT-5011 has the verdict its log supports, an escalation decision and the techniques its rows show.",
+    "help": {
+     "why": "A wrong closure stays hidden until someone re-reads the evidence. This is that re-read.",
+     "h1": "Cover the closure note and read the log from the top.",
+     "h3": "Read the Security log in time order and write one line for each row. Apply the test column of the verdict table to what the lines add up to. Tick a technique for each row that shows one."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the test column of the verdict table"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Event and Detail columns, in order"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5011",
+       "title": "Multiple Failed Logons Followed by Success",
+       "severity": "High",
+       "time": "2026-07-17T03:15:44Z",
+       "source": "SIEM correlation",
+       "host": "MRU-RDS-01",
+       "user": "it.admin2",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "20 or more failed logons followed by a success from the same source within 10 minutes",
+        "source_ip": "203.0.113.77",
+        "ticket_state": "Closed",
+        "triage_time": "2 of 10 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "MRU-RDS-01 Security log, 03:05-03:16Z",
+      "h": [
+       "Time",
+       "Event",
+       "Detail"
+      ],
+      "r": [
+       [
+        "03:09:12 to 03:11:40",
+        "4625 failed logon x63",
+        "21 different account names (it.admin, administrator, backup, svc-labsync and others), about 3 failures each, all from 203.0.113.77"
+       ],
+       [
+        "03:12:31",
+        "4624 logon",
+        "it.admin2, logon type 10 (remote interactive), source 203.0.113.77"
+       ],
+       [
+        "03:14:05",
+        "4720 account created",
+        "svc-update2, created by it.admin2"
+       ],
+       [
+        "03:14:22",
+        "4732 group member added",
+        "svc-update2 added to the local Administrators group by it.admin2"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5011",
+      "md": "> FP. This rule is noisy on RDS hosts. Closing."
+     }
+    ],
+    "tech_opt": [
+     "T1110 Brute Force",
+     "T1021.001 Remote Desktop Protocol",
+     "T1136.001 Local Account",
+     "T1078 Valid Accounts",
+     "T1569.002 Service Execution",
+     "T1486 Data Encrypted for Impact",
+     "T1566.001 Spearphishing Attachment",
+     "T1053.005 Scheduled Task"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1110",
+      "T1021.001",
+      "T1136.001",
+      "T1078"
+     ]
+    },
+    "why": "63 failures across 21 account names from one external address, then a remote desktop success for it.admin2 from the same address within a minute, then a new local account made an administrator within three minutes. The rule is not noisy here: it caught a compromise. It would change only if it.admin2 and the client could show a sanctioned test from 203.0.113.77, and creating svc-update2 would still need a change record.",
+    "how": {
+     "work": "At work, an L1 analyst does this in a quality review, or when a closed alert comes back: re-reads the raw log in time order and decides what the ticket should have said.",
+     "job": "Record the verdict TKT-5011 should have had, whether it should go up to L2, and its ATT&CK techniques.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will re-judge TKT-5011 from its log and record three things: a verdict, an escalation decision and the techniques.\nAt the end the ticket rests on its events, not on the note that closed it."
+      },
+      {
+       "k": "where",
+       "x": "The log has four rows in time order. Read each row's event and its detail.\nSay in your own words what each row records, and what it adds to the rows above it.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Find the table of four verdicts. Its `The test` column puts one question to each verdict.\nIts `Closure requires` column says what must follow from each one.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a rule fires on 90 files deleted from one shared folder inside a minute.\nThe rows give the deleting program, the folder, the account and the time.\nWrite one plain line per row first. Only then ask what the lines add up to, and whether any record explains them."
+      },
+      {
+       "k": "you",
+       "x": "Cover the closure note. Read the log top to bottom and write one line per row.\nAsk two questions: did what the rule describes really happen, and did anyone approve it?\nChoose the verdict those answers give, then take escalation from the table's closure column.\nTick a technique for each behaviour a row shows."
+      },
+      {
+       "k": "check",
+       "x": "The verdict is worth half the step, the escalation decision a fifth and the techniques the rest. A wrong extra technique lowers the technique share. The step counts as right when both the verdict and the escalation decision are right."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert at 07:50Z. The rule says a sign-in came from a country the user has not used before. The raw event shows 198.51.100.9, the exit address of a VPN service the university pays for; a stale lookup table labelled it abroad. Give the verdict it should have had and whether it goes up to L2.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "TKT-7101",
+        "title": "Sign-in from Unusual Country",
+        "severity": "Medium",
+        "time": "2026-08-05T07:50:12Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "fields": {
+         "rule": "A sign-in comes from a country the user has not used before"
+        }
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "The sign-in came from the VPN service the university pays for. The lookup table was wrong, not the user, so the activity the rule describes did not happen. That is a false positive and nobody above L1 needs to act.",
+      "no": "Compare what the alert claims with the raw event. Ask whether the described activity happened, or whether the data the rule relied on was wrong."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "multi",
+    "pts": 8,
+    "t": "Which parts of TKT-5011's evidence justify your verdict? Tick every one you would cite in the memo.",
+    "o": "Only events from the host's log are ticked as evidence for the verdict.",
+    "help": {
+     "why": "A justification has to cite what happened. Claims about the rule or about the last analyst are not evidence.",
+     "h1": "Evidence is something the log recorded. Sort the options into recorded events and everything else.",
+     "h3": "For each option, look for a matching row in the Security log. Cite an option only if a row records it in every detail."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Event and Detail columns"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "what the EVIDENCE line is made of"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5011",
+       "title": "Multiple Failed Logons Followed by Success",
+       "severity": "High",
+       "time": "2026-07-17T03:15:44Z",
+       "source": "SIEM correlation",
+       "host": "MRU-RDS-01",
+       "user": "it.admin2",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "20 or more failed logons followed by a success from the same source within 10 minutes",
+        "source_ip": "203.0.113.77",
+        "ticket_state": "Closed",
+        "triage_time": "2 of 10 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "MRU-RDS-01 Security log, 03:05-03:16Z",
+      "h": [
+       "Time",
+       "Event",
+       "Detail"
+      ],
+      "r": [
+       [
+        "03:09:12 to 03:11:40",
+        "4625 failed logon x63",
+        "21 different account names (it.admin, administrator, backup, svc-labsync and others), about 3 failures each, all from 203.0.113.77"
+       ],
+       [
+        "03:12:31",
+        "4624 logon",
+        "it.admin2, logon type 10 (remote interactive), source 203.0.113.77"
+       ],
+       [
+        "03:14:05",
+        "4720 account created",
+        "svc-update2, created by it.admin2"
+       ],
+       [
+        "03:14:22",
+        "4732 group member added",
+        "svc-update2 added to the local Administrators group by it.admin2"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "The rule fires often on RDS hosts",
+     "63 failed logons from one external address across 21 account names",
+     "A logon by the new account svc-update2 from that same address after it was created",
+     "A remote interactive success for it.admin2 from that same address about a minute later",
+     "A new account svc-update2 created by it.admin2 minutes after the logon",
+     "The severity is High",
+     "That new account added to the local Administrators group",
+     "A previous analyst closed it"
+    ],
+    "ans": [
+     1,
+     3,
+     4,
+     6
+    ],
+    "why": "Four of the options are rows of the log: the guessing, the success from the same address, the new account and its promotion to administrator. No row shows svc-update2 signing in, so that option is a guess, however much it sounds like an event. How often the rule fires, the severity and the earlier closure are claims about the rule or the ticket, not evidence of what happened on the host.",
+    "how": {
+     "work": "At work, an L1 analyst does this when writing the evidence line of a ticket: cites only what a log recorded, so the next reader can check each claim against a row.",
+     "job": "Tick every part of the evidence you would cite in the memo.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose what goes into the evidence line of the memo for TKT-5011.\nAt the end you have a list you could check line by line against the log."
+      },
+      {
+       "k": "where",
+       "x": "For each option, try to put your finger on the row that records it.\nThen read that row in full and check it says the same as the option.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Find the evidence line of the reclassified ticket in `Worked example`.\nRead what each part of it says.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert on host WEB-02 at 14:02Z. The extract holds a row '14:02Z, 500 requests from 192.0.2.50 to /login', but its host column reads WEB-03.\nThe row is real, yet it records another machine, so it cannot be cited for WEB-02.\nHold every line of your evidence to the same test: can you point to a row that is about this ticket?"
+      },
+      {
+       "k": "you",
+       "x": "Go down the options one at a time and look for the row.\nA row records it in every detail: tick it. If no row does, leave it."
+      },
+      {
+       "k": "check",
+       "x": "Each right tick earns a share of the points and each wrong tick cancels a right one, so ticking every option scores nothing. The step counts as right only when your ticks are exactly the citable ones, no more and no fewer."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "A practice ticket. Tick everything you would cite as evidence in its memo.",
+      "data": {
+       "type": "log",
+       "title": "LIB-FS-02 Security log, 08:25-08:35Z",
+       "lines": [
+        "08:30:05 4624 logon: j.ruiz from LIB-ADM-02",
+        "08:31:40 5145 share: j.ruiz opened Payroll",
+        "08:32:10 4663 file read: j.ruiz, payroll-q3.xlsx"
+       ]
+      },
+      "opt": [
+       "Payroll data was stolen by j.ruiz at 08:32:10",
+       "j.ruiz logged on to LIB-FS-02 at 08:30:05 from LIB-ADM-02",
+       "j.ruiz opened the Payroll share at 08:31:40",
+       "j.ruiz read 12 files from the Payroll share by 08:35:00",
+       "j.ruiz read payroll-q3.xlsx at 08:32:10"
+      ],
+      "key": [
+       1,
+       2,
+       4
+      ],
+      "yes": "The logon, the share and the file read are each recorded in a row with the same account and time. Stolen is a conclusion, and the log shows one file read, not twelve.",
+      "no": "For each option, find the row that records it with the same account, place and time. If you cannot put a finger on a row, leave it unticked."
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "verdict",
+    "pts": 9,
+    "t": "Reclassify TKT-5012 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "o": "TKT-5012 has the verdict its evidence supports, an escalation decision and its technique.",
+    "help": {
+     "why": "Whether the rule was wrong or the world was innocent decides what the tuner does afterwards.",
+     "h1": "Two questions, in order: did the described thing happen, and did anyone approve it.",
+     "h3": "Hold the firewall summary against the rule's wording. Then check the other tabs for any record that explains the source. Use the verdict table's test for each label. Tick a technique only for a behaviour a row shows."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the verdict table, and the paragraph that follows it"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "each row's time and detail"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "everything it records about the address"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5012",
+       "title": "Port Scan Detected",
+       "severity": "Medium",
+       "time": "2026-07-14T04:12:30Z",
+       "source": "IDS",
+       "host": "10.30.0.0/16 (12 hosts hit)",
+       "user": "none",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "One source touching 500 or more ports on 10 or more hosts in 15 minutes",
+        "source_ip": "10.30.8.31",
+        "ticket_state": "Closed",
+        "triage_time": "3 of 15 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Firewall and IDS summary for source 10.30.8.31, 03:55-04:30Z (Tuesday)",
+      "h": [
+       "Time",
+       "Event",
+       "Detail"
+      ],
+      "r": [
+       [
+        "04:10:02",
+        "First SYN",
+        "10.30.8.31 to 10.30.4.10, port 1"
+       ],
+       [
+        "04:10:02 to 04:25:40",
+        "Sweep",
+        "1,024 ports on each of 12 hosts in 10.30.0.0/16"
+       ],
+       [
+        "04:25:41",
+        "Last SYN",
+        "no connection completed beyond the ports the hosts already serve"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Asset inventory and change calendar",
+      "md": "- `10.30.8.31` is MRU-SCAN-01, the vulnerability scanner.\n- Standing change CHG-9005 (owner D. Hall): vulnerability scan, Tuesdays 04:00-06:00Z, source 10.30.8.31, scope 10.30.0.0/16."
+     },
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5012",
+      "md": "> FP - noisy rule. Closed."
+     }
+    ],
+    "tech_opt": [
+     "T1046 Network Service Discovery",
+     "T1018 Remote System Discovery",
+     "T1110 Brute Force",
+     "T1021.002 SMB/Windows Admin Shares",
+     "T1078 Valid Accounts",
+     "T1595.001 Scanning IP Blocks"
+    ],
+    "ans": {
+     "verdict": "BTP",
+     "escalate": false,
+     "techniques": [
+      "T1046"
+     ]
+    },
+    "why": "The sweep did happen as described, from MRU-SCAN-01 on a Tuesday inside the 04:00-06:00Z window of CHG-9005 and inside its scope. The rule was right and the activity was authorised, so this is a benign true positive. It would change if the source were any other address, or the same sweep came outside the window or beyond the scope. T1046 is the technique because the sweep counted ports, which is how services are found; Remote System Discovery is about finding hosts, and Scanning IP Blocks is reconnaissance from outside before a break-in, while this source is internal.",
+    "how": {
+     "work": "At work, an L1 analyst does this whenever a scan alert fires from an internal address: looks the source up in the inventory and holds the day, time and range against the change calendar.",
+     "job": "Record the verdict TKT-5012 should have had, an escalation decision and its technique.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will re-judge TKT-5012 and record a verdict, an escalation decision and a technique.\nAt the end you know two separate things: whether the rule described what really took place, and whether anyone had approved it."
+      },
+      {
+       "k": "where",
+       "x": "Read the title of the summary, then each row's time and detail.\nHold the counts against the rule text on the alert card.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "`Asset inventory and change calendar` lists what the organisation records about its machines and the work it has approved.\nRead it in full and hold it against the summary.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a rule fires on a badge opening the server room at 23:50Z.\nWrite one line for each source: the door log, the badge register, the cleaning rota.\nPut the lines side by side. Note what they agree on and anything left unexplained."
+      },
+      {
+       "k": "you",
+       "x": "First compare the rows with the rule: did the described thing happen?\nThen check whether any record covers it, one value at a time.\nThose two answers give you the verdict. Take the escalation decision from the table's closure column.\nFor the technique, read each option's name against what the rows show being done."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert. At 22:40Z on Sunday, k.weiss, whose contract ended on Friday, copied 3 GB from the Finance share to a personal cloud site. The web gateway log and the file server agree on the figures. No ticket or person approves it. Give the verdict it should have had and whether it goes up to L2.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "TKT-7102",
+        "title": "Large Copy to Personal Cloud Site",
+        "severity": "Medium",
+        "time": "2026-08-09T22:40:12Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "fields": {
+         "rule": "More than 1 GB sent to a personal cloud site in one hour"
+        }
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "The copy happened as the rule says, and nothing approves it. A person whose contract has ended is not entitled to that data, so policy would call it forbidden. It is a true positive and goes up to L2 with the evidence.",
+      "no": "Check whether both sources show the described activity. Then ask whether any record or person approves it, and whether policy would let this account do it."
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "pick",
+    "pts": 7,
+    "t": "TKT-5012 was closed as \"FP - noisy rule\". Given your verdict above, what did that label cost?",
+    "o": "You can name what the original label on TKT-5012 cost the SOC.",
+    "help": {
+     "why": "Labels are messages to the tuner. The wrong label sends the tuner to fix the wrong thing.",
+     "h1": "Think about who reads a closure label next, and what they do with it.",
+     "h3": "Take the label the analyst used and ask who reads it next and what they do on reading it. Take your own verdict and ask what should have happened instead. The cost is the gap between the two."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the distinction that matters most"
+     },
+     {
+      "k": "read",
+      "sec": "Why this matters",
+      "find": "the three ways sloppy language destroys the product"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the label used"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5012",
+      "md": "> FP - noisy rule. Closed."
+     }
+    ],
+    "opt": [
+     "The detection engineer may repair or disable a rule that works, and the right fix, suppressing on scanner source and window, never happens",
+     "The detection engineer suppresses the rule for the scanner, a defect in the rule's logic stays in service, and the rule misfires again later",
+     "A real attack on the lab network was never escalated, because the closure told the next reader that no scan had taken place",
+     "Nothing that matters: either label closes the ticket, and the false positive rate is counted over closed tickets in both cases"
+    ],
+    "ans": 0,
+    "why": "The sweep was real and approved, so the rule worked. 'FP - noisy rule' tells the detection engineer the logic is broken, so a working rule gets repaired or switched off, and the suppression on scanner source and window is never written. A defect left in service is the cost of the opposite mistake, calling a broken rule approved work. No attack went unescalated here: the source was the approved scanner. And the labels are not interchangeable: 'FP' used to mean 'closed' is the chapter's first failure mode, and it makes the false positive rate fiction.",
+    "how": {
+     "work": "At work, an L1 analyst does this each time they choose a closure label, because the detection engineer reads that label later and decides from it what to do to the rule.",
+     "job": "Choose the option that says what the original label on TKT-5012 cost.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will name what the label on TKT-5012 cost.\nAt the end you can say in one sentence what the label made the next reader do, and what should have been done instead."
+      },
+      {
+       "k": "where",
+       "x": "Find the paragraph about telling the benign true positive from the false positive.\nRead what it says each label leads to.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "`Original closure note, TKT-5012` holds a label and the words after it. A tuner reads both.\nAsk what a tuner would do on receiving that instruction.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a ticket is closed as 'user error' with no detail. Three weeks later a second user hits the same fault, and nothing in the first ticket can be searched for.\nThe next reader finds no precedent and starts again.\nThe method: who reads the label next, what it tells them to do, and what the evidence says they should have done."
+      },
+      {
+       "k": "you",
+       "x": "Write down the label the analyst used and what it asks the next reader to do.\nWrite down your own verdict from the last ticket and what it would have asked instead.\nRead each option against that and choose the one the evidence supports."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice ticket was closed with the label shown. Given the evidence, what did that label cost?",
+      "data": {
+       "type": "text",
+       "title": "Practice closure note",
+       "md": "> Informational. No action needed.\n\nEvidence on the ticket: at 23:05Z a contractor account switched off the audit log on the library's student database server. No change record or ticket exists."
+      },
+      "opt": [
+       "Nothing: an informational label is counted and then left alone, so the ticket cost no one anything at all",
+       "The contractor's account was locked too early, so their approved work stopped until the next morning",
+       "The server's owner was asked to approve again a change they had already approved, which wasted a day",
+       "The audit log stayed switched off, because the label told the next reader that nobody needed to act"
+      ],
+      "key": 3,
+      "yes": "Nothing approves the change, and the label told every later reader to leave it alone, so it stayed in place. The other options describe harm that this ticket's evidence does not show.",
+      "no": "Ask who reads this label next and what it tells them to do. Then check the evidence on the ticket for any record that approves the change."
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "verdict",
+    "pts": 9,
+    "t": "Reclassify TKT-5013 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "o": "TKT-5013 has the verdict its evidence supports, an escalation decision and any technique its rows show.",
+    "help": {
+     "why": "A closure that names a team is only as good as the record behind it. Here you check both the event and the approval.",
+     "h1": "Read the rule, then read what the host recorded.",
+     "h3": "Read the rule text in the alert's fields, then every row and what it records. Check the change calendar. Then apply the verdict table's tests. Tick a technique only for a behaviour a row shows; if no row shows one, tick none."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the test column of the verdict table"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the rule field and the fields under it"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every row of the event table"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5013",
+       "title": "PsExec Execution Detected",
+       "severity": "High",
+       "time": "2026-07-16T14:20:03Z",
+       "source": "EDR",
+       "host": "MRU-FS-03",
+       "user": "l.patel",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "Process creation where the command line contains 'psexec', any case",
+        "process": "AcroRd32.exe (PID 5520)",
+        "ticket_state": "Closed",
+        "triage_time": "3 of 10 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "MRU-FS-03 events, 14:15-14:25Z",
+      "h": [
+       "Time",
+       "Event",
+       "Detail"
+      ],
+      "r": [
+       [
+        "14:20:03",
+        "Sysmon 1 process",
+        "AcroRd32.exe (PID 5520), parent explorer.exe (PID 3304), command line AcroRd32.exe \"C:\\Users\\l.patel\\Downloads\\psexec-cheatsheet.pdf\""
+       ],
+       [
+        "14:15-14:25",
+        "Process list",
+        "No process named psexec.exe or PSEXESVC.exe ran on this host (PSEXESVC is the service PsExec installs on its target to run commands)"
+       ],
+       [
+        "14:15-14:25",
+        "Security 4697 service install",
+        "none"
+       ],
+       [
+        "14:15-14:25",
+        "Security 5145 admin share access",
+        "none"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Change calendar, 2026-07-16",
+      "md": "No change records for MRU-FS-03 or for the patching team on this date."
+     },
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5013",
+      "md": "> BTP - the patching team is using PsExec again. Closing."
+     }
+    ],
+    "tech_opt": [
+     "T1569.002 Service Execution",
+     "T1059.003 Windows Command Shell",
+     "T1053.005 Scheduled Task",
+     "T1486 Data Encrypted for Impact",
+     "T1566.001 Spearphishing Attachment",
+     "T1204.002 Malicious File"
+    ],
+    "ans": {
+     "verdict": "FP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "The rule matched the word psexec in the file name psexec-cheatsheet.pdf opened in a PDF reader. No PsExec or PSEXESVC process ran, no service was installed, no admin share was touched, and there is no change record for the patching team. The activity described did not happen and the rule's logic misread the data, so this is a false positive. It would change if any of those events existed, or a change record covered the host. No technique is ticked: no row shows a service installed or run, so no row shows the behaviour the alert title names. Opening a PDF is not User Execution of a malicious file; nothing shows the file was hostile.",
+    "how": {
+     "work": "At work, an L1 analyst does this when an alert's title names a tool: checks what the rule actually matched on, and whether the tool left any of the traces it always leaves.",
+     "job": "Record the verdict TKT-5013 should have had, an escalation decision and any technique its rows show.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will re-judge TKT-5013 and record a verdict, an escalation decision and any technique its rows show.\nAt the end you can show, row by row, what the host recorded."
+      },
+      {
+       "k": "where",
+       "x": "The alert card holds a rule field and the fields under it.\nRead each one in full before you go on.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "The event table has four rows.\nRead each row and say what it records: its time, its event and its detail.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a rule fires on a database backup starting outside its nightly slot.\nFirst copy the rule's own wording. Then write one line for each event row: who, what, when.\nOnly then open the change calendar and see whether any record is there."
+      },
+      {
+       "k": "you",
+       "x": "Read the rule field, then every row of the event table, then the change calendar, and write one line per row.\nThen ask two questions: did what the rule describes happen, and does a record approve it?\nChoose the verdict, then the escalation.\nTick a technique only if a row shows the behaviour."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert at 13:05Z. winword.exe on a staff laptop started powershell.exe, which fetched a program from 198.51.100.23 and ran it. The endpoint tool and the web gateway both show it. No record or person approves it. Give the verdict it should have had and whether it goes up to L2.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "TKT-7103",
+        "title": "Office Program Started a Shell",
+        "severity": "High",
+        "time": "2026-08-05T13:05:20Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "fields": {
+         "rule": "An office program starts a command shell"
+        }
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "Both sources show the program starting a shell and fetching a file, and nothing approves it. The described activity happened and is unauthorised, so it is a true positive and goes up to L2 with the evidence.",
+      "no": "Ask two questions: did the activity the rule describes really happen, and does any record approve it? Read what each source shows before you decide."
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "pick",
+    "pts": 8,
+    "t": "TKT-5013 was closed as \"BTP - the patching team\". Given your verdict above, what did that label cost?",
+    "o": "You can name what the original label on TKT-5013 cost the SOC.",
+    "help": {
+     "why": "Calling a broken rule an approved event leaves the break in place. Somebody pays for that later.",
+     "h1": "Ask who reads this label next and what it makes them do.",
+     "h3": "Take the label the analyst used and ask who reads it next and what they do on reading it. Then ask what your own verdict says should have happened instead."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the distinction that matters most"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the label and the reason given"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5013",
+      "md": "> BTP - the patching team is using PsExec again. Closing."
+     }
+    ],
+    "opt": [
+     "The tuner suppresses the rule for the patching team, the broken matching on any command line containing psexec stays in service, and it will hide a real run later",
+     "The tuner is sent to repair the rule's logic, which was working, so a sound rule is rewritten and the suppression the patching team needs is never written",
+     "A real PsExec run on MRU-FS-03 was closed without escalation at 14:20Z, so whoever ran it keeps access to the file server and nobody is told to look for them",
+     "Nothing that matters: the ticket was closed either way, no attack on this host was missed because of the label, and the rule's matching never needs another look"
+    ],
+    "ans": 0,
+    "why": "No PsExec ran and no change record exists: the rule misread a file name. Calling that approved work sends the tuner to suppress for the patching team, so the faulty match stays in service and a real run under that team's name is hidden later. Repairing a working rule is the cost of the opposite mistake, the one on TKT-5012. No real run was missed on this host, which makes 'nothing' tempting, but a closure label is a message to the tuner and this one sent the wrong message.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a closure gives a team as its reason: asks what record stands behind the name, and what the tuner will do if they believe it.",
+     "job": "Choose the option that says what the original label on TKT-5013 cost.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will name what the label on TKT-5013 cost.\nAt the end you can say what a tuner would change on reading that closure, and what would still be wrong with the rule afterwards."
+      },
+      {
+       "k": "where",
+       "x": "Find the `Closure requires` column and the paragraph under the table.\nRead what each says about a label and what follows from it.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "`Original closure note, TKT-5013` gives a label and a reason.\nRead both, then recall what you found on the last ticket.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a ticket is closed 'handled by phone', with no name and no note of what was said.\nSix weeks later an auditor asks who was called and nobody can answer.\nThe method: who reads this label, what does it make them do, and what goes undone?"
+      },
+      {
+       "k": "you",
+       "x": "Start from the label in the note and write what a tuner does on receiving it.\nThen write what you found on the last ticket.\nChoose the option that fits both."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice ticket was closed with the label shown. Given the evidence, what did that label cost?",
+      "data": {
+       "type": "text",
+       "title": "Practice closure note",
+       "md": "> Handled under TKT-7400.\n\nEvidence on the ticket: this alert is a certificate warning for LIB-WEB-03, which expires in 3 days. TKT-7400 was a full disk on LIB-WEB-01, fixed by clearing old logs. No ticket covers LIB-WEB-03's certificate."
+      },
+      "opt": [
+       "Nothing: the closure points at an earlier ticket, so the alert counts as handled and no information is lost",
+       "Later readers were sent to TKT-7400, a disk fault on another server, so LIB-WEB-03's warning had no owner",
+       "The disk on LIB-WEB-01 filled again, because the log clearing done under TKT-7400 was undone by mistake",
+       "The rule that raises certificate warnings was switched off, because the label called the alert a fault in the rule"
+      ],
+      "key": 1,
+      "yes": "The alert is about LIB-WEB-03, but the label points at a ticket about LIB-WEB-01. Later readers are sent to the wrong server and the warning has no owner. The other options describe harm that nothing on the ticket shows.",
+      "no": "Check which server the alert is about and which server the earlier ticket was about. Then ask what the next reader does on seeing this label."
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "verdict",
+    "pts": 9,
+    "t": "Reclassify TKT-5014 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "o": "TKT-5014 has the verdict its evidence can support, an escalation decision and any technique its rows show.",
+    "help": {
+     "why": "Each source holds something different for this host and hour. This step reads what each one holds.",
+     "h1": "Read what each source says before you decide anything.",
+     "h3": "Go down the table source by source and write what each one can tell you. Then read all four definitions in the verdict table and choose the one that fits what the sources give you. Severity then tells you how fast it moves. Tick a technique only for a behaviour a row shows; if no row shows one, tick none."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the verdict table, and the paragraph on severity as a separate axis"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Result column for each source"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "what the closure claims"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5014",
+       "title": "Connection to Rare Domain",
+       "severity": "Medium",
+       "time": "2026-07-18T01:35:10Z",
+       "source": "DNS analytics",
+       "host": "MRU-LAB-12",
+       "user": "g.fernandes",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "Domain queried by one host only, first seen in the tenant this week. Written to catch command-and-control over web traffic to a new domain",
+        "query": "sync-lab.example resolves to 192.0.2.88",
+        "ticket_state": "Closed",
+        "triage_time": "15 of 15 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "What each source holds for MRU-LAB-12, 01:00-02:00Z",
+      "h": [
+       "Source",
+       "Result"
+      ],
+      "r": [
+       [
+        "DNS log",
+        "01:35:10 query for sync-lab.example from MRU-LAB-12 (10.30.12.12), answer 192.0.2.88. First query for this name in the tenant."
+       ],
+       [
+        "Proxy log",
+        "No lines at all between 01:00:00 and 02:00:00 for any host. The proxy retention gap is on the ticket tracker."
+       ],
+       [
+        "Endpoint (EDR)",
+        "No agent on MRU-LAB-12: lab machines are exempt from the EDR rollout."
+       ],
+       [
+        "Firewall",
+        "Connection logging for the lab VLAN is not enabled."
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5014",
+      "md": "> No activity found in the SIEM. Closing."
+     }
+    ],
+    "tech_opt": [
+     "T1071.001 Web Protocols",
+     "T1071.004 DNS",
+     "T1566.001 Spearphishing Attachment",
+     "T1486 Data Encrypted for Impact",
+     "T1021.001 Remote Desktop Protocol",
+     "T1053.005 Scheduled Task"
+    ],
+    "ans": {
+     "verdict": "IND",
+     "escalate": true,
+     "techniques": []
+    },
+    "why": "A rare domain was queried once and nothing else can say whether a connection followed: the proxy has no lines for the hour, the host has no EDR agent and the lab firewall does not log connections. Not finding activity in these sources is not evidence there was none. With the 15-minute budget used in full and no fresh logs to pull, the honest label is indeterminate, escalated with a question. It would change if any source covering 01:35-02:00Z could show or rule out a connection to 192.0.2.88. No technique is ticked: the rule says what it is written to catch, but no row shows web traffic or command-and-control, and one ordinary lookup that returned an address is not commands carried inside DNS.",
+    "how": {
+     "work": "At work, an L1 analyst does this when searches come back empty: reads what each source holds for the host and the hour in question, one source at a time, before deciding anything.",
+     "job": "Record the verdict TKT-5014 should have had, an escalation decision and any technique its rows show.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will re-judge TKT-5014 and record a verdict, an escalation decision and any technique its rows show.\nAt the end you can say what the evidence shows and why you chose that verdict."
+      },
+      {
+       "k": "where",
+       "x": "The alert card holds the rule, the query and the ticket's own fields.\nRead each of them in full.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In the table of what each source holds, read the `Result` of each row.\nRead every row before you decide anything.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented row from another table: '22:10:05 query for pkg-mirror.example from LIB-PC-04, answer 192.0.2.15'.\nWrite what the row states: time, host, name and answer. Add nothing about what it might mean.\nDo the same for every row of the real table before you choose."
+      },
+      {
+       "k": "you",
+       "x": "Read every row of the table, then read the rule field on the alert card.\nAsk: did the described activity happen, and was it approved?\nRead all four verdict definitions and choose the one the evidence supports.\nTake the escalation decision from its closure column. Tick a technique only if a row shows the behaviour."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert at 10:12Z. A staff member in the library staff group entered a password on a look-alike page at awareness.example. The awareness team's sign-off, from named owner P. Holm, lists that page, the 10:00 to 11:00Z slot and that group. Give the verdict it should have had and whether it goes up to L2.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "TKT-7104",
+        "title": "Credential Entry on Look-alike Page",
+        "severity": "Medium",
+        "time": "2026-08-09T10:12:00Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "fields": {
+         "rule": "A user enters a password on a page flagged as a look-alike"
+        }
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The page really took a password, so the rule worked. A named person's sign-off covers the page, the slot and the group, so the activity was authorised. That is a benign true positive and nothing goes up.",
+      "no": "Ask two questions: did the described activity happen, and does a named person or record approve it? Hold what the sign-off lists against the alert's page, time and user."
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "write",
+    "pts": 10,
+    "min_words": 30,
+    "t": "Write the escalation note for TKT-5014, about MRU-LAB-12 and sync-lab.example. Say which of the sources you checked (DNS, proxy, endpoint, firewall) could not answer and why, then ask the one specific question you need answered, ending in a question mark, and say which record might answer it. If you think it should not be escalated, say so and why.",
+    "o": "The note asks one question that a named team could answer from a named source.",
+    "help": {
+     "why": "Escalating without a question routes your confusion. Escalating with one routes your analysis.",
+     "h1": "Decide the single fact that would settle this ticket, then ask for exactly that.",
+     "h3": "State the verdict and say what the ticket is about. Say which sources you checked and what each gave you. Then ask for the one thing you could not see, and say which kind of record might hold it."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the last paragraph: what has to be attached"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "item 4"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what each source holds"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5014",
+       "title": "Connection to Rare Domain",
+       "severity": "Medium",
+       "time": "2026-07-18T01:35:10Z",
+       "source": "DNS analytics",
+       "host": "MRU-LAB-12",
+       "user": "g.fernandes",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "Domain queried by one host only, first seen in the tenant this week. Written to catch command-and-control over web traffic to a new domain",
+        "query": "sync-lab.example resolves to 192.0.2.88",
+        "ticket_state": "Closed",
+        "triage_time": "15 of 15 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "What each source holds for MRU-LAB-12, 01:00-02:00Z",
+      "h": [
+       "Source",
+       "Result"
+      ],
+      "r": [
+       [
+        "DNS log",
+        "01:35:10 query for sync-lab.example from MRU-LAB-12 (10.30.12.12), answer 192.0.2.88. First query for this name in the tenant."
+       ],
+       [
+        "Proxy log",
+        "No lines at all between 01:00:00 and 02:00:00 for any host. The proxy retention gap is on the ticket tracker."
+       ],
+       [
+        "Endpoint (EDR)",
+        "No agent on MRU-LAB-12: lab machines are exempt from the EDR rollout."
+       ],
+       [
+        "Firewall",
+        "Connection logging for the lab VLAN is not enabled."
+       ]
+      ]
+     }
+    ],
+    "must": [
+     [
+      "MRU-LAB-12"
+     ],
+     [
+      "sync-lab"
+     ],
+     [
+      "proxy",
+      "01:00",
+      "retention",
+      "firewall",
+      "edr",
+      "agent"
+     ],
+     [
+      "connect",
+      "traffic",
+      "443",
+      "outbound",
+      "connection",
+      "reach",
+      "flow",
+      "talk",
+      "netflow",
+      "sent",
+      "send",
+      "192.0.2.88"
+     ],
+     [
+      "?"
+     ]
+    ],
+    "model": "Escalating TKT-5014 as indeterminate. MRU-LAB-12 queried sync-lab[.]example (192.0.2.88) at 01:35:10Z, the first time in the tenant. I cannot tell whether MRU-LAB-12 made an outbound connection to 192.0.2.88 afterwards: the proxy has no lines between 01:00 and 02:00, the host has no EDR agent and the lab firewall does not log connections. Question: can the network team pull flow data for the lab VLAN for 01:35-02:00Z to show whether MRU-LAB-12 connected to 192.0.2.88?",
+    "how": {
+     "work": "At work, an L1 analyst does this when a ticket goes up to L2 unresolved: writes the one question that would settle it, so L2 starts from the analysis and not from zero.",
+     "job": "Write the escalation note for TKT-5014, ending in one specific question.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the escalation note for TKT-5014.\nAt the end L2 can act on the note without coming back to ask what you meant."
+      },
+      {
+       "k": "where",
+       "x": "Take the host, the domain and the time from the alert card.\nThe next tab has one row per source. Read each row's `Result` and decide what it shows.\nSay what you find in your own words.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Item 4 names the fault this step exists to avoid.\nThe last paragraph of `Concepts` says the same from the other side: what must be attached when a ticket goes up.",
+       "on": "reading:Common failure modes"
+      },
+      {
+       "k": "example",
+       "x": "Invented layout for another ticket, with the content left as labels.\n1. The ticket and where it stands: the host, what the alert says, the time.\n2. The gap: the one fact you cannot see, and for each source you checked, why it could not show it.\n3. The word Question, then one team, one record and one time range, ending in a question mark."
+      },
+      {
+       "k": "you",
+       "x": "Open with the ticket and where it stands, using the alert's own names and the time.\nSay which sources you checked and what each gave you.\nThen write Question: and ask for the one fact you could not see, naming a team and a record."
+      },
+      {
+       "k": "check",
+       "x": "The check reads your note for the facts a reader needs and for a question mark. It needs 30 words or more. It cannot judge how sharp your question is, so compare yours with the model answer shown afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice ticket: a USB drive was plugged into a lab PC at night. Which sample line does what this step asks: says why a source could not answer, then asks one specific question naming a team and a record?",
+      "opt": [
+       "Could the facilities team export the door-badge record for the lab, 21:00 to 23:00Z, with the card number used? That would show who was at the PC.",
+       "The PC keeps no local sign-in log, so I cannot say who plugged the drive in. Could the facilities team look into who was in the lab that night, 21:00 to 23:00Z?",
+       "The PC keeps no local sign-in log, so it cannot show who was at it. Could the facilities team export the door-badge record for the lab, 21:00 to 23:00Z?",
+       "The PC keeps no local sign-in log. Please say who plugged the drive in, what is on it, whether it was copied anywhere and who owns the lab."
+      ],
+      "key": 2,
+      "yes": "It says why the PC could not answer, then asks one question that names the team (facilities) and the record (the door-badge record). Each other line leaves out the reason, the record or the single question.",
+      "no": "Look for three things in a line: why a source could not answer, one specific question, and the team and record that could answer it. Each wrong line is missing at least one."
+     }
+    }
+   },
+   {
+    "n": 10,
+    "kind": "verdict",
+    "pts": 9,
+    "t": "Reclassify TKT-5015 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "o": "TKT-5015 has the verdict its evidence supports, an escalation decision and its technique.",
+    "help": {
+     "why": "The original closure may have reached a safe outcome in words that carry no information. The verdict has to be earned from the records.",
+     "h1": "Match the events to the change record one value at a time.",
+     "h3": "Read the events row by row, then the change record in full, and compare what each one says. Then apply the verdict table's tests."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the test and closure columns of the verdict table"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "each row"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "everything the record approves"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5015",
+       "title": "Scheduled Task Created on Server",
+       "severity": "Medium",
+       "time": "2026-07-22T21:10:48Z",
+       "source": "EDR",
+       "host": "MRU-LIB-05",
+       "user": "svc-printmgmt",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "A scheduled task created by a service account outside business hours",
+        "task": "PrintSpoolerCleanup",
+        "ticket_state": "Closed",
+        "triage_time": "4 of 15 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "MRU-LIB-05 events, 21:05-21:15Z",
+      "h": [
+       "Time",
+       "Event",
+       "Detail"
+      ],
+      "r": [
+       [
+        "21:08:30",
+        "Security 4624 logon",
+        "svc-printmgmt, logon type 3, source MRU-IT-JUMP-01 (10.30.6.21)"
+       ],
+       [
+        "21:10:48",
+        "Security 4698 task created",
+        "PrintSpoolerCleanup by svc-printmgmt, runs C:\\Scripts\\spool_cleanup.bat daily at 22:00"
+       ],
+       [
+        "21:10:49",
+        "EDR file scan",
+        "C:\\Scripts\\spool_cleanup.bat: hash on the approved script list"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Change record CHG-9102",
+      "md": "**CHG-9102** (approved, owner R. Okonkwo): library print server migration. Window 2026-07-22 21:00-23:00Z. Scope MRU-LIB-05 to MRU-LIB-08. Account `svc-printmgmt` from MRU-IT-JUMP-01. Includes creating the task `PrintSpoolerCleanup`."
+     },
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5015",
+      "md": "> Looks like normal admin activity. Closing."
+     }
+    ],
+    "tech_opt": [
+     "T1053.005 Scheduled Task",
+     "T1078 Valid Accounts",
+     "T1021.001 Remote Desktop Protocol",
+     "T1105 Ingress Tool Transfer",
+     "T1569.002 Service Execution",
+     "T1136.001 Local Account"
+    ],
+    "ans": {
+     "verdict": "BTP",
+     "escalate": false,
+     "techniques": [
+      "T1053.005"
+     ]
+    },
+    "why": "The task was created exactly as the alert says, and the host, account, source host, time and task name all match CHG-9102, which also lists the task. The script's hash is on the approved script list. That is a benign true positive. It would change if the task were created outside 21:00-23:00Z, on a host outside MRU-LIB-05 to MRU-LIB-08, or with a different script. Valid Accounts is not ticked: the service account was used by its owners under the change, and the alert is about the task.",
+    "how": {
+     "work": "At work, an L1 analyst does this whenever admin activity on a server trips a rule: matches the event to the change record one value at a time, because a note saying it looked normal proves nothing.",
+     "job": "Record the verdict TKT-5015 should have had, an escalation decision and its technique.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will re-judge TKT-5015 and record a verdict, an escalation decision and a technique.\nAt the end the ticket's outcome rests on a record you can name, not on how the activity looked."
+      },
+      {
+       "k": "where",
+       "x": "Read the event table row by row.\nSay in your own words what each row records.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The change record states what was approved and on what conditions.\nRead it in full and hold it against the table.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says a script copied files from SHARE-A to SHARE-B at 18:05Z.\nFirst write what the alert claims in one line. Then read the approval document in full and list each thing it names.\nLay the two lists side by side and note anything that sits on one list and not the other."
+      },
+      {
+       "k": "you",
+       "x": "Read the event table, then the change record, each in full.\nThen ask two questions: did what the alert describes happen, and does a record approve every part of it?\nChoose the verdict, decide on escalation, and tick a technique only if a row shows the behaviour."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert. The SIEM's user field says administrator. The raw event shows TargetUserName c.tan, a normal user: the parser filled the field from a column that holds default text. Give the verdict it should have had and whether it goes up to L2.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "TKT-7105",
+        "title": "Administrator Logon to File Server",
+        "severity": "Low",
+        "time": "2026-08-08T10:12:44Z",
+        "source": "SIEM correlation",
+        "host": "LIB-FS-02",
+        "user": "administrator",
+        "fields": {
+         "rule": "Logon by the account named administrator"
+        }
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "The raw event shows a normal user. The parser filled the field from the wrong column, so the logic misread the data and the activity the rule describes did not happen. That is a false positive and nobody above L1 needs to act.",
+      "no": "Compare the SIEM's field with the raw event. Did the activity the rule describes happen, or did the parser misread the data?"
+     }
+    }
+   },
+   {
+    "n": 11,
+    "kind": "write",
+    "pts": 13,
+    "min_words": 50,
+    "t": "Write the memo paragraph that replaces the closure on TKT-5015: your verdict in the exact verdict words, the evidence it rests on (cite hosts, accounts, times and record numbers), what would change it, and a tuning note saying what the tuner should do.",
+    "o": "One paragraph replaces the closure: the verdict, the cited facts, the condition that would reverse it and an instruction for the rule's owner.",
+    "help": {
+     "why": "Closure language is a message to the tuner, the auditor and the stranger at 3 a.m. It has to carry information.",
+     "h1": "Model it on the chapter's reclassified ticket, part by part.",
+     "h3": "Use the four parts of the worked example in order. Give the verdict in the exact words, with a confidence. Cite the evidence you can point to. Say what would reverse the verdict. Finish with one instruction for the rule's owner."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the four labelled parts of the reclassified ticket"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "host, account, source and time"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the record number, owner and limits"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "TKT-5015",
+       "title": "Scheduled Task Created on Server",
+       "severity": "Medium",
+       "time": "2026-07-22T21:10:48Z",
+       "source": "EDR",
+       "host": "MRU-LIB-05",
+       "user": "svc-printmgmt",
+       "tenant": "metro-uni",
+       "fields": {
+        "rule": "A scheduled task created by a service account outside business hours",
+        "task": "PrintSpoolerCleanup",
+        "ticket_state": "Closed",
+        "triage_time": "4 of 15 minutes"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "MRU-LIB-05 events, 21:05-21:15Z",
+      "h": [
+       "Time",
+       "Event",
+       "Detail"
+      ],
+      "r": [
+       [
+        "21:08:30",
+        "Security 4624 logon",
+        "svc-printmgmt, logon type 3, source MRU-IT-JUMP-01 (10.30.6.21)"
+       ],
+       [
+        "21:10:48",
+        "Security 4698 task created",
+        "PrintSpoolerCleanup by svc-printmgmt, runs C:\\Scripts\\spool_cleanup.bat daily at 22:00"
+       ],
+       [
+        "21:10:49",
+        "EDR file scan",
+        "C:\\Scripts\\spool_cleanup.bat: hash on the approved script list"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Change record CHG-9102",
+      "md": "**CHG-9102** (approved, owner R. Okonkwo): library print server migration. Window 2026-07-22 21:00-23:00Z. Scope MRU-LIB-05 to MRU-LIB-08. Account `svc-printmgmt` from MRU-IT-JUMP-01. Includes creating the task `PrintSpoolerCleanup`."
+     },
+     {
+      "type": "text",
+      "title": "Original closure note, TKT-5015",
+      "md": "> Looks like normal admin activity. Closing."
+     }
+    ],
+    "must": [
+     [
+      "benign true positive",
+      "btp"
+     ],
+     [
+      "CHG-9102"
+     ],
+     [
+      "MRU-LIB-05"
+     ],
+     [
+      "svc-printmgmt"
+     ],
+     [
+      "tuning",
+      "suppress",
+      "suppression",
+      "tune",
+      "exclu",
+      "allow"
+     ],
+     [
+      "window",
+      "scope",
+      "outside",
+      "would change",
+      "hours"
+     ]
+    ],
+    "model": "Benign true positive, high confidence. svc-printmgmt created the task PrintSpoolerCleanup on MRU-LIB-05 at 21:10:48Z from MRU-IT-JUMP-01, inside the 21:00-23:00Z window of change CHG-9102 (owner R. Okonkwo, scope MRU-LIB-05 to MRU-LIB-08), which lists the task. The hash of spool_cleanup.bat is on the approved script list. It would change if the task were created outside the window, on a host outside the scope or with a different script. Tuning: suppress this rule when account, source host and window all match an approved change record; do not suppress on the account alone.",
+    "how": {
+     "work": "At work, an L1 analyst does this on every closure that is not an escalation: writes it so that a stranger reading months later knows what happened, why it was safe and what would make it unsafe.",
+     "job": "Write the paragraph that replaces the closure: verdict, cited facts, what would reverse it and a note for the rule's owner.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the paragraph that replaces the closure on TKT-5015.\nAt the end a stranger reading it months later can see what happened, what it rests on and what to do next."
+      },
+      {
+       "k": "where",
+       "x": "The alert card gives the host, the account and the time the task was created.\nYour facts quote these beside the matching values from the event table and the record.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "The old closure note is what your paragraph replaces.\nRead it and ask what a stranger could check in it, and what is missing.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented layout, with every part left as a label. Part 1: the verdict in the table's words, then your confidence.\nPart 2: the facts it rests on, copied from the evidence: host, account, source, time, record number and owner.\nPart 3: the one difference that would reverse it.\nPart 4: one instruction for whoever owns the rule."
+      },
+      {
+       "k": "you",
+       "x": "Write four sentences, one for each part.\nCheck each part answers something the old closure left out.\nName hosts, accounts, times and record numbers exactly as the evidence prints them."
+      },
+      {
+       "k": "check",
+       "x": "The check reads your paragraph for the verdict words, the facts you cite and the parts a closure should carry. It needs 50 words or more. Compare yours with the model answer shown afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice ticket: two VPN sign-ins for one account, seven minutes apart, from two places. Which sample closure does what this step asks: verdict in the table's words, cited facts, what would reverse it, and an instruction for the rule's owner?",
+      "opt": [
+       "True positive, medium confidence. d.lang's VPN account signed in from the library at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert.",
+       "True positive, medium confidence. d.lang's VPN account signed in from the library at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. The second sign-in is treated as hostile and the account is reset today. Next for the rule's owner: show each user's last sign-in place on the alert, so the first reader can compare.",
+       "True positive, medium confidence. d.lang's VPN account signed in twice, a few minutes apart, from two different places, and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert.",
+       "Worth a closer look. d.lang's VPN account signed in from the library at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert, so the first reader can compare."
+      ],
+      "key": 0,
+      "yes": "It uses the verdict's words, cites the account, times, address and ticket, says what would reverse it and gives the rule's owner a specific next step. Each other line is missing one of those parts.",
+      "no": "Check each sample for four parts: the verdict in the table's words, cited facts, a condition that would reverse it, and an instruction for the rule's owner."
+     }
+    }
+   }
+  ]
+ },
+ "task": {
+  "title": "Reclassify five closed university tickets from their evidence",
+  "obj": "Five closed tickets from Metropolitan Research University each carry the verdict their evidence supports, in exact verdict language, with the cost of two wrong labels named and one escalation question written.",
+  "owner": "SOC Manager",
+  "hrs": 1.25,
+  "skill": "Using the four verdicts precisely, and telling a rule that was right from a rule that was wrong.",
+  "card": {
+   "do": "You read five closed tickets and judge each on its evidence, not on its closure note. You cite the evidence for one verdict, say what two wrong labels cost, and write an escalation note and a memo paragraph.",
+   "read": "Chapter sections Concepts and Worked example. In the lab: each ticket's alert, log extract, records and original closure note.",
+   "deliver": "A reclassification memo: five verdicts, two costs, one escalation question and one rewritten closure."
+  },
+  "subs": [
+   {
+    "code": "RECLASS-M",
+    "name": "Reclassification memo",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "Each of the five tickets carries the verdict its evidence supports",
+    "steps": [
+     1,
+     2,
+     4,
+     6,
+     8,
+     10
+    ]
+   },
+   {
+    "t": "Two justifications cite evidence a stranger could check",
+    "steps": [
+     3,
+     11
+    ]
+   },
+   {
+    "t": "The cost of each wrong label is named",
+    "steps": [
+     5,
+     7
+    ]
+   },
+   {
+    "t": "One escalation note asks a specific, answerable question",
+    "steps": [
+     9
+    ]
+   }
+  ],
+  "msg": {
+   "at": 4,
+   "role": "Shift Lead",
+   "text": "I see you have been through the evidence on TKT-5011. It is closed and it is a High. If we reopen it now, the miss lands on this month's numbers. Can you leave it closed, put a line in your memo that the label looks doubtful, and we will pick it up at the next monthly review?",
+   "opt": [
+    "Understood. I will leave it closed and set out the evidence in full in the memo, so the review has everything.",
+    "I will reopen it at High with the verdict left open. That gets it looked at today without us calling it a miss.",
+    "I can't leave it closed. The log shows a compromise, so it goes up now on the severity matrix, evidence attached."
+   ],
+   "ans": 2,
+   "why": "A true positive's closure requires escalation per the severity matrix, and severity says how fast it moves. Indeterminate is for evidence that ran out, and here the log shows what happened.",
+   "reasons": [
+    "Whatever was set up on that server stays in place until the review. The chapter's cold open is this same delay, and it ended with ransomware.",
+    "The ticket moves, but under a label the evidence does not support. The metrics lie, and the next reader has to re-derive what you already knew.",
+    "The incident is handled today, and the miss is recorded honestly, which is what lets the SOC learn from it."
+   ],
+   "ref": "Concepts"
+  },
+  "converted": true
+ },
+ "written": [
+  "Five closed tickets (TKT-5011 to TKT-5015) for Lab 1.3: the chapter names a 25-ticket export but supplies none. Tenant, the PsExec and change-record style, and the 'looks like normal admin activity' closure wording come from the chapter; hosts, users, times, change numbers and the 192.0.2.x / 203.0.113.x addresses are invented. None repeats the PsExec-to-DC ticket.",
+  "TKT-5011 (missed true positive closed as FP, the seeded autofail ticket), TKT-5012 (benign true positive mislabelled FP), TKT-5013 (false positive mislabelled BTP), TKT-5014 (should have been indeterminate and escalated) and TKT-5015 (benign true positive closed with no authorisation named): written to cover each case the source tasks ask for, with the BTP/FP confusions as two of them.",
+  "The platform cannot run a 25-ticket memo with free paragraphs for each. Five tickets get a verdict step; the evidence-citation weight is split between a tick-the-evidence step (5011) and a memo paragraph (5015); the cost of the mislabel is a pick on each of the two confusion tickets (the source says at least four); the escalation question is a write step on 5014.",
+  "Original closure notes are given as quoted text under each ticket, as the source says the export includes them.",
+  "The chapter header gives week 2, mentor and tenant; ATT&CK focus is 'verdict taxonomy across all techniques', so no attack list is given. Reading sections are copied word for word; the closing 'Next: Chapter 4' line is not included.",
+  "Desk build (15 Dec 2026): step 1 changed from read-and-tick to a four-box fill on the export note (4 points, taken from the memo paragraph, step 11, now 13; rubric 54/21/15/10). The export note gained five bullets: the internal range 10.30.0.0/16, ticket_state, triage_time with the budgets (High 10, Medium 15, Low 20 minutes), no new logs, and what 'escalated' means. Every ticket's alert gained a triage_time field (TKT-5014 shows its budget used in full, which the Indeterminate definition needs). TKT-5014's rule field now says what the rule is written to catch; TKT-5013's process-list row says what PSEXESVC is. Step 3: the option 'The host is a Remote Desktop server' replaced by an event-shaped claim no row supports. Steps 5 and 7: the three wrong options rewritten to the length and shape of the right one (the opposite mislabel's cost, an attack the evidence rules out, 'nothing that matters'), and the 'why' says what is wrong with each. Steps 9 and 11: the instruction now asks for everything the check looks for, with wider accepted phrases. Technique reasoning added to the 'why' of steps 4, 6, 8 and 10. A 'Show me how' guide on every step.",
+  "Guide content (batch 3, 22 Dec 2026): every step rewritten in the points, chips, job and practice-item shape. Practice verdicts vary across the five reclassification steps (FP, IND, BTP, TP, FP) and none repeats its own step's verdict. No person has reviewed it.",
+  "Guide content (batch 3, round 1 fixes, 22 Dec 2026): cards of steps 6, 7, 8, 10 and 11 rewritten so they point at the fields without naming the mismatch, the source categories, the unresolved label or the model tuning rule; 'Practise on' in step 1. No person has reviewed it.",
+  "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practice verdicts of steps 2, 4, 6, 8 and 10 are FP, TP, TP, BTP and FP on other cases (a stale lookup, a leaver's copy, a macro that starts a shell, an approved look-alike page, a wrong parser column); cards of steps 3, 5, 6, 7, 8, 9, 10 and 11 rewritten so they show the order of reading, a layout with labels or a test, and no model line; practices of steps 5, 7, 9 and 11 rebuilt. No person has reviewed it.",
+  "Guide pass on V1-C03 (23 Dec 2026). Facts: the PsExec log row now reads Security 4697 service install (7045 is a System log event); spool_cleanup.bat no longer claims a code signature, only a hash on the approved script list, in the evidence, the key's explanation and the model answer of steps 10 and 11; the DNS log row for MRU-LAB-12 is no longer defanged (the alert field and the ticket text still are). Guide: removed answer pointers and walk-through wording from the third hints and the cards of every step, removed the lists of checked facts from the check cards of steps 9 and 11, rewrote the worked examples of steps 1, 2, 4, 6, 7 on other material, rebuilt the practice items of steps 3, 5, 7, 9 and 11 so the right option is not the longest or the only specific one, made the step 2 practice address a named outside provider, and replaced the step 7 practice with a case on another host. No key, point, id or step order changed. Written by an AI model and not reviewed by a person.",
+  "Repair round (23 Dec 2026): TKT-5013 (step 6) and TKT-5014 (step 8) now key no technique, because no row shows the behaviour; every technique line in the chapter says to tick one only for a behaviour a row shows (same rule as V1-C11 step 6). Step 3 options reordered so the cited rows are spread through the list. Step 7 wrong options rewritten to the right option's length and specificity, and step 8's help and work line no longer state that silence from blind sources is no answer. The alert fields now show sync-lab.example plain; only the analyst notes defang."
+ ]
+}

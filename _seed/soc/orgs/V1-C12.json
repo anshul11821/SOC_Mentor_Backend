@@ -1,0 +1,80 @@
+{
+ "role": "A",
+ "native": "enterprise-shared-services-group",
+ "also_native": [
+  "(?<![A-Za-z0-9])ess(?![A-Za-z0-9])"
+ ],
+ "terms": {
+  "Enterprise Shared Services tenant": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions tenant",
+   "american-media-networks-corp": "American Media Networks tenant"
+  },
+  "Enterprise Shared Services Group": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "ESS\\j.rashid": {
+   "cloudtech-solutions-enterprise": "CLOUDTECH\\j.rashid",
+   "american-media-networks-corp": "AMN\\j.rashid"
+  },
+  "ESS-WS-0112": {
+   "cloudtech-solutions-enterprise": "BER-WS-0112",
+   "american-media-networks-corp": "BUD-WS-0112"
+  },
+  "ESS tenant": {
+   "cloudtech-solutions-enterprise": "CloudTech tenant",
+   "american-media-networks-corp": "American Media tenant"
+  },
+  "ESS-APP-07": {
+   "cloudtech-solutions-enterprise": "BER-APP-07",
+   "american-media-networks-corp": "BUD-APP-07"
+  },
+  "ESS-BKP-01": {
+   "cloudtech-solutions-enterprise": "BER-BKP-01",
+   "american-media-networks-corp": "BUD-BKP-01"
+  },
+  "ESS-PRN-03": {
+   "cloudtech-solutions-enterprise": "BER-PRN-03",
+   "american-media-networks-corp": "BUD-PRN-03"
+  },
+  "ESS-PRX-01": {
+   "cloudtech-solutions-enterprise": "BER-PRX-01",
+   "american-media-networks-corp": "BUD-PRX-01"
+  },
+  "ESS\\l.chen": {
+   "cloudtech-solutions-enterprise": "CLOUDTECH\\l.chen",
+   "american-media-networks-corp": "AMN\\l.chen"
+  },
+  "ess app 07": {
+   "cloudtech-solutions-enterprise": "ber app 07",
+   "american-media-networks-corp": "bud app 07"
+  },
+  "ess-job-77": {
+   "cloudtech-solutions-enterprise": "ct-job-77",
+   "american-media-networks-corp": "amn-job-77"
+  },
+  "ESS-FS-02": {
+   "cloudtech-solutions-enterprise": "BER-FS-02",
+   "american-media-networks-corp": "BUD-FS-02"
+  },
+  "ESS-FS-03": {
+   "cloudtech-solutions-enterprise": "BER-FS-03",
+   "american-media-networks-corp": "BUD-FS-03"
+  },
+  "ESS-FW-01": {
+   "cloudtech-solutions-enterprise": "BER-FW-01",
+   "american-media-networks-corp": "BUD-FW-01"
+  },
+  "ESS host": {
+   "cloudtech-solutions-enterprise": "CloudTech host",
+   "american-media-networks-corp": "American Media host"
+  },
+  "essapp07": {
+   "cloudtech-solutions-enterprise": "berapp07",
+   "american-media-networks-corp": "budapp07"
+  }
+ },
+ "written": [
+  "Term map for T13.1 (Searching the SIEM, V1-C12): the company name (Enterprise Shared Services Group, and Enterprise Shared Services tenant) and the tenant and host phrases (ESS tenant, ESS host), the ESS\\ accounts as whole names, the session name ess-job-77, every whole ESS host name in the chapter, its tables, expected rows, model queries and key, and the lower-case and spaced forms the key accepts (ess app 07, essapp07). Each has a written form for CloudTech Solutions Enterprise and American Media Networks Corp. Hosts take the target's head office site code (BER, BUD) and keep the chapter's role and number. The bare word ESS is not a term, because it also sits inside words such as session and witness; the check script flags any bare ESS left over. Short names and the NetBIOS prefixes (CLOUDTECH, AMN) are ours, not on the cards. No chapter file edited."
+ ]
+}

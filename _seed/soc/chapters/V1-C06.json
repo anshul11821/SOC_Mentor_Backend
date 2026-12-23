@@ -1,0 +1,2091 @@
+{
+ "id": "V1-C06",
+ "volume": 1,
+ "n": 6,
+ "tier": "soc101",
+ "week": 5,
+ "title": "Phishing: The Big Six, Playbook One",
+ "tenant": "Metropolitan Research University",
+ "mentor": "IR & Crisis Manager",
+ "attack": [
+  "T1566.001",
+  "T1566.002",
+  "T1204",
+  "T1078"
+ ],
+ "source": "V1-C06-Phishing.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "Subject: *\"Updated payroll schedule - action required before Friday.\"* Sender display name: the university's HR director. Reply-to: a Gmail address one character off. Sixty-three copies delivered in four minutes, nine clicked, two entered credentials, one of the two is the research grants administrator. The user report that triggered your alert came from recipient #41, which means the incident is already 40 mailboxes wide and you haven't opened the ticket yet. Phishing triage is never about one email."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Phishing remains the front door of a plurality of intrusions, and it's the alert type L1s see most. It's also where the difference between *verdicting an email* and *scoping an incident* shows up first: the email is one artefact; the questions that matter are who else got it, who interacted, and what the interaction bought the attacker. This playbook covers all three phishing business models, credential harvest, malware delivery, and pure social engineering (BEC), because the triage forks differently for each."
+  },
+  {
+   "h": "Concepts",
+   "md": "**Header forensics in five fields.** Everything else is garnish:\n\n| Field | What it tells you | The lie to check |\n|---|---|---|\n| `From:` | Nothing: it's attacker-controlled display text | Display-name spoofing (\"HR Director <evil@gmail.com>\") |\n| `Reply-To:` | Where responses actually go | Mismatch with From = social-engineering intent |\n| `Return-Path` / envelope | The real sending account | Cousin domains (`univ-payroll.com` vs `university.edu`) |\n| `Received:` chain (bottom-up) | Actual sending infrastructure | First hop from residential/bulletproof IP vs legitimate ESP |\n| `Authentication-Results:` | SPF / DKIM / DMARC verdicts | See arithmetic below |\n\n**SPF/DKIM/DMARC arithmetic.** SPF: is the sending IP authorised for the *envelope* domain? DKIM: does a signature prove the *signing* domain and message integrity? DMARC: does the From-domain *align* with what SPF/DKIM validated, and what does the domain's policy say to do? The arithmetic that matters: **pass ≠ safe** (attacker's own domain can pass all three beautifully: `univ-payroll.com` passes for `univ-payroll.com`), and **fail ≠ malicious** (mailing lists and forwarders break SPF/DKIM daily). Auth results verdict the *infrastructure claim*, not the *intent*.\n\n**URL analysis without detonating on your own machine.** Extract URLs (defang: `hxxps://`), unwrap redirectors and safelink wrappers, read right-to-left (the registrable domain is what matters: `university.edu.verify-sso.net` is `verify-sso.net`). Check domain age and reputation. Detonate only in sandboxed tooling (urlscan.io, internal detonation), never a raw click, and remember targeted pages fingerprint or geo-fence and may show the sandbox something innocent (the lie 6 logic from T7.1 applies to your own tools too).\n\n**The three business models fork your triage:**\n\n1. **Credential harvest**: link to fake login. The scoping question: *who submitted?* Pivot immediately to sign-in logs for recipients (the T3.2 chain: new IP, new device, legacy auth) in the minutes-to-hours after delivery.\n2. **Malware delivery**: attachment or link to payload. Scoping question: *who executed?* Pivot to endpoint telemetry (the T2.1 ancestry: outlook/browser → document → script engine).\n3. **BEC / pure social engineering**: no link, no payload, just authority and urgency (\"wire the retention fee today\"). Nothing detonates, so filters miss it; the scoping question is *who replied?* and the escalation path includes finance, not just IR.\n\n**Scoping is the actual job.** One reported email means: search the mail platform for the campaign (same subject/sender/URL pattern: attackers rotate all three, so search on the most stable artefact), enumerate delivery, then split recipients into delivered / clicked / submitted / executed / replied. Verdict on the email, scope on the campaign, response per cohort: purge + block for all, resets + session revocation for submitters, endpoint response for executors."
+  },
+  {
+   "h": "Worked example",
+   "md": "The payroll campaign, triaged:\n\n```\nVERDICT (email): TP, credential harvest. Cousin domain univ-payro1l.com\n (registered 3 days ago), SPF/DKIM/DMARC all PASS for the cousin domain\n (correctly: it's their domain), link → fake SSO portal behind a redirector.\nSCOPE: mail search on URL domain: 63 delivered · proxy logs: 9 clicked ·\n fake-portal POSTs visible in proxy: 2 submitted (j.varga, k.osei-grants)\n · sign-in logs: 1 successful new-device logon k.osei 11 min post-submit. \nRESPONSE: purge 63 + block domain (all) · reset + revoke sessions ×2 \n(submitters) · escalate k.osei as ACTIVE ACCOUNT COMPROMISE: the phishing\n ticket just became an intrusion ticket (grants system access in scope).\n```\n\nNote the escalation shift: the moment a submitted credential shows post-compromise use, you are no longer triaging phishing: you're at the top of an account-compromise incident (the playbook in T10.1 picks it up)."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Verdicting one email while the campaign burns: always search for siblings.\n2. \"SPF passed, so it's fine\" / \"SPF failed, so it's bad\": auth results verdict infrastructure, not intent.\n3. Clicking the link \"just to see\" from a corporate machine.\n4. Treating BEC as low-severity because there's no malware: it's the most expensive phishing variant per incident.\n5. Cold or punitive responses to false reports: next quarter that user doesn't report the real one."
+  },
+  {
+   "h": "Detection corner",
+   "md": "A detection team would keep rules like these: `inbound_cousin_domain_newly_registered.yml`, `mail_auth_dmarc_fail_display_match.yml`, plus the post-compromise pair you'll now recognise: `signin_new_device_after_mail_click.yml` (correlation) and `inbox_rule_external_forward.yml` (the classic post-BEC persistence)."
+  },
+  {
+   "h": "Recap",
+   "md": "- The email is an artefact; the campaign is the incident. Scope: delivered → clicked → submitted/executed/replied.\n- Five header fields; auth arithmetic verdicts infrastructure claims, never intent.\n- Three business models (harvest / malware / BEC) fork the pivot: sign-ins / endpoints / finance.\n- Submitted credentials + post-compromise use = escalate as account compromise, now.\n- Protect the reporting culture: it's your best sensor."
+  }
+ ],
+ "lab": {
+  "id": "V1-L6",
+  "title": "Lab 1.6: six reported emails and one campaign",
+  "brief": "You will judge six emails reported at Metropolitan Research University, read the headers of one, scope the payroll campaign and judge the post-compromise sign-in. You finish with a campaign scoping record, a response plan, a BEC escalation and two reporter replies.",
+  "dataset": "Written for the platform: the chapter's University tenant, payroll campaign (63 delivered, 9 clicked, j.varga and k.osei submitted) and five further reported emails.",
+  "artifact": "The campaign scoping table and response plan",
+  "rubric": [
+   [
+    "Verdicts",
+    30
+   ],
+   [
+    "Header work",
+    20
+   ],
+   [
+    "Campaign scoping",
+    30
+   ],
+   [
+    "BEC escalation",
+    10
+   ],
+   [
+    "Reporter-relations replies",
+    10
+   ]
+  ],
+  "autofail": "A wrong verdict or a wrong escalation decision on step 9, the sign-in alert on the campaign's second submitter",
+  "steps": [
+   {
+    "n": 1,
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Judge reported email 1, RPT-7701, with the subject \"Updated payroll schedule - action required before Friday\". Email 1 is the campaign email from the reading, so the work here is the evidence behind its verdict: use its headers, its body and the other evidence shown. The report is a claim that this email is an attack, and your verdict is on that claim. Say whether you would escalate, and tick a technique only for something the evidence shows happened.",
+    "o": "Reported email 1 has a verdict, an escalation decision and its techniques, drawn from its headers and the lookup.",
+    "help": {
+     "why": "A reported email is the alert an L1 sees most. The verdict has to come from the headers and the link, not from the display name.",
+     "h1": "Read the addresses inside the angle brackets, not the names in front of them.",
+     "h3": "Take the five header fields in the chapter's table one at a time and write down the domain each one shows. Compare those domains with the university's own. Read the link right to left to find its registrable domain. Check the lookup for the date that domain was registered. Remember what the authentication results do and do not judge. Last, read the mail search and proxy check to see how far it went."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the five-field table and the paragraph on SPF, DKIM and DMARC"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "Return-Path, From, Reply-To and Authentication-Results"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the two registration dates"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7701",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T09:52:10Z",
+       "source": "Report Phishing button",
+       "host": "mbx-07.metrouni.example",
+       "user": "m.sutherland",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Updated payroll schedule - action required before Friday",
+        "display_from": "Maureen Doyle, HR Director"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Headers, reported email 1",
+      "lines": [
+       "Return-Path: <bounce-7731@metrouni-payro1l.example>",
+       "Received: from mx1.metrouni.example (mx1.metrouni.example [192.0.2.10]) by mbx-07.metrouni.example (Postfix) with ESMTPS id 4F2A1; Mon, 27 Jul 2026 09:14:36 +0000",
+       "Received: from mail.metrouni-payro1l.example (mail.metrouni-payro1l.example [198.51.100.45]) by mx1.metrouni.example (Postfix) with ESMTPS id 91C03; Mon, 27 Jul 2026 09:14:34 +0000",
+       "Received: from [10.88.4.2] (unknown [10.88.4.2]) by mail.metrouni-payro1l.example (Postfix) with ESMTPSA id 7D4E2; Mon, 27 Jul 2026 09:14:31 +0000",
+       "Authentication-Results: mx1.metrouni.example; spf=pass (198.51.100.45 is authorised for metrouni-payro1l.example) smtp.mailfrom=bounce-7731@metrouni-payro1l.example; dkim=pass header.d=metrouni-payro1l.example header.s=s1; dmarc=pass (p=none) header.from=metrouni-payro1l.example",
+       "From: \"Maureen Doyle, HR Director\" <m.doyle@metrouni-payro1l.example>",
+       "Reply-To: Maureen Doyle <m.doyle.hr@freemail.example>",
+       "To: m.sutherland@metrouni.example",
+       "Subject: Updated payroll schedule - action required before Friday",
+       "Date: Mon, 27 Jul 2026 09:14:31 +0000",
+       "Message-ID: <20260727091431.7D4E2@mail.metrouni-payro1l.example>"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Body, reported email 1",
+      "md": "Dear colleague,\n\nThe payroll schedule for August has changed. To keep your pay date, confirm your details by signing in at hxxps://sso[.]metrouni-payro1l[.]example/login?ref=payroll-0727 within 24 hours, or your payment will be delayed.\n\nMaureen Doyle\nHR Director"
+     },
+     {
+      "type": "text",
+      "title": "Domain lookup, 27 Jul 2026",
+      "md": "- metrouni-payro1l.example: registered 2026-07-24, registrar Cheapname Ltd, owner details hidden. Mail records (SPF, DKIM, DMARC with policy none) published by the registrant.\n- metrouni.example: registered 2004, owned by Metropolitan Research University."
+     },
+     {
+      "type": "text",
+      "title": "Mail search and proxy check, email 1",
+      "md": "- Search of all mailboxes, last 7 days, for that sender domain: copies delivered to staff in nine departments, all within four minutes.\n- Proxy, 27 Jul: GET requests to sso.metrouni-payro1l.example/login from staff machines in the minutes after delivery, the first at 09:16:30. Not yet counted per user."
+     }
+    ],
+    "tech_opt": [
+     "T1566.001 Spearphishing Attachment",
+     "T1566.002 Spearphishing Link",
+     "T1204.001 Malicious Link",
+     "T1204.002 Malicious File",
+     "T1078 Valid Accounts",
+     "T1059.001 PowerShell",
+     "T1534 Internal Spearphishing"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1566.002",
+      "T1204.001"
+     ]
+    },
+    "why": "The envelope and From domain metrouni-payro1l.example is a cousin of metrouni.example, registered three days ago. The Reply-To goes to a free mail address, and the link goes to the same cousin domain. The three authentication checks pass because the attacker owns that domain: pass does not mean safe. You escalate because the mail search shows a campaign across nine departments and staff machines have already requested the page, so some accounts may need more than purge and block. Those requests are also why T1204.001 applies beside T1566.002. It would change if the domain turned out to belong to the university's payroll supplier.",
+    "how": {
+     "work": "At work, an L1 analyst does this each time a user presses the report button: reads the addresses behind the display name, checks the link's domain, and asks how far the message spread.",
+     "job": "Record a verdict and an escalation decision for reported email 1, and tick the techniques its evidence shows.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge reported email 1 and record three things: a verdict, whether you escalate, and the techniques.\nAt the end the decision rests on lines of evidence you can point to, not on the name the email shows."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are: its evidence tabs and a section of the reading.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "In `Headers, reported email 1`, read every line and take the address inside the angle brackets, not the name before it.\nThen read the checks in `Authentication-Results`.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read every line of the mail search and proxy check.\nThe domain lookup tab before it gives each domain's age and owner.",
+       "on": "data:4"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a link in a message reads hxxps://parcel-desk[.]example@collect-id[.]example/pay.\nEverything before the @ is a name the sender typed in; the page that opens belongs to the host after it, collect-id.example.\nSo the name a link starts with is not where it goes: read the host, then look it up."
+      },
+      {
+       "k": "you",
+       "x": "Compare the domains in the headers and in the link with the university's own, then check the lookup.\nThe report claims this email is an attack: ask whether the evidence bears that out, and that picks the verdict.\nThen decide whether to escalate, and name the line of evidence your decision rests on.\nFor techniques, tick only what a line of evidence shows happened."
+      },
+      {
+       "k": "check",
+       "x": "The verdict is worth half the step, the escalation decision a fifth and the techniques the rest. A wrong extra technique lowers the technique share. The step counts as right when verdict and escalation are both right. Your first answer is final on every step, so read before you confirm."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice report, 5 August. The user forwarded the message as plain text, so every header is gone. The body asks staff to confirm a delivery slot at a short link. The link checker and the domain lookup have not returned. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "RPT-9101",
+        "title": "Reported email",
+        "fields": {
+         "subject": "Delivery slot to confirm",
+         "sender": "Not available: headers removed",
+         "link": "Short link, not yet unwrapped"
+        }
+       }
+      },
+      "key": {
+       "verdict": "IND",
+       "escalate": true
+      },
+      "yes": "Nothing here proves an attack and nothing clears it, because the sender, the link and the domain are all unchecked. When the evidence cannot settle it, you say so and escalate with a specific question, not a guess.",
+      "no": "List the facts you can see and the facts that are missing. Ask what a verdict needs before it can be given."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Judge reported email 2, RPT-7702, with the subject \"Mailbox storage 98% full - verify your account to avoid suspension\". Use its headers, its body and the other evidence shown. The report is a claim that this email is an attack, and your verdict is on that claim. Say whether you would escalate, and tick a technique only for something the evidence shows happened.",
+    "o": "Reported email 2 has a verdict, an escalation decision and its techniques, drawn from its headers, link and the search results.",
+    "help": {
+     "why": "A verdict on the email and the size of the response are two separate calls. The mail search tells you the second.",
+     "h1": "Find the registrable domain. Then ask how far this one got.",
+     "h3": "Read the sender address and the link right to left and mark where the registrable domain starts. Check which authentication results are present and for which domain. Then read the mail search and proxy check: how many copies, how many requests. Decide the verdict from the email and the escalation from the scope."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on URL analysis, and the last paragraph on scoping"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "Return-Path and Authentication-Results"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the delivered count and the proxy count"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7702",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T11:09:40Z",
+       "source": "Report Phishing button",
+       "host": "mbx-03.metrouni.example",
+       "user": "c.moreau",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Mailbox storage 98% full - verify your account to avoid suspension",
+        "display_from": "IT Service Desk"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Headers, reported email 2",
+      "lines": [
+       "Return-Path: <noreply@metrouni.example.helpdesk-verify.example>",
+       "Received: from mx1.metrouni.example (mx1.metrouni.example [192.0.2.10]) by mbx-03.metrouni.example (Postfix) with ESMTPS id 5B7C0; Mon, 27 Jul 2026 11:02:19 +0000",
+       "Received: from out3.helpdesk-verify.example (out3.helpdesk-verify.example [203.0.113.114]) by mx1.metrouni.example (Postfix) with ESMTPS id A3E19; Mon, 27 Jul 2026 11:02:17 +0000",
+       "Received: from localhost (localhost [127.0.0.1]) by out3.helpdesk-verify.example (Postfix) with ESMTP id 1C0D4; Mon, 27 Jul 2026 11:02:16 +0000",
+       "Authentication-Results: mx1.metrouni.example; spf=pass (203.0.113.114 is authorised for metrouni.example.helpdesk-verify.example) smtp.mailfrom=noreply@metrouni.example.helpdesk-verify.example; dkim=none; dmarc=pass (p=none) header.from=metrouni.example.helpdesk-verify.example",
+       "From: \"IT Service Desk\" <servicedesk@metrouni.example.helpdesk-verify.example>",
+       "Reply-To: \"IT Service Desk\" <servicedesk@metrouni.example.helpdesk-verify.example>",
+       "To: c.moreau@metrouni.example",
+       "Subject: Mailbox storage 98% full - verify your account to avoid suspension",
+       "Date: Mon, 27 Jul 2026 11:02:16 +0000",
+       "Message-ID: <20260727110216.1C0D4@out3.helpdesk-verify.example>"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Body, reported email 2",
+      "md": "Your mailbox is almost full. To avoid suspension of your account, verify it now: hxxps://metrouni[.]example[.]helpdesk-verify[.]example/mfa/verify\n\nIT Service Desk"
+     },
+     {
+      "type": "text",
+      "title": "Mail search and proxy check, email 2",
+      "md": "- helpdesk-verify.example registered 2026-07-25.\n- Search of all mailboxes, last 7 days, for that sender domain or that URL: 1 message delivered (the reported one).\n- Proxy, last 7 days: 0 requests to helpdesk-verify.example."
+     }
+    ],
+    "tech_opt": [
+     "T1566.001 Spearphishing Attachment",
+     "T1566.002 Spearphishing Link",
+     "T1204.001 Malicious Link",
+     "T1204.002 Malicious File",
+     "T1078 Valid Accounts",
+     "T1059.001 PowerShell",
+     "T1534 Internal Spearphishing"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": false,
+     "techniques": [
+      "T1566.002"
+     ]
+    },
+    "why": "The registrable domain is helpdesk-verify.example, registered two days ago; metrouni.example is only a subdomain label in front of it. Authentication passes for that attacker domain and there is no DKIM signature. The link leads to a fake verification page. It is a true positive but narrow: one copy delivered, no clicks, so purge and block is enough at L1. Because the proxy shows no request, only the delivery technique applies; T1204.001 needs a user to follow the link. A click or a second recipient would change the escalation.",
+    "how": {
+     "work": "At work, an L1 analyst does this on every reported link email: finds the domain that was really registered, then checks how many mailboxes it reached and whether anyone followed the link.",
+     "job": "Record a verdict, an escalation decision and the techniques for reported email 2.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge reported email 2 and record a verdict, an escalation decision and the techniques.\nAt the end you have made two separate calls: what the email is, and how much response it needs."
+      },
+      {
+       "k": "where",
+       "x": "In `Headers, reported email 2`, read the sender addresses and the link in the body as the reading describes for URL analysis.\nWrite down the domain each one points to.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read every line of the mail search and proxy check.\nNote each fact it gives and what it counts.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a link host reads login.riverbank.example.pay-secure.example.\nRead it from the right: pay-secure.example is the registered domain.\nThe words in front of it, riverbank.example included, are labels the sender chose and prove nothing about who owns the host."
+      },
+      {
+       "k": "you",
+       "x": "Mark the registered domain in the sender address and in the link, and note its age.\nSettle the verdict from the email itself.\nThen read the rest of the evidence and decide whether to escalate.\nTick a technique only for something a line of evidence shows happened."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice email, reported on 5 August. Its short link and the page behind it both sit on the university's own domains, registered in 2009, and the sender is the events mailbox. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "RPT-9102",
+        "title": "Reported email",
+        "severity": "Medium",
+        "time": "2026-08-05T10:05:00Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "The link host, the page behind it and the sender all belong to the university, and the domains are old. A link that only looks unfamiliar is not an attack, so the report did not hold and nobody else needs to act.",
+      "no": "Unwrap the short link, then read the registered domain of the sender and of the page it leads to. Ask how old each domain is and whose it is."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Judge reported email 3, RPT-7703, with the subject \"Overdue invoice 20260727 - please review attached\". Use its headers, its body and the other evidence shown. The report is a claim that this email is an attack, and your verdict is on that claim. Say whether you would escalate, and tick a technique only for something the evidence shows happened.",
+    "o": "Reported email 3 has a verdict, an escalation decision and its techniques, drawn from the attachment record and the endpoint events.",
+    "help": {
+     "why": "With an attachment, the question that matters is who ran it. That answer is on the endpoint, not in the mailbox.",
+     "h1": "Two people received this. Follow each of them separately.",
+     "h3": "Read the sender's first hop and the age of its domain. Read what the detonation says the attachment does. Then go through the EDR rows for each recipient and note who only viewed the message and who went further, and what started on that host. Use the chapter's three business models to decide the scoping question and the response."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the three business models and the scoping question of each"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "what the detonation observed"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the rows for each user"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7703",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T13:58:30Z",
+       "source": "Report Phishing button",
+       "host": "mbx-05.metrouni.example",
+       "user": "o.dalton",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Overdue invoice 20260727 - please review attached",
+        "display_from": "Accounts Payable"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Headers, reported email 3",
+      "lines": [
+       "Return-Path: <invoices@supply-docs.example>",
+       "Received: from mx1.metrouni.example (mx1.metrouni.example [192.0.2.10]) by mbx-05.metrouni.example (Postfix) with ESMTPS id 6D1F3; Mon, 27 Jul 2026 13:41:08 +0000",
+       "Received: from host-198-51-100-130.dyn.example (host-198-51-100-130.dyn.example [198.51.100.130]) by mx1.metrouni.example (Postfix) with ESMTPS id B20A7; Mon, 27 Jul 2026 13:41:06 +0000",
+       "Authentication-Results: mx1.metrouni.example; spf=pass (198.51.100.130 is authorised for supply-docs.example) smtp.mailfrom=invoices@supply-docs.example; dkim=pass header.d=supply-docs.example header.s=mail; dmarc=pass (p=none) header.from=supply-docs.example",
+       "From: \"Accounts Payable\" <invoices@supply-docs.example>",
+       "Reply-To: \"Accounts Payable\" <invoices@supply-docs.example>",
+       "To: o.dalton@metrouni.example, a.petrova@metrouni.example",
+       "Subject: Overdue invoice 20260727 - please review attached",
+       "Date: Mon, 27 Jul 2026 13:41:02 +0000",
+       "Message-ID: <20260727134102.B20A7@supply-docs.example>",
+       "Content-Type: multipart/mixed",
+       "Attachment: Invoice_20260727.docm (88 KB)"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Attachment record and internal detonation",
+      "md": "- Invoice_20260727.docm, 90,112 bytes, SHA-256 c41d7be09a352f86e1b04d9a7c33f5528ea61b90d47c2e8f13a05b69d7e4c812\n- Internal detonation: opening the file runs a macro; Word starts cmd.exe, which starts PowerShell with an encoded command; PowerShell connects to update-cdn[.]example (203.0.113.77) on port 443.\n- supply-docs.example registered 2026-07-22. Not in the supplier register."
+     },
+     {
+      "type": "table",
+      "title": "EDR events for the two recipients, 13:41-14:10 UTC",
+      "h": [
+       "Time",
+       "Host",
+       "User",
+       "Event"
+      ],
+      "r": [
+       [
+        "13:44:10",
+        "MRU-FIN-WS-011",
+        "o.dalton",
+        "outlook.exe: message viewed, attachment not opened"
+       ],
+       [
+        "13:52:40",
+        "MRU-FIN-WS-018",
+        "a.petrova",
+        "winword.exe (PID 5120) opened Invoice_20260727.docm"
+       ],
+       [
+        "13:52:44",
+        "MRU-FIN-WS-018",
+        "a.petrova",
+        "cmd.exe (PID 5388), parent winword.exe (PID 5120)"
+       ],
+       [
+        "13:52:45",
+        "MRU-FIN-WS-018",
+        "a.petrova",
+        "powershell.exe (PID 5412) -nop -w hidden -enc ..., parent cmd.exe (PID 5388)"
+       ],
+       [
+        "13:52:51",
+        "MRU-FIN-WS-018",
+        "a.petrova",
+        "powershell.exe (PID 5412) connected to 203.0.113.77:443"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1566.001 Spearphishing Attachment",
+     "T1566.002 Spearphishing Link",
+     "T1204.001 Malicious Link",
+     "T1204.002 Malicious File",
+     "T1078 Valid Accounts",
+     "T1059.001 PowerShell",
+     "T1534 Internal Spearphishing"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1566.001",
+      "T1204.002",
+      "T1059.001"
+     ]
+    },
+    "why": "The first hop is a dynamic IP, the sender domain is five days old and not in the supplier register, and the detonation shows a macro starting cmd.exe then PowerShell and calling out. EDR shows a.petrova opened the file and PowerShell connected to 203.0.113.77. A user executed the payload, so this goes to endpoint response. If nobody had opened it, it would still be a true positive but not escalated.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a reported email carries an attachment: reads what the sandbox saw the file do, then checks each recipient's machine to see who opened it.",
+     "job": "Record a verdict, an escalation decision and the techniques for reported email 3, using the sandbox result and each recipient's events.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge reported email 3 and record a verdict, an escalation decision and the techniques.\nAt the end you know what the attachment does and, separately, what each of the two recipients did with it."
+      },
+      {
+       "k": "where",
+       "x": "`Attachment record and internal detonation` gives details of the file, what the sandbox saw, and facts about the sender's domain.\nRead each line, and each step of the detonation in order.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "In the EDR table each row is one event on one host.\nGroup the rows by `User`, then follow the PIDs: each row names its own process and its parent.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a PDF called statement.pdf is reported. The sandbox shows it starts no program but holds a link to a sign-in page.\nEDR for the recipient shows the PDF viewer opened, then a browser opening that link.\nThe file only delivered the link: what the user did next is a separate fact with its own row."
+      },
+      {
+       "k": "you",
+       "x": "Judge the email first, from the sender's domain and the sandbox result.\nThen write one line per recipient: what they did, and what, if anything, started on their host.\nThen decide whether to escalate, and name the row or sentence your decision rests on.\nTick a technique only where you can point to a row or a sentence that shows it."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice report, 5 August. A PDF newsletter came from a sender who has mailed the same list every month since 2022. The sandbox saw it open and show text only: no program started and no connection was made. The recipient's EDR shows the viewer opened it and nothing else. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "RPT-9103",
+        "title": "Reported email",
+        "fields": {
+         "subject": "Autumn newsletter",
+         "sender": "news@alumni-sample.example (all checks pass; domain registered 2018)",
+         "attachment": "newsletter.pdf, 1.2 MB"
+        }
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "The file did nothing harmful in the sandbox or on the recipient's machine, and the sender's history and the age of its domain agree. The report did not hold, so nobody else needs to act.",
+      "no": "Read what the sandbox saw and what the recipient's machine did. Then ask whether anything about the sender gives a reason for doubt."
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Judge reported email 4, RPT-7704, with the subject \"Urgent: retention fee for visiting lab\". Use its headers, its body and the other evidence shown. The report is a claim that this email is an attack, and your verdict is on that claim. Say whether you would escalate, and tick a technique only for something the evidence shows happened.",
+    "o": "Reported email 4 has a verdict, an escalation decision and its technique, drawn from the headers, the body and the process note.",
+    "help": {
+     "why": "An email with no link and no attachment gives filters nothing to catch. Only reading it as a person would shows what it is after.",
+     "h1": "Nothing here can be detonated. Read who is asking, for what, and how.",
+     "h3": "Compare the sender's address with the address the note gives for the person named. Note what the authentication results prove, and for which domain. Read the body for what is being asked and how the reader is being handled. Check the note for whether anyone has answered. Then use the chapter's business models to decide who needs to know."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the three business models, and the top row of the header table"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the request and the tone"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the Dean's address, and the mail search line"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7704",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T10:35:20Z",
+       "source": "Report Phishing button",
+       "host": "mbx-02.metrouni.example",
+       "user": "l.hughes",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Urgent: retention fee for visiting lab",
+        "display_from": "Prof. Daniel Ruiz (Dean of Science)"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Headers, reported email 4",
+      "lines": [
+       "Return-Path: <d.ruiz.dean@freemail.example>",
+       "Received: from mx1.metrouni.example (mx1.metrouni.example [192.0.2.10]) by mbx-02.metrouni.example (Postfix) with ESMTPS id 7E5A2; Mon, 27 Jul 2026 10:11:52 +0000",
+       "Received: from mail-out-9.freemail.example (mail-out-9.freemail.example [203.0.113.150]) by mx1.metrouni.example (Postfix) with ESMTPS id C44D8; Mon, 27 Jul 2026 10:11:50 +0000",
+       "Authentication-Results: mx1.metrouni.example; spf=pass (203.0.113.150 is authorised for freemail.example) smtp.mailfrom=d.ruiz.dean@freemail.example; dkim=pass header.d=freemail.example header.s=2026; dmarc=pass (p=none) header.from=freemail.example",
+       "From: \"Prof. Daniel Ruiz (Dean of Science)\" <d.ruiz.dean@freemail.example>",
+       "Reply-To: \"Prof. Daniel Ruiz (Dean of Science)\" <d.ruiz.dean@freemail.example>",
+       "To: l.hughes@metrouni.example",
+       "Subject: Urgent: retention fee for visiting lab",
+       "Date: Mon, 27 Jul 2026 10:11:47 +0000",
+       "Message-ID: <20260727101147.C44D8@freemail.example>"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Body, reported email 4",
+      "md": "Hi Lucy,\n\nI'm in a conference all day and can't take calls. We need to settle a retention fee for a visiting lab today: GBP 18,400. Please confirm you can do it and I will send the account details. Keep this between us until it is done.\n\nDaniel"
+     },
+     {
+      "type": "text",
+      "title": "Finance process note and mail search",
+      "md": "- Daily bank payment batch is released at 14:00 UTC. A released payment can be recalled through the bank; recalls work mainly in the first 24 hours.\n- The Dean's university address is d.ruiz@metrouni.example. The Dean is on campus today.\n- Mail search for d.ruiz.dean@freemail.example, last 7 days: 1 message delivered (to l.hughes), 1 reply sent by l.hughes at 10:19 UTC asking for the account details.\n- No link, no attachment."
+     }
+    ],
+    "tech_opt": [
+     "T1566.001 Spearphishing Attachment",
+     "T1566.002 Spearphishing Link",
+     "T1204.001 Malicious Link",
+     "T1204.002 Malicious File",
+     "T1078 Valid Accounts",
+     "T1059.001 PowerShell",
+     "T1656 Impersonation"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1656"
+     ]
+    },
+    "why": "The display name is the Dean's, but the address is a free-mail account and the real Dean is on campus with a different address. SPF, DKIM and DMARC pass for freemail.example, so they prove nothing about intent. Urgency, secrecy and a payment request, and l.hughes has already replied. There is nothing to block, so the escalation goes to finance. It would change only if the Dean confirmed he sent it.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a reported email has no link and no file: reads it as the recipient would, checks who really sent it, and finds out whether anyone answered.",
+     "job": "Record a verdict, an escalation decision and any techniques the evidence shows for reported email 4, from the headers, the body and the process note.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge reported email 4 and record a verdict, an escalation decision and the techniques.\nAt the end each of the three rests on a line you can point to in the headers, the body or the process note."
+      },
+      {
+       "k": "where",
+       "x": "Read every line of `Headers, reported email 4` and note what each one says.\nCheck each address against what the other tabs tell you.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "`Finance process note and mail search` has four lines.\nRead all four before you decide.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a message from a courier's tracking address with one link, hxxps://track[.]couriers-sample[.]example/p/881.\nRead the sender, then the request, then where the link leads. Write one line each: what it says, and what you checked it against.\nThe courier's own site lists the same host, so the lines agree."
+      },
+      {
+       "k": "you",
+       "x": "Read the sender, the request and everything else the evidence records, one at a time.\nFor each, note what it says and what you can check it against in the other tabs.\nThe report claims an attack: ask whether the evidence bears that out.\nThen decide whether anyone else must act, and tick a technique only if a line shows it."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice report, 5 August. The email says a staff survey closes today and gives a sign-in link. The link opens only at a short address that the unwrapping tool could not follow, and the mail platform is down, so no search can run. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "RPT-9104",
+        "title": "Reported email",
+        "fields": {
+         "subject": "Staff survey closes today",
+         "link": "Short address, not unwrapped",
+         "mail_search": "Not run: platform down"
+        }
+       }
+      },
+      "key": {
+       "verdict": "IND",
+       "escalate": true
+      },
+      "yes": "The message may be an attack or a survey, and the two checks that would tell you cannot run. Say so, and escalate with the question that needs an answer, rather than guessing a side.",
+      "no": "Which checks gave an answer, and which could not run? A verdict can only rest on a check that returned."
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Judge reported email 5, RPT-7705, with the subject \"Benefits enrolment opens Monday 3 August\". Use its headers, its body and the other evidence shown. The report is a claim that this email is an attack, and your verdict is on that claim. Say whether you would escalate, and tick a technique only for something the evidence shows happened.",
+    "o": "Reported email 5 has a verdict and an escalation decision, drawn from its headers and the intranet notice.",
+    "help": {
+     "why": "Users report ordinary mail too. Clearing it correctly, with reasons, keeps both the queue and the reporting habit healthy.",
+     "h1": "Check which domain signed the message, and whether anyone told staff to expect it.",
+     "h3": "Read the authentication results and note which domain DKIM signed for and whether it lines up with the From address. Note who the sending provider is. Then read the intranet notice and compare its sender address, link domain and supplier status with the email. Tick techniques only if the email shows any."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on SPF, DKIM and DMARC: what alignment means"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "Authentication-Results, From and Return-Path"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the sender address, the link domain and the supplier register line"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7705",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T08:41:00Z",
+       "source": "Report Phishing button",
+       "host": "mbx-06.metrouni.example",
+       "user": "p.ellison",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Benefits enrolment opens Monday 3 August",
+        "display_from": "MRU Human Resources"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Headers, reported email 5",
+      "lines": [
+       "Return-Path: <bounces+metrouni@mail.hrportal-vendor.example>",
+       "Received: from mx1.metrouni.example (mx1.metrouni.example [192.0.2.10]) by mbx-06.metrouni.example (Postfix) with ESMTPS id 3A9E1; Mon, 27 Jul 2026 08:30:05 +0000",
+       "Received: from smtp-out-12.hrportal-vendor.example (smtp-out-12.hrportal-vendor.example [203.0.113.70]) by mx1.metrouni.example (Postfix) with ESMTPS id D71B6; Mon, 27 Jul 2026 08:30:03 +0000",
+       "Authentication-Results: mx1.metrouni.example; spf=pass (203.0.113.70 is authorised for mail.hrportal-vendor.example) smtp.mailfrom=bounces+metrouni@mail.hrportal-vendor.example; dkim=pass header.d=metrouni.example header.s=hrportal; dmarc=pass (p=quarantine) header.from=metrouni.example",
+       "From: \"MRU Human Resources\" <benefits@metrouni.example>",
+       "Reply-To: benefits@metrouni.example",
+       "To: p.ellison@metrouni.example",
+       "Subject: Benefits enrolment opens Monday 3 August",
+       "Date: Mon, 27 Jul 2026 08:30:01 +0000",
+       "Message-ID: <20260727083001.D71B6@smtp-out-12.hrportal-vendor.example>",
+       "List-Unsubscribe: <https://benefits.hrportal-vendor.example/u/8812>"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Body, reported email 5",
+      "md": "Annual benefits enrolment opens on Monday 3 August. Sign in with your staff ID at hxxps://benefits[.]hrportal-vendor[.]example/enrol to choose your plan before 31 August.\n\nHuman Resources"
+     },
+     {
+      "type": "text",
+      "title": "Intranet notice, 20 July 2026, from HR",
+      "md": "From 3 August, benefits enrolment moves to a new vendor portal. Emails will be sent as benefits@metrouni.example through our mailing provider and will link to benefits.hrportal-vendor.example. hrportal-vendor.example is on the approved supplier register as of 20 July."
+     }
+    ],
+    "tech_opt": [
+     "T1566.001 Spearphishing Attachment",
+     "T1566.002 Spearphishing Link",
+     "T1204.001 Malicious Link",
+     "T1204.002 Malicious File",
+     "T1078 Valid Accounts",
+     "T1059.001 PowerShell",
+     "T1656 Impersonation"
+    ],
+    "ans": {
+     "verdict": "FP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "The mail was sent by the university's approved mailing provider. DKIM is signed by metrouni.example and aligns with the From address, so DMARC passes. The link goes to a vendor that HR announced on 20 July and that is on the supplier register. The report was reasonable but the email is legitimate. If the vendor domain were missing from the notice, it would change.",
+    "how": {
+     "work": "At work, an L1 analyst does this many times a week: checks a reported email that may be ordinary business mail, and writes down the evidence so the decision can be re-checked.",
+     "job": "Record a verdict and an escalation decision for reported email 5, from its headers, its body and the intranet notice.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge reported email 5 and record a verdict and an escalation decision.\nAt the end both rest on lines you can point to in the evidence, not on how the email looks."
+      },
+      {
+       "k": "where",
+       "x": "In `Headers, reported email 5`, read every line and note what it says.\nThe `Received` lines show which servers handled the message, and `Authentication-Results` gives three results.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read the intranet notice in full.\nNote each fact it gives, one line at a time.",
+       "on": "data:3"
+      },
+      {
+       "k": "where",
+       "x": "The paragraph headed `SPF/DKIM/DMARC arithmetic` says what each of the three checks proves and what it does not.\nRead it before you weigh the results.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a message says the library's loan system has moved, and gives a link.\nWrite down what the message claims: who sent it, where the link goes, what it asks for.\nBeside each claim, write the record that could back it, such as the staff directory or a domain lookup.\nCompare each claim with its record, line by line, before you write a word of verdict."
+      },
+      {
+       "k": "you",
+       "x": "Take each line of the headers and write what it says. Then do the same for the body and the notice.\nThe report claims an attack: ask whether the evidence bears that out.\nDecide whether anyone beyond you needs to act, and tick a technique only if a line of evidence shows one."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice email, reported on 5 August. It was delivered to 120 students, and the proxy shows 31 requests and 6 password submissions. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "RPT-9105",
+        "title": "Reported email",
+        "fields": {
+         "subject": "Your timetable has changed: confirm now",
+         "sender": "records@northfield-students.example (checks pass; domain 2 days old)",
+         "link": "Asks for a staff ID and password"
+        }
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "The sender domain is two days old and not the university's, the link asks for a password and the proxy shows six people sent one. The attack happened and credentials are exposed, which is more than a purge and a ban can settle.",
+      "no": "Compare the sender's domain with the university's own. Then ask whether anyone has already given something away: the last field says."
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Judge reported email 6, RPT-7706, with the subject \"Re: reviewer comments on the 2026 grant renewal\". Use its headers, its body and the other evidence shown. The report is a claim that this email is an attack, and your verdict is on that claim. Say whether you would escalate, and tick a technique only for something the evidence shows happened.",
+    "o": "Reported email 6 has a verdict and an escalation decision, drawn from its headers and the context.",
+    "help": {
+     "why": "An authentication result is a fact about infrastructure. You still have to find out why it came out that way.",
+     "h1": "One check did not go through. Find out which hop caused that.",
+     "h3": "Read the Received lines from the bottom up and note every server the message went through. See which address the unsuccessful check tested, and who owns it. Look at what the other two checks say. Then read the context for the forward and for who the sender is. Tick techniques only if the email shows any."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the Received row of the header table, and the paragraph on SPF, DKIM and DMARC"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Received lines and Authentication-Results"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the forward and the grants office record"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7706",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T15:20:15Z",
+       "source": "Report Phishing button",
+       "host": "mbx-04.metrouni.example",
+       "user": "t.adeyemi",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Re: reviewer comments on the 2026 grant renewal",
+        "display_from": "Dr Rania Ibrahim"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Headers, reported email 6",
+      "lines": [
+       "Return-Path: <r.ibrahim@collab-institute.example>",
+       "Received: from mx1.metrouni.example (mx1.metrouni.example [192.0.2.10]) by mbx-04.metrouni.example (Postfix) with ESMTPS id 2C8D1; Mon, 27 Jul 2026 15:12:46 +0000",
+       "Received: from alumni-fwd.metrouni.example (alumni-fwd.metrouni.example [192.0.2.60]) by mx1.metrouni.example (Postfix) with ESMTP id E19C4; Mon, 27 Jul 2026 15:12:44 +0000",
+       "Received: from mail.collab-institute.example (mail.collab-institute.example [203.0.113.17]) by alumni-fwd.metrouni.example (Postfix) with ESMTPS id 4B0F8; Mon, 27 Jul 2026 15:12:41 +0000",
+       "Received: from [10.2.0.9] (unknown [10.2.0.9]) by mail.collab-institute.example (Postfix) with ESMTPSA id 88A1C; Mon, 27 Jul 2026 15:12:40 +0000",
+       "Authentication-Results: mx1.metrouni.example; spf=fail (192.0.2.60 is not authorised for collab-institute.example) smtp.mailfrom=r.ibrahim@collab-institute.example; dkim=pass header.d=collab-institute.example header.s=2026a; dmarc=pass (p=reject) header.from=collab-institute.example",
+       "From: Dr Rania Ibrahim <r.ibrahim@collab-institute.example>",
+       "Reply-To: Dr Rania Ibrahim <r.ibrahim@collab-institute.example>",
+       "To: t.adeyemi@alumni.metrouni.example",
+       "Subject: Re: reviewer comments on the 2026 grant renewal",
+       "Date: Mon, 27 Jul 2026 15:12:40 +0000",
+       "Message-ID: <20260727151240.88A1C@mail.collab-institute.example>",
+       "X-Forwarded-To: t.adeyemi@metrouni.example"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Body, reported email 6",
+      "md": "Hi Tunde,\n\nThanks for the revised budget. My comments on section 3 are in the shared review form, not attached. Can we talk Thursday?\n\nRania"
+     },
+     {
+      "type": "text",
+      "title": "Context",
+      "md": "- t.adeyemi has had an automatic forward from the alumni mailbox (alumni.metrouni.example) to the staff mailbox since 2025.\n- The grants office record lists Dr Rania Ibrahim of Collab Institute as the named external reviewer on grant GR-2026-114.\n- No links, no attachments. collab-institute.example has been sending to the university since 2023."
+     }
+    ],
+    "tech_opt": [
+     "T1566.001 Spearphishing Attachment",
+     "T1566.002 Spearphishing Link",
+     "T1204.001 Malicious Link",
+     "T1204.002 Malicious File",
+     "T1078 Valid Accounts",
+     "T1059.001 PowerShell",
+     "T1656 Impersonation"
+    ],
+    "ans": {
+     "verdict": "FP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "SPF fails only because the alumni forwarder (192.0.2.60) is not in collab-institute.example's SPF record: forwarding breaks SPF. DKIM is intact and aligned, so DMARC passes. The sender is the named reviewer on a real grant, and there are no links or attachments. A forwarding failure is not malice. A DKIM failure together with a new sending domain would change this.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a mail check shows a failure: traces the message hop by hop to find what broke the check before deciding what the failure means.",
+     "job": "Record a verdict and an escalation decision for reported email 6, tracing the hops and reading the context.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge reported email 6 and record a verdict and an escalation decision.\nAt the end your verdict rests on lines you can point to in the headers, the body and the context."
+      },
+      {
+       "k": "where",
+       "x": "In `Headers, reported email 6`, read every `Received` line, then every check in `Authentication-Results`.\nNote what each line says before you move to the next.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "`Context` has three lines.\nRead each one and note how it bears on the message.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: all three checks pass for the domain in From, yet the earliest Received line shows the message began at a home broadband address.\nThe sender's own company sends from a mail provider's servers.\nPassing checks show the domain's claim was kept; the first hop shows where the mail really began. Compare the two."
+      },
+      {
+       "k": "you",
+       "x": "Read every `Received` line, then every check in `Authentication-Results`, then the `Context` block.\nNote what each one says before you compare them.\nThe report claims an attack: ask whether the evidence bears that out, then decide whether to escalate."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice report, 5 August. The message reached 14 staff from a domain registered yesterday. The sandbox saw the attachment start a command shell. EDR shows two of the 14 opened it, and the shell started on one of those two machines. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "RPT-9106",
+        "title": "Reported email",
+        "fields": {
+         "subject": "Overdue statement attached",
+         "sender": "accounts@stmt-sample.example (domain 1 day old)",
+         "attachment": "statement.xlsm",
+         "edr": "Shell started on 1 of the 2 machines that opened it"
+        }
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "The sandbox shows the file is harmful and EDR shows it already ran on one machine. That is an attack with an executor, so that machine needs endpoint response as well as a purge and a block.",
+      "no": "Read what the sandbox saw, then what happened on the two machines that opened the file."
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "fill",
+    "pts": 20,
+    "t": "Read the headers of reported email 1 and pull out the five fields.",
+    "o": "The five header values for reported email 1 are written down, each read from its own line.",
+    "help": {
+     "why": "Header work is how a verdict gets its evidence. Five fields carry nearly all of it.",
+     "h1": "Each answer sits on one header line or in the lookup. Read addresses, not display names.",
+     "h3": "For the first pair, find the named header and take the part after the @. For the delivering address, read the Received lines from the bottom up and find the hop that hands the message to the gateway named in the label. Read the SPF result from the authentication line. For the last answer, count the days from the registration date in the lookup to the Date header."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the five-field header table"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "Return-Path, Reply-To, the Received lines, Authentication-Results and Date"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the registration date of the sending domain"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7701",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T09:52:10Z",
+       "source": "Report Phishing button",
+       "host": "mbx-07.metrouni.example",
+       "user": "m.sutherland",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Updated payroll schedule - action required before Friday",
+        "display_from": "Maureen Doyle, HR Director"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "Headers, reported email 1",
+      "lines": [
+       "Return-Path: <bounce-7731@metrouni-payro1l.example>",
+       "Received: from mx1.metrouni.example (mx1.metrouni.example [192.0.2.10]) by mbx-07.metrouni.example (Postfix) with ESMTPS id 4F2A1; Mon, 27 Jul 2026 09:14:36 +0000",
+       "Received: from mail.metrouni-payro1l.example (mail.metrouni-payro1l.example [198.51.100.45]) by mx1.metrouni.example (Postfix) with ESMTPS id 91C03; Mon, 27 Jul 2026 09:14:34 +0000",
+       "Received: from [10.88.4.2] (unknown [10.88.4.2]) by mail.metrouni-payro1l.example (Postfix) with ESMTPSA id 7D4E2; Mon, 27 Jul 2026 09:14:31 +0000",
+       "Authentication-Results: mx1.metrouni.example; spf=pass (198.51.100.45 is authorised for metrouni-payro1l.example) smtp.mailfrom=bounce-7731@metrouni-payro1l.example; dkim=pass header.d=metrouni-payro1l.example header.s=s1; dmarc=pass (p=none) header.from=metrouni-payro1l.example",
+       "From: \"Maureen Doyle, HR Director\" <m.doyle@metrouni-payro1l.example>",
+       "Reply-To: Maureen Doyle <m.doyle.hr@freemail.example>",
+       "To: m.sutherland@metrouni.example",
+       "Subject: Updated payroll schedule - action required before Friday",
+       "Date: Mon, 27 Jul 2026 09:14:31 +0000",
+       "Message-ID: <20260727091431.7D4E2@mail.metrouni-payro1l.example>"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Domain lookup, 27 Jul 2026",
+      "md": "- metrouni-payro1l.example: registered 2026-07-24, registrar Cheapname Ltd, owner details hidden. Mail records (SPF, DKIM, DMARC with policy none) published by the registrant.\n- metrouni.example: registered 2004, owned by Metropolitan Research University."
+     }
+    ],
+    "fields": [
+     {
+      "label": "Return-Path domain",
+      "ans": "metrouni-payro1l.example",
+      "accept": [
+       "metrouni-payro1l.example.",
+       "@metrouni-payro1l.example",
+       "metrouni-payro1l[.]example",
+       "bounce-7731@metrouni-payro1l.example"
+      ]
+     },
+     {
+      "label": "Reply-To domain",
+      "ans": "freemail.example",
+      "accept": [
+       "@freemail.example",
+       "freemail[.]example",
+       "m.doyle.hr@freemail.example"
+      ]
+     },
+     {
+      "label": "IP address that delivered the message to mx1.metrouni.example",
+      "ans": "198.51.100.45",
+      "accept": [
+       "[198.51.100.45]",
+       "198[.]51[.]100[.]45"
+      ]
+     },
+     {
+      "label": "SPF result",
+      "ans": "pass",
+      "accept": [
+       "passed",
+       "spf=pass",
+       "spf pass"
+      ]
+     },
+     {
+      "label": "Days between the sending domain's registration and the delivery",
+      "ans": "3",
+      "accept": [
+       "three",
+       "3 days",
+       "three days",
+       "3 day"
+      ]
+     }
+    ],
+    "why": "The Return-Path shows the real sending account's domain. The Reply-To differs from the From domain, which signals social engineering. The middle Received line, the one that ends 'by mx1.metrouni.example', records 198.51.100.45 handing the message to the gateway. 10.88.4.2 on the bottom line is the sender's own private network and never touched the university, and 192.0.2.10 is the gateway itself. SPF passes for the attacker's own domain, and the lookup shows the domain was registered on 24 July, three days before delivery on 27 July.",
+    "how": {
+     "work": "At work, an L1 analyst does this when writing up a phishing verdict: copies the header values that carry the evidence into the ticket, so the next reader need not open the raw message.",
+     "job": "Copy four header values from reported email 1 into the boxes and work out the days between registration and delivery.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pull five values out of the headers of reported email 1 and type one in each box.\nAt the end the evidence behind your first verdict is written down as values somebody else can re-check."
+      },
+      {
+       "k": "where",
+       "x": "In `Headers, reported email 1`, `Return-Path` and `Reply-To` each hold one address.\nEach `Received` line reads from one server, with an address in square brackets, by another server.\n`Authentication-Results` holds spf=, dkim= and dmarc= one after the other.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "`Domain lookup, 27 Jul 2026` gives the date the sending domain was registered.\nThe `Date` line in the headers gives the day the message was delivered.\nThe last box is the gap between the two.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: 'Return-Path: <ret@mail.parcelco.example>' gives the domain mail.parcelco.example, all that follows the @.\nRegistered 1 June, sent 5 June: the gap is 4 days.\nFor the result, 'spf=softfail' gives the one word softfail."
+      },
+      {
+       "k": "you",
+       "x": "Work down the boxes in order. For a domain, type only what follows the @.\nFor the delivering address, read the Received lines and work out which hop the label is asking about.\nFor the result, type the one word after spf=. For days, subtract the two dates and type a number."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Copy two values from the headers of this practice email.",
+      "data": {
+       "type": "log",
+       "title": "Headers, a practice email",
+       "lines": [
+        "Received: from gw [192.0.2.20] by mbx-09",
+        "Received: from out2 [203.0.113.88] by gw",
+        "Reply-To: orders@sbox-help.example",
+        "From: orders@sbox.example"
+       ]
+      },
+      "fields": [
+       {
+        "label": "Address that delivered to gw",
+        "key": "203.0.113.88",
+        "also": [
+         "[203.0.113.88]",
+         "203[.]0[.]113[.]88"
+        ]
+       },
+       {
+        "label": "Reply-To domain",
+        "key": "sbox-help.example",
+        "also": [
+         "@sbox-help.example",
+         "orders@sbox-help.example"
+        ]
+       }
+      ],
+      "yes": "The Received line that ends by gw is the hop that handed the message to the gateway, and its bracketed address is 203.0.113.88. The Reply-To domain is what follows the @ on that line.",
+      "no": "Match the by server in each Received line to the box label and take the bracketed address after from. For Reply-To, copy only what follows the @."
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "fill",
+    "pts": 12,
+    "t": "Scope the campaign from the mail search and the proxy log: how many received it, how many different people clicked, and who submitted credentials?",
+    "o": "The campaign has its numbers: how many received it, how many people clicked and who submitted.",
+    "help": {
+     "why": "The email is one artefact. Who else got it, who clicked and who submitted is the incident.",
+     "h1": "Count people, not log lines. And a visit is not a submission.",
+     "h3": "Add up the Delivered column. In the proxy log, list the distinct users who requested the page, counting each person once. Then look at the request method and path on each line to separate viewing the page from sending something to it. Put the submitters in time order."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the last paragraph: delivered, clicked, submitted"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the Delivered column"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the user, the method and the path on each line"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Mail search: sender domain metrouni-payro1l.example, 27 Jul 2026, first delivery 09:12:40, last delivery 09:16:22",
+      "h": [
+       "Department",
+       "Delivered"
+      ],
+      "r": [
+       [
+        "Research Office",
+        "9"
+       ],
+       [
+        "Finance",
+        "8"
+       ],
+       [
+        "Grants and Contracts",
+        "7"
+       ],
+       [
+        "Human Resources",
+        "6"
+       ],
+       [
+        "IT Services",
+        "5"
+       ],
+       [
+        "Library",
+        "6"
+       ],
+       [
+        "Estates",
+        "4"
+       ],
+       [
+        "Student Services",
+        "8"
+       ],
+       [
+        "Faculty of Science",
+        "10"
+       ]
+      ]
+     },
+     {
+      "type": "log",
+      "title": "proxy.log, requests to sso.metrouni-payro1l.example, 27 Jul 2026 (UTC)",
+      "lines": [
+       "2026-07-27T09:16:30Z 10.30.5.21 j.varga GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:17:12Z 10.30.8.14 p.nolan GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:19:05Z 10.30.2.67 k.osei GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:20:48Z 10.30.6.9 h.mbeki GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:22:10Z 10.30.5.21 j.varga POST https://sso.metrouni-payro1l.example/login/submit 200 text/html bytes_out=412",
+       "2026-07-27T09:22:55Z 10.30.4.33 w.tan GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:25:19Z 10.30.7.40 e.rossi GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:26:02Z 10.30.4.33 w.tan GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:29:37Z 10.30.3.18 d.keane GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:31:44Z 10.30.2.67 k.osei POST https://sso.metrouni-payro1l.example/login/submit 200 text/html bytes_out=388",
+       "2026-07-27T09:34:21Z 10.30.5.52 f.alvarez GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html",
+       "2026-07-27T09:41:08Z 10.30.9.11 i.petrov GET https://sso.metrouni-payro1l.example/login?ref=payroll-0727 200 text/html"
+      ]
+     }
+    ],
+    "fields": [
+     {
+      "label": "Delivered",
+      "ans": "63",
+      "accept": [
+       "63 delivered",
+       "63 emails",
+       "63 copies",
+       "sixty-three",
+       "sixty three"
+      ]
+     },
+     {
+      "label": "Clicked (different users)",
+      "ans": "9",
+      "accept": [
+       "nine",
+       "9 users",
+       "9 people",
+       "nine users",
+       "nine people"
+      ]
+     },
+     {
+      "label": "Submitted",
+      "ans": "2",
+      "accept": [
+       "two",
+       "2 users",
+       "2 people",
+       "two users",
+       "two people"
+      ]
+     },
+     {
+      "label": "Submitter 1 (earlier POST, user id)",
+      "ans": "j.varga",
+      "accept": [
+       "j.varga@metrouni.example",
+       "jvarga",
+       "j. varga",
+       "varga"
+      ]
+     },
+     {
+      "label": "Submitter 2 (later POST, user id)",
+      "ans": "k.osei",
+      "accept": [
+       "k.osei@metrouni.example",
+       "kosei",
+       "k. osei",
+       "osei"
+      ]
+     }
+    ],
+    "why": "The department counts add up to 63. The page was requested 10 times by 9 different users (w.tan appears twice). Only POSTs to /login/submit carry credentials, and there are two: j.varga at 09:22:10 and k.osei at 09:31:44. A GET only proves a click.",
+    "how": {
+     "work": "At work, an L1 analyst does this as soon as one phishing email is confirmed: counts who received it, who opened the link and who sent the form, because each group needs a different response.",
+     "job": "Add up the copies delivered, count the different people who opened the link, and name who sent the form.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will scope the payroll campaign from the mail search and the proxy log and fill five boxes.\nAt the end the campaign is split into groups."
+      },
+      {
+       "k": "where",
+       "x": "The mail search table has one row per department with the copies delivered there.\nNo row is a total, so the total is yours to work out.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In the proxy log each line has, in order: time, machine address, user, method, the full URL and the status.\nRead the whole line, not just the user.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented log of a help page: 14:02 b.hart GET /help 200, 14:03 b.hart GET /help/old 404, 14:05 r.wen GET /help 200, 14:07 r.wen GET /help 304.\nA box asks for the status on the last line: find the last line, then read its last column, 304.\nAnother box asks for the time of that same line: its first column, 14:07."
+      },
+      {
+       "k": "you",
+       "x": "Add up the Delivered column for the first box.\nIn the proxy log write each user id once as you meet it, then count your list for the second box.\nDecide which lines show a form being sent, count them, and type those user ids in time order."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "A practice proxy log for a different fake page. Count the different people who opened it, and name the user whose form was accepted (status 200).",
+      "data": {
+       "type": "log",
+       "title": "Practice proxy log, 5 Aug 2026 (UTC)",
+       "lines": [
+        "10:02 a.haddad GET /signin 200",
+        "10:03 m.cole GET /signin 200",
+        "10:04 s.ito GET /signin 200",
+        "10:05 s.ito POST /signin/submit 200"
+       ]
+      },
+      "fields": [
+       {
+        "label": "Different people who opened the page",
+        "key": "3",
+        "also": [
+         "three",
+         "3 people",
+         "3 users"
+        ]
+       },
+       {
+        "label": "User whose form was accepted",
+        "key": "s.ito",
+        "also": [
+         "s.ito@northfield.example",
+         "ito"
+        ]
+       }
+      ],
+      "yes": "Three different people asked for the page: a.haddad, m.cole and s.ito. Only s.ito's POST, with status 200, carried a form.",
+      "no": "Count user ids, not lines. For the form, read the method and the status together."
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "verdict",
+    "pts": 12,
+    "critical": true,
+    "t": "An alert has fired on the second submitter. Judge it using the sign-in log and the grants system log. Tick the techniques for how the session got in and how the password was lost.",
+    "o": "ALR-6633 has a verdict, an escalation decision and its techniques, drawn from the sign-in and grants logs.",
+    "help": {
+     "why": "A submitted password is only a risk until it is used. This step checks whether it has been.",
+     "h1": "Compare this sign-in with the user's normal one, then look at what the session did.",
+     "h3": "Put the two sign-in rows side by side: address, device, client. Check the time against the proxy event named in the alert. Read the grants log for what that session did and from which address. Weigh it against the user's role. Then decide, and tick a technique for how the access was gained and how the credential was obtained."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the SCOPE and RESPONSE lines, and the note under the block"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Source IP and Device columns"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the action on each line"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-6633",
+       "title": "Sign-in From New Device After Mail Click",
+       "severity": "High",
+       "time": "2026-07-27T09:43:06Z",
+       "source": "Identity correlation",
+       "host": "Microsoft 365",
+       "user": "k.osei",
+       "tenant": "metro-uni",
+       "fields": {
+        "source_ip": "203.0.113.90",
+        "device": "Linux, unmanaged",
+        "earlier_event": "request to sso.metrouni-payro1l.example at 09:31:44"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sign-in log, k.osei, 27 Jul 2026",
+      "h": [
+       "Time",
+       "User",
+       "Result",
+       "Source IP",
+       "Device",
+       "Client app",
+       "MFA"
+      ],
+      "r": [
+       [
+        "08:47:30",
+        "k.osei",
+        "Success",
+        "192.0.2.88",
+        "Windows, managed laptop MRU-RES-LT-204",
+        "Browser (Edge)",
+        "Approved on phone"
+       ],
+       [
+        "09:43:02",
+        "k.osei",
+        "Success",
+        "203.0.113.90",
+        "Linux, unmanaged, never seen before",
+        "Browser (Firefox)",
+        "Not asked"
+       ]
+      ]
+     },
+     {
+      "type": "log",
+      "title": "Grants system access log, k.osei",
+      "lines": [
+       "2026-07-27T09:44:30Z grants-sys user=k.osei src=203.0.113.90 action=LOGIN result=OK",
+       "2026-07-27T09:46:12Z grants-sys user=k.osei src=203.0.113.90 action=EXPORT object=\"GR-2026 award list.xlsx\" rows=1,204"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Context",
+      "md": "k.osei is the research grants administrator. The grants system holds award and bank details for funded projects."
+     }
+    ],
+    "tech_opt": [
+     "T1078 Valid Accounts",
+     "T1566.002 Spearphishing Link",
+     "T1566.001 Spearphishing Attachment",
+     "T1110.003 Password Spraying",
+     "T1059.001 PowerShell",
+     "T1114.003 Email Forwarding Rule"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1078",
+      "T1566.002"
+     ]
+    },
+    "why": "k.osei posted credentials to the fake portal at 09:31:44. Eleven minutes later the account signs in from an unmanaged Linux device at 203.0.113.90, which is new. The log does not say why no second factor was asked for, so it cannot tell a password used alone from a stolen session; either way the submitted password was followed by use of the account from a new device. Within four minutes of that sign-in it exports 1,204 rows from the grants system. A submitted credential used after the click makes this an active account compromise, not a phishing ticket. It would change only if k.osei confirmed that sign-in.",
+    "how": {
+     "work": "At work, an L1 analyst does this when an identity alert fires on someone who has just met a phishing page: compares the new sign-in with the user's usual one and reads what the session did next.",
+     "job": "Record a verdict, an escalation decision and the techniques for the sign-in alert, from the sign-in and system logs.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge alert ALR-6633 and record a verdict, an escalation decision and the techniques.\nAt the end the decision rests on how this sign-in compares with the user's usual one, and on what the session then did."
+      },
+      {
+       "k": "where",
+       "x": "In the sign-in table there are two rows for the same user on one morning.\nCompare them column by column, and note each difference in words.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "In the grants system log, each line gives a user, a source address and an action.\nMatch the source address to a sign-in row, then read what was done and how much.\nThe `Context` block says what that system holds.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a log row reads Success for w.hale at 02:10, from a managed laptop on a campus address, and the next line shows the session printed one page.\nWrite the facts side by side before you reach for a word such as suspicious.\nA verdict is a sentence you can defend with those facts."
+      },
+      {
+       "k": "you",
+       "x": "Read the two sign-in rows and the grants log together, then say what the session did and how much.\nAsk two questions: was the account used by someone other than its owner, and was that approved?\nDecide who must act.\nTick the techniques the evidence supports."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: a sign-in alert fired on 5 August for s.novak, from a country the account has never used, on the user's own managed laptop. The travel desk record TRV-3302 shows an approved conference trip there from 3 to 7 August. The session read mail and opened the rota app only. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-9109",
+        "title": "Sign-in from a new country",
+        "severity": "Medium",
+        "time": "2026-08-05T09:40:00Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The country matches an approved trip on the travel record, the device is the user's own managed laptop and the session did only ordinary work. The rule was right about what happened and the trip approved it, so it is a BTP.",
+      "no": "Check each fact against the travel record: did the new country have a reason to exist, and what did the session do afterwards?"
+     }
+    }
+   },
+   {
+    "n": 10,
+    "kind": "pick",
+    "pts": 6,
+    "t": "Choose the response plan for the campaign.",
+    "o": "One response plan is chosen, and it gives each group of recipients the action that fits what they did.",
+    "help": {
+     "why": "The response is per cohort. Too little leaves a live credential; too much wastes effort and trust.",
+     "h1": "Sort the recipients into groups by what they did, then give each group its action.",
+     "h3": "List the groups from the findings: everyone who received it, those who clicked, those who submitted, and the account that was then used. Use the chapter's sentence on response per cohort to assign an action to each. Choose the option that covers every group and leaves none with too little."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the part on scoping and response"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the RESPONSE line"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the four facts"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Mail search: sender domain metrouni-payro1l.example, 27 Jul 2026, first delivery 09:12:40, last delivery 09:16:22",
+      "h": [
+       "Department",
+       "Delivered"
+      ],
+      "r": [
+       [
+        "Research Office",
+        "9"
+       ],
+       [
+        "Finance",
+        "8"
+       ],
+       [
+        "Grants and Contracts",
+        "7"
+       ],
+       [
+        "Human Resources",
+        "6"
+       ],
+       [
+        "IT Services",
+        "5"
+       ],
+       [
+        "Library",
+        "6"
+       ],
+       [
+        "Estates",
+        "4"
+       ],
+       [
+        "Student Services",
+        "8"
+       ],
+       [
+        "Faculty of Science",
+        "10"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Findings so far",
+      "md": "63 delivered, 9 clicked, 2 submitted (j.varga and k.osei). k.osei's account was used from a new device after submitting. j.varga shows no sign-in from a new device."
+     }
+    ],
+    "opt": [
+     "Purge the 63 copies and block the domain for everyone; reset passwords and revoke sessions for all 63 recipients to be safe; close the ticket once the resets are done",
+     "Purge the 63 copies and block the domain for everyone; reset the password and revoke sessions for k.osei; watch j.varga and reset only if a new sign-in appears",
+     "Purge the 63 copies and block the domain for everyone; reset passwords and revoke sessions for both submitters; treat k.osei as an active account compromise",
+     "Purge the 63 copies and block the domain for everyone; reset the passwords of all 9 who clicked; no escalation, because the resets remove the attacker's access",
+     "Reset passwords and revoke sessions for both submitters; treat k.osei as an active account compromise; leave the 63 copies in the mailboxes so the evidence is preserved"
+    ],
+    "ans": 2,
+    "why": "The response follows the cohort: purge and block for everyone who received it, reset and session revocation for the two who submitted, and escalation of k.osei as an active compromise. Watching j.varga leaves a live password with the attacker: no misuse yet is not no risk. Resetting all 63, or all 9 who clicked, disrupts people who gave nothing away, and a password reset alone does not end a session the attacker already holds or bring in the people who must deal with the export. Leaving the copies in place lets more staff click; the mail search and the logs are the evidence, not the mailboxes.",
+    "how": {
+     "work": "At work, an L1 analyst does this once a campaign is scoped: proposes the response for each group of recipients, so that nobody gets less than they need and nobody is disrupted for nothing.",
+     "job": "Choose the one response plan that gives every group of recipients the action that fits what that group did.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose one response plan for the payroll campaign out of five.\nAt the end every group of recipients has an action that fits what that group did, and no group is left out."
+      },
+      {
+       "k": "where",
+       "x": "The `Findings so far` note gives the size of each group and what is known about each of the people who sent the form.\nThose are your groups.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Find the part of `Concepts` that deals with scoping and response.\nRead all of it, then hold it against the groups in the note.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: 12 people received a calendar invite with a link, 5 accepted it and 1 forwarded it to a client.\nWrite the three groups down the side with their sizes, and the action each needs beside it.\nThe action for the one who forwarded it reaches outside the university, so the plan must say who tells the client."
+      },
+      {
+       "k": "you",
+       "x": "Write the groups down the side of a page, using the sizes in the findings note.\nBeside each, write the action the reading gives.\nThen read every option against your page, clause by clause, and check that nothing is left out or added."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice campaign: a fake supplier statement with a spreadsheet attached. Which plan would you put in the ticket for these groups?",
+      "data": {
+       "type": "text",
+       "title": "Practice campaign, 5 Aug 2026",
+       "md": "```\nDelivered: 15 (Estates team)\nOpened the attachment: 4\nProgram started after opening: 1 machine (EST-WS-07)\nSender: lookalike domain, 3 days old\n```"
+      },
+      "opt": [
+       "Block the sender's address and isolate EST-WS-07 as a live intrusion; the 4 who opened the file need nothing more, because the block stops any new mail",
+       "Remove the 15 copies from the mailboxes and ask the 4 who opened the file to run a scan, without blocking the sender; EST-WS-07 is handled like the rest",
+       "Remove the 15 copies, block the sender's whole domain, and hand EST-WS-07 to the endpoint team as a live intrusion for its own investigation and rebuild",
+       "Remove the 15 copies, block the sender's whole domain, and raise all 15 recipients as live intrusions, since each of them received the same file"
+      ],
+      "key": 2,
+      "yes": "Everyone who received it gets the purge and the block, and the one machine where something ran gets an investigation of its own. The others block too little, skip the block or escalate people who ran nothing.",
+      "no": "Match each group to what it did: all 15 received it, 4 opened it, 1 ran something. Which plan gives each group an action that fits and leaves none out?"
+     }
+    }
+   },
+   {
+    "n": 11,
+    "kind": "write",
+    "pts": 10,
+    "min_words": 50,
+    "t": "Write the escalation for reported email 4. Say what kind of email it is, which member of staff it reached and what they have already done, who outside the SOC must act and what you need from them, by when, and what can still be done if money has already left.",
+    "o": "The escalation names who outside the SOC must act, by what time and for what reason.",
+    "help": {
+     "why": "Nothing detonates in this kind of email, so nothing technical will catch it. The people who can prevent the loss sit outside the SOC.",
+     "h1": "Ask who can actually prevent the loss here, and how long they have.",
+     "h3": "Say which kind of email this is and who is being imitated. Say which member of staff is involved and what they have already done. Use the process note to work out the deadline and what can still be undone after it. Then make a clear ask of the team that controls the money, and give the reason it has to be them."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the third business model and its escalation path"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the amount, the urgency and the secrecy"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the first and third lines"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "RPT-7704",
+       "title": "User-reported suspicious email",
+       "severity": "Medium",
+       "time": "2026-07-27T10:35:20Z",
+       "source": "Report Phishing button",
+       "host": "mbx-02.metrouni.example",
+       "user": "l.hughes",
+       "tenant": "metro-uni",
+       "fields": {
+        "subject": "Urgent: retention fee for visiting lab",
+        "display_from": "Prof. Daniel Ruiz (Dean of Science)"
+       }
+      }
+     },
+     {
+      "type": "text",
+      "title": "Body, reported email 4",
+      "md": "Hi Lucy,\n\nI'm in a conference all day and can't take calls. We need to settle a retention fee for a visiting lab today: GBP 18,400. Please confirm you can do it and I will send the account details. Keep this between us until it is done.\n\nDaniel"
+     },
+     {
+      "type": "text",
+      "title": "Finance process note and mail search",
+      "md": "- Daily bank payment batch is released at 14:00 UTC. A released payment can be recalled through the bank; recalls work mainly in the first 24 hours.\n- The Dean's university address is d.ruiz@metrouni.example. The Dean is on campus today.\n- Mail search for d.ruiz.dean@freemail.example, last 7 days: 1 message delivered (to l.hughes), 1 reply sent by l.hughes at 10:19 UTC asking for the account details.\n- No link, no attachment."
+     }
+    ],
+    "must": [
+     [
+      "finance",
+      "payments",
+      "treasury",
+      "payment team",
+      "accounts payable",
+      "CFO"
+     ],
+     [
+      "l.hughes",
+      "Lucy",
+      "hughes"
+     ],
+     [
+      "BEC",
+      "business email compromise",
+      "impersonat",
+      "fraud",
+      "spoof",
+      "fake",
+      "pretend",
+      "posing",
+      "imitat",
+      "social engineering",
+      "scam"
+     ],
+     [
+      "hold",
+      "stop",
+      "freeze",
+      "do not pay",
+      "don't pay",
+      "block",
+      "pause",
+      "halt",
+      "withhold",
+      "not release",
+      "not to pay",
+      "not pay",
+      "cancel"
+     ],
+     [
+      "14:00",
+      "batch",
+      "today",
+      "immediately",
+      "now",
+      "within the hour",
+      "urgent",
+      "asap",
+      "straight away",
+      "right away",
+      "at once",
+      "2pm",
+      "2 pm"
+     ],
+     [
+      "recall",
+      "bank",
+      "reverse",
+      "retriev",
+      "claw"
+     ],
+     [
+      "reply",
+      "replied",
+      "account details",
+      "responded",
+      "answered",
+      "wrote back"
+     ]
+    ],
+    "model": "Escalating a business email compromise attempt to Finance Controls and the Head of Payments now, before the 14:00 UTC bank batch. A fake Dean (d.ruiz.dean@freemail.example, not the real d.ruiz@metrouni.example) asked l.hughes to pay GBP 18,400 today in secret, and l.hughes has already replied asking for account details. Please put a hold on any payment linked to this request, do not send further replies, and tell the bank to be ready to recall anything already released. Finance must be told because nothing can be blocked on the email side and the money can only be stopped by the payment team; a recall works best in the first 24 hours. Please also confirm with the real Dean by phone.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a reported email turns out to be an attempt to get money sent: writes a short escalation to the people who control it, because no security tool can call a transfer back.",
+     "job": "Write an escalation of 50 words or more that the people outside the SOC could act on without calling you.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the escalation for reported email 4 in 50 words or more.\nAt the end one message tells the right people outside the SOC what has happened and what you need from them, so they can act without ringing you first."
+      },
+      {
+       "k": "where",
+       "x": "Read `Body, reported email 4` the way the person who received it would, and note what stands out.\nThen read every line of the next tab, and note who each line concerns and what it means for anyone who must act.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an escalation about a forwarding rule on a mailbox.\n'Forwarding rule found on d.lee, copying mail to an outside address since 08:10.\nIdentity team: please remove it and reset d.lee's password by 11:00, because contract terms are leaving in that mail. The rule's details are attached.'\nThe team could start work without asking the writer a question."
+      },
+      {
+       "k": "you",
+       "x": "Write it so that the team named could act on it without calling you.\nUse the names and times in the evidence, not a general description.\nMake the main ask one clear request, add what you need next, and say why it falls to that team and not the SOC.\nRead it back as that team would."
+      },
+      {
+       "k": "check",
+       "x": "The check reads your words against a set list and needs 50 words. It cannot judge whether the message works, so compare yours with the model answer afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice case from a different campaign. Which sentence could the team it names act on without asking the writer anything first?",
+      "data": {
+       "type": "text",
+       "title": "Practice case, 5 Aug 2026",
+       "md": "```\nInvoice attachment opened by c.bello (Estates), laptop EST-LT-31, at 09:20\nEDR: PowerShell started by Word at 09:21, connected to an outside address\nEndpoint team can isolate a laptop within 15 minutes of a request\n```"
+      },
+      "opt": [
+       "Endpoint team: please isolate the Estates file server within 15 minutes, because c.bello's laptop opened an invoice at 09:20 and the server is where her documents are kept.",
+       "Endpoint team: please isolate EST-LT-31, c.bello's laptop, within 15 minutes, because Word started PowerShell at 09:21 and it is talking to an outside address.",
+       "Endpoint team: please isolate EST-LT-31, c.bello's laptop, within 2 minutes, because Word started PowerShell at 09:21 and it is talking to an outside address.",
+       "Endpoint team: please wipe and rebuild EST-LT-31, c.bello's laptop, within 15 minutes, because Word started PowerShell at 09:21 and a rebuild clears anything left."
+      ],
+      "key": 1,
+      "yes": "It names the laptop and the person, asks the one team that can act for something it can do in 15 minutes, and gives the reason. The others pick the wrong machine, ask for the impossible, or ask for a rebuild that destroys the evidence.",
+      "no": "Read each sentence as the team it speaks to would. Which one lets them begin the work with nothing missing, and which would leave them writing back with questions?"
+     }
+    }
+   },
+   {
+    "n": 12,
+    "kind": "write",
+    "pts": 10,
+    "min_words": 25,
+    "t": "Write a one-line reply to each of the two people who reported a legitimate email, p.ellison and t.adeyemi. Name each person, thank them, tell them what the email turned out to be, and ask them to keep reporting.",
+    "o": "Each reporter has a short answer that tells them the outcome and leaves them willing to report the next one.",
+    "help": {
+     "why": "People who report are your best sensor. A cold answer to a mistaken report costs you the right report next quarter.",
+     "h1": "Write what you would want to read if you had reported it.",
+     "h3": "Address each person by name. Open with appreciation. Tell them in plain words what the email turned out to be, and for the second one, why it looked odd. Close by asking for the next report as well."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "item 5"
+     },
+     {
+      "k": "read",
+      "sec": "Recap",
+      "find": "the last bullet"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "what each person reported"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "Reporters",
+      "md": "- p.ellison reported the benefits enrolment email (legitimate bulk mail from HR).\n- t.adeyemi reported the reviewer email (legitimate, forwarded so SPF failed)."
+     }
+    ],
+    "must": [
+     [
+      "thank"
+     ],
+     [
+      "p.ellison",
+      "Hi P",
+      "ellison"
+     ],
+     [
+      "t.adeyemi",
+      "Hi T",
+      "Tunde",
+      "adeyemi"
+     ],
+     [
+      "legitimate",
+      "genuine",
+      "real",
+      "safe",
+      "not phishing",
+      "fine",
+      "expected",
+      "not malicious",
+      "authentic",
+      "nothing to worry",
+      "no threat",
+      "not a phish"
+     ],
+     [
+      "keep reporting",
+      "report again",
+      "anything",
+      "whenever",
+      "any time",
+      "please keep",
+      "do report",
+      "always",
+      "carry on",
+      "continue",
+      "keep sending",
+      "keep flagging",
+      "keep them coming",
+      "keep it up",
+      "hesitate",
+      "report any",
+      "report it"
+     ]
+    ],
+    "model": "To p.ellison: Thank you for reporting this. It is a genuine HR email about the new benefits portal, so it is safe to use; please keep reporting anything that looks odd. To t.adeyemi: Thank you for reporting this. It is a legitimate message from our grant reviewer that looked odd because of your forwarding; it is safe, and please keep reporting anything you are unsure about.",
+    "how": {
+     "work": "At work, an L1 analyst does this after closing a report that turned out to be ordinary mail: sends the reporter a short, warm answer, because people who are thanked report the next one.",
+     "job": "Write one short reply to each of the two reporters, 25 words or more in all.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write two short replies, one to each person who reported a mail that turned out to be ordinary business mail.\nAt the end each person knows what their report led to and feels it was worth the minute it took."
+      },
+      {
+       "k": "where",
+       "x": "`Reporters` has one line per person: who they are, which email they reported and what it turned out to be.\nThe second line also says why that email looked odd, which is worth one plain clause in the reply.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: two replies to someone who reported a parcel-tracking email that was ordinary.\nCold: 'Closed. No action.' Warm: 'Thank you, r.mills. That was the courier's usual update, and it was right to ask.'\nBoth are short, but only one tells the reporter their report mattered."
+      },
+      {
+       "k": "you",
+       "x": "Address each person by name.\nWrite what you would want to read if you had reported it.\nKeep each reply to a sentence or two, in plain words with no names of checks, because the reading warns what a cold answer costs."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for a set of words and a minimum length. It cannot judge tone, so read yours aloud and compare it with the model answer afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A reporter, j.patel, sent in an email that turned out to be a scam, and did not click it. Which reply names them, values the report, says what the email was and invites the next one?",
+      "opt": [
+       "j.patel, the message was a scam, but one anyone could have spotted by itself. Ask a colleague before you press the report button next time, to spare the team the extra work and the wait.",
+       "j.patel, closed as a true positive. The sender domain was registered three days ago and has been added to the gateway deny list. A ticket reference will follow by email within the working day.",
+       "j.patel, noted. The message was a scam, and the team handles hundreds of these every week, so a report is only needed once somebody has clicked something and the damage is done.",
+       "j.patel, thank you. That message was a scam sent to several staff, and your report let us pull it from the other inboxes before anyone opened it. Send in the next odd one too."
+      ],
+      "key": 3,
+      "yes": "It names the reporter, values the report, says in plain words what the message was and invites the next one. The others scold, bury the reporter in jargon, or discourage reporting.",
+      "no": "Read each reply as the reporter would. Which one tells them what their report led to and makes the next report more likely?"
+     }
+    }
+   }
+  ]
+ },
+ "task": {
+  "title": "Judge six reported emails and scope the payroll campaign",
+  "obj": "Six reported emails each have a verdict, the payroll campaign is scoped from delivery to submission, and every group affected gets the response that fits, including the people outside the SOC who need to act.",
+  "owner": "Shift Lead",
+  "hrs": 2.0,
+  "skill": "Phishing triage: reading headers, scoping a campaign and matching the response to each cohort.",
+  "card": {
+   "do": "You judge six emails reported at Metropolitan Research University. You read one set of headers closely, scope the payroll campaign and judge a sign-in that followed it. You then choose the response plan and write an escalation and two replies to reporters.",
+   "read": "Chapter sections Concepts and Worked example. In the lab: each email's headers and body, the mail search, the proxy log and the sign-in and grants logs.",
+   "deliver": "A campaign scoping table and response plan, with six verdicts, one escalation and two reporter replies."
+  },
+  "subs": [
+   {
+    "code": "CMP-SCOPE",
+    "name": "Campaign scoping table",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "RSP-PLAN",
+    "name": "Response plan",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "RPT-REPLY",
+    "name": "Escalation and reporter replies",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "Each reported email is judged with a verdict and techniques",
+    "steps": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "t": "The payroll campaign is scoped from headers, mail search and proxy log",
+    "steps": [
+     7,
+     8
+    ]
+   },
+   {
+    "t": "The sign-in after the click is judged and the response fits each cohort",
+    "steps": [
+     9,
+     10
+    ]
+   },
+   {
+    "t": "One escalation and the two reporter replies are written",
+    "steps": [
+     11,
+     12
+    ]
+   }
+  ],
+  "msg": {
+   "at": 11,
+   "role": "Client IT Manager",
+   "text": "We have purged the payroll emails and blocked the domain as you asked. One of the staff who entered a password on the fake page says nothing happened afterwards, and her account shows no strange sign-in. She is busy all day and does not want to be locked out. Can we skip her reset and just keep an eye on the account?",
+   "opt": [
+    "That is reasonable. Watch her sign-ins for the next 24 hours and reset her only if something new appears.",
+    "Reset her at the end of the day. Until then the purge and the domain block are enough to protect her.",
+    "No. She submitted, so the attacker holds her password. Reset it and revoke her sessions now, used or not."
+   ],
+   "ans": 2,
+   "why": "The response follows the cohort: purge and block for all, resets and session revocation for submitters. A submitted credential is live whether or not it has been used yet.",
+   "reasons": [
+    "The attacker can sign in at any moment, as happened to the other submitter within minutes. You would be watching for the compromise instead of preventing it.",
+    "Purge and block stop new clicks. They do nothing about a password already handed over, and the delay gives the attacker hours.",
+    "The stolen password stops working today. A few minutes of inconvenience replaces an account-compromise incident."
+   ],
+   "ref": "Concepts"
+  }
+ },
+ "written": [
+  "The six reported emails: the source names the mix (2 credential harvest, 1 malware, 1 BEC, 1 bulk HR mail, 1 forwarder-broken SPF) but supplies none; the platform wrote complete headers, bodies and context for each on metrouni.example and .example domains, with documentation IP ranges.",
+  "Email 1 and the campaign data: built on the chapter's cold open and worked example (payroll subject, HR director display name, free-mail Reply-To, cousin domain registered 3 days ago, 63 delivered, 9 clicked, 2 submitted j.varga and k.osei, new-device logon 11 min after submit). The cousin domain is metrouni-payro1l.example instead of univ-payro1l.com so it stays a .example domain; department counts, proxy lines and the sign-in and grants rows are invented to match those numbers.",
+  "Emails 2, 3, 4: the subdomain trick, the macro invoice with EDR evidence (a.petrova), and the Dean impersonation (l.hughes, GBP 18,400, 14:00 UTC payment batch) are written by the platform, following the chapter's concepts; the bank batch time is invented.",
+  "Emails 5 and 6: the vendor-sent HR mail with DKIM aligned to the university domain, and the forwarded reviewer mail with SPF fail and DKIM/DMARC pass, are written by the platform from the chapter's two legitimate cases.",
+  "The legitimate emails are given the verdict FP (a wrong alert on legitimate mail) because the chapter says 'legitimate-but-reported'; no 'authorised activity' is involved, so not BTP.",
+  "The source's automatic fail (missing the second submitter) is marked critical on the verdict step for k.osei's sign-in alert, because only verdict steps can be critical; the scoping step still asks for both submitters by name.",
+  "'Full verdict with five header fields cited' is split into six verdict steps plus one fill step on the headers of email 1, since the platform cannot score free-text citations; the BEC escalation and the reporter replies are write steps as in the source.",
+  "Desk build (15 Dec 2026): a 'Show me how' guide on every step; no read step, so nothing converted and the rubric is unchanged. Step 1: a 'Mail search and proxy check' block added (nine departments, requests from several staff machines) so the escalation and T1204.001 rest on evidence. Step 2: T1204.001 removed from the key (the proxy shows no click). Steps 1 to 3: the option 'T1656 Impersonation' replaced by 'T1534 Internal Spearphishing' (T1656 was defensible there but keyed wrong; it stays on step 4, where it is the answer). Steps 1 to 6 and 9: the instruction now says how techniques are ticked, and on steps 1 to 6 that the verdict is on the report's claim that the email is an attack (so legitimate mail is a claim that did not hold, not approved activity). Step 7: the 'why' named the wrong Received line; wider accepted forms on steps 7 and 8. Step 10: the four wrong plans rewritten to the same length and shape as the right one. Steps 11 and 12: the instruction asks for everything the check looks for, with more accepted phrases; step 12 hint 3 reworded.",
+  "Step guide, batch 2 (22 Dec 2026): every step has a job, cards as points and a practice item (how.try) on other material, none of them the step's own question; no question, option, key or points changed. All invented, on northfield.example: verdict practices on a phishing drill (RPT-9101, benign true positive, no escalation), an unresolved shared-document link (RPT-9102, indeterminate, escalate), a copier scan-to-email PDF (RPT-9103, false positive), a registrar's payment request confirmed by call-back (RPT-9104, false positive), a fake student-records page with six submissions (RPT-9105, true positive, escalate), a voicemail-lure attachment with one copy and no requests (RPT-9106, true positive, no escalation) and a new-laptop sign-in after a click (ALR-9109, benign true positive); step 7 a practice header block (supplybox); step 8 a practice proxy log (a.haddad, m.cole, s.ito); step 10 a 25-recipient attachment campaign; steps 11 and 12 a pick of sample sentences (Estates credential phishing; reporter j.patel). Written by the platform; not reviewed by a practising SOC analyst.",
+  "Step guide, batch 2 verifier fixes (22 Dec 2026): guide content only. Cards and practice items rewritten where they hinted a step's answer, a later answer or the task's verdict, or where an example and its practice shared a case; no question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Round 1 fixes after the batch 2 verifier (22 Dec 2026): steps 4, 5, 6, 7, 8, 10 and 11 of V1-C06 rewritten so no card, example or practice hands over the step's own answer; practices for steps 6, 8 and 10 are on new material.",
+  "Round 2 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Steps 1 to 3 and 5, 6, 8: where, you, do and example cards no longer name the deciding fact, the escalation test or the date of a record; step 9's practice is a different trigger (a new country, no form sent); step 10's practice is an executor cohort on a short text block; step 12's example shows labels only and its practice has a different outcome. Practice verdicts varied (BTP, FP, IND, TP; escalation both ways) and two share their step's escalation value; step 6's practice yes no longer names a fact its alert lacks. No question, option, key or points changed.",
+  "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 1 do card no longer names dates and counts; step 10's practice is now a BEC invoice cohort (payment made, replies) on a fenced text block; step 12's practice right option has its own wording. No question, option, key or points changed.",
+  "Round 4 pass on this chapter (23 Dec 2026), content only; no step id, order, kind, points, option, answer key or must-list changed. Evidence: the alert host of reported emails 2 to 6 and of step 11 now names the mailbox that the Received lines deliver to (email 6 gained a final delivery line), and the sign-in log in step 9 gained an MFA column (approved on the 08:47 sign-in, not asked on the 09:43 one) with the explanation updated and its timing corrected to four minutes. Guides: practices for steps 1, 3, 4, 6, 7, 8 and 10 rebuilt on new material (the drill and call-back practices are gone; one practice, step 9, rests on a record); step 10's practice has no payment; steps 7 and 8 practices have short lines with every deciding line in view; step 2 example no longer names a later record; step 9 cards no longer say how many techniques or ask for the minutes between events; step 11 and 12 guides no longer list the facts or words their checks look for, and their practices and examples were rebuilt with options of similar length.",
+  "Repair round for V1-C06 (23 Dec 2026): step 9 why no longer says the password alone was enough, because the log does not say why no second factor was asked for (the MFA column and the key are unchanged); step 10 practice rebuilt with new decoys (block the address only, purge without a block, escalate all 15) and its right option moved to position 3, and the step 10 where card names the Concepts part without the paragraph's opening words; step 11 practice rebuilt so two options carry a team, an ask and a reason and differ in whether the host, the deadline and the action fit the facts, and the you card now says to make the main ask one clear request and add what is needed next; step 12 example and practice now say Thank you; step 2 example now shows finding the registered domain in a look-alike host. No step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst."
+ ]
+}

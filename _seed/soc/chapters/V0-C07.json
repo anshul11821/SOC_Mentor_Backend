@@ -1,0 +1,1286 @@
+{
+ "id": "V0-C07",
+ "volume": 0,
+ "n": 7,
+ "tier": "soc100",
+ "week": 4,
+ "title": "The Tooling Map, and What Each Tool Lies About",
+ "tenant": "Strategic Advisory Consultants",
+ "mentor": "Communications Coach — Collaborative Coach",
+ "source": "V0-C07-The-Tooling-Map.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "A vendor demo will show you a dashboard that \"sees everything.\" Six months later an incident review will show the same product saw exactly what it was configured to see, retained it for 14 days, and silently dropped a log source in March. Every tool in the SOC is honest about what it is and dishonest about what it covers. Your job is to know both columns."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Interviews ask \"what's the difference between SIEM and EDR?\" The floor asks a harder version: *which tool do I trust for this question, and where is its blind spot?* This chapter is the map: six tool classes, what each is for, and what each one lies about."
+  },
+  {
+   "h": "Concepts",
+   "md": "| Tool | What it actually is | Best at | What it lies about (blind spots) |\n|---|---|---|---|\n| **SIEM** (Splunk, Sentinel, Elastic, Wazuh) | Central log store + search + correlation rules | Cross-source questions, history, compliance retention | Only knows onboarded sources; parsing errors look like absence; retention limits are silent; ingest lag ≠ real time |\n| **EDR** (Defender, CrowdStrike, SentinelOne) | Kernel-level endpoint sensor + response actions (isolate, kill) | Process ancestry, memory behaviour, containment | Only installed endpoints; kernel evasion exists; cloud console retention is short; \"blocked\" doesn't always mean \"fully blocked\" |\n| **NDR / network sensors** (Zeek, Suricata, commercial NDR) | Traffic metadata + signatures at chokepoints | East-west visibility, devices EDR can't cover (printers, OT, BYOD), beacons | Encrypted payloads; traffic that never crosses its tap; VLANs nobody mirrored |\n| **SOAR** (XSOAR, Tines, n8n) | Workflow automation over alerts (enrich, decide, act) | Removing repetitive toil, consistent first steps | Automations rot silently; a broken playbook *closes tickets wrong at machine speed* |\n| **TIP / threat intel** (MISP, commercial feeds) | Indicator + TTP knowledge base | Context (\"is this IP known-bad?\"), campaign tracking | Stale indicators; false authority (\"no hits\" ≠ \"benign\"); feed quality varies wildly |\n| **Case management / ticketing** | The system of record for verdicts and evidence | Audit trail, metrics, handovers | Nothing, unless analysts write nothing in it, in which case it lies about everything |\n\n**How they compose.** EDR sees deep on hosts it lives on; NDR sees wide on wires it taps; SIEM sees long (history) across whatever is onboarded; intel says what others saw; SOAR moves verdicts along; ticketing remembers. Every investigation in this programme is an exercise in choosing the right lens per question: you already did it in T3.1 (NDR → EDR pivot) and T3.2 (identity logs).\n\n**The coverage question.** The most senior-sounding question a junior can ask: *\"What percentage of our endpoints have the agent, and which log sources are actually flowing right now?\"* Coverage gaps, not clever attackers, cause most missed detections."
+  },
+  {
+   "h": "Worked example",
+   "md": "One question, \"did anything talk to 91.219.x.x?\", asked to each tool:\n\n- **SIEM:** answers for onboarded firewall/proxy logs, over 90 days… unless the proxy source broke in March (check `| tstats latest(_time) by sourcetype` first).\n- **EDR:** answers per-process for the 87% of endpoints with agents; the finance VDI pool isn't covered.\n- **NDR:** answers for anything crossing the core tap, including the printer VLAN, but the guest Wi-Fi egresses separately.\n- **TIP:** says the IP appeared in a commodity-stealer feed 11 days ago: context, not verdict.\n\nFour partial answers compose into one defensible one. No single tool could have given it."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. \"The SIEM has everything\": the SIEM has what was onboarded, parsed correctly, and retained.\n2. Treating intel-feed hits as verdicts rather than context.\n3. Trusting automation output without knowing when the playbook was last tested.\n4. Never asking the coverage question because it feels above your pay grade. It isn't."
+  },
+  {
+   "h": "Recap",
+   "md": "- Six tool classes; each one honest about its function, silent about its blind spots.\n- Investigations compose lenses: deep (EDR), wide (NDR), long (SIEM), context (TIP).\n- Coverage gaps beat clever attackers as the cause of misses.\n- The system of record only works if you write the record."
+  }
+ ],
+ "task": {
+  "title": "Match six questions to the right tool and report the coverage gaps",
+  "obj": "Each of six investigative questions is matched to the tool to ask first, the three that the deployment cannot answer are found with their smallest fix, each tool's blind spot is named, and the gaps are reported to the SOC manager.",
+  "owner": "SOC Manager",
+  "hrs": 1.5,
+  "skill": "Choosing the right security tool for a question, stating its blind spot and reporting coverage gaps.",
+  "card": {
+   "do": "You get the tool inventory of Strategic Advisory Consultants and six questions the SOC manager wants answered. You will match each question to a tool class, find the questions nothing can answer today and the smallest fix for each, and name what could make each remaining answer misleading. You finish with a short coverage email.",
+   "read": "Concepts (the six-row tool table, how the tools compose, the coverage question), the Worked example and Common failure modes. In the lab: the tool inventory and the six investigative questions.",
+   "deliver": "A coverage-gap memo: the tool for each question, the gaps with their fixes, and a two-paragraph email."
+  },
+  "subs": [
+   {
+    "code": "COV-MEMO",
+    "name": "Coverage-gap memo",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "The inventory's limits are noted and each question is matched to the tool to ask first",
+    "steps": [
+     1,
+     2
+    ]
+   },
+   {
+    "t": "The questions the deployment cannot answer are found, each with its smallest fix",
+    "steps": [
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "t": "The blind spot behind each answerable question is named",
+    "steps": [
+     7,
+     8,
+     9
+    ]
+   },
+   {
+    "t": "The coverage email to the SOC manager is written",
+    "steps": [
+     10
+    ]
+   }
+  ],
+  "msg": {
+   "at": 7,
+   "role": "Shift Lead",
+   "text": "Morning. The phishing enrichment playbook closed a batch of reported emails overnight as harmless, with nobody looking at them. Night shift was thin, so I am tempted to leave them closed and move on. You have just been through the tool inventory. Are those closures safe to treat as done?",
+   "opt": [
+    "Yes. The playbook runs the same checks every time, which is steadier than a tired analyst at 3 a.m.",
+    "No. Reopen every one for manual triage and switch the playbook off until someone has rebuilt it.",
+    "Not on trust. It was last tested 14 months ago, so I would check a sample by hand before relying on it."
+   ],
+   "ans": 2,
+   "why": "The chapter says automations rot silently and that a broken playbook closes tickets wrong at machine speed. Trusting automation output without knowing when the playbook was last tested is a named failure mode, and the inventory gives that date.",
+   "reasons": [
+    "Consistency is only a virtue if the checks still work. A playbook untested for over a year may be consistently wrong, and every closure in the batch inherits the fault.",
+    "It is safe but out of proportion. Nothing yet shows the playbook is broken, and switching it off puts the repetitive work back on a thin shift before a sample has been looked at.",
+    "A sample tells you quickly whether the closures can be trusted, and the last-tested date goes to the lead as a finding. You verify before you rely, without redoing the whole batch."
+   ],
+   "ref": "Common failure modes"
+  },
+  "converted": true
+ },
+ "lab": {
+  "id": "V0-L7",
+  "title": "Lab 0.7: match each question to a tool and find the gaps",
+  "brief": "You will match six investigative questions to the tool that answers them, name each tool's blind spot, and find the questions the current deployment cannot answer. You finish with a short coverage email to the SOC manager.",
+  "dataset": "Written for the platform, modelled on the advisory-toolmap scenario pack",
+  "artifact": "Your coverage-gap memo",
+  "rubric": [
+   [
+    "Tool selection",
+    40
+   ],
+   [
+    "Blind spots",
+    30
+   ],
+   [
+    "Unanswerables and fixes",
+    20
+   ],
+   [
+    "Email quality",
+    10
+   ]
+  ],
+  "steps": [
+   {
+    "n": 1,
+    "kind": "fill",
+    "t": "Read the tool inventory and the six questions the SOC manager wants answered. Then pull four limits out of the inventory before you choose any tool.",
+    "pts": 4,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "o": "Done when: four limits from the inventory are written down, each taken from the line that holds it.",
+    "help": {
+     "why": "You cannot choose a tool for a question until you know what is actually deployed. The inventory is the truth; the product names are not.",
+     "h1": "Each box asks for one value from one paragraph of the inventory. Find the paragraph by its tool first.",
+     "h3": "Read the label of the box and find the paragraph for the tool it names. Where a paragraph holds several numbers, check which one the label asks for: machines with cover, machines without, or a total. For a count of days, read whether the line is about how long data is kept or about when something last arrived."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the table: what each tool is best at and what it is blind to"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the counts, dates and exclusions in each tool's paragraph"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what kind of thing each question asks about"
+     }
+    ],
+    "fields": [
+     {
+      "label": "Windows laptops with no EDR agent",
+      "ans": "28",
+      "accept": [
+       "28 laptops",
+       "twenty-eight",
+       "twenty eight",
+       "28 of 140",
+       "28 windows laptops",
+       "28 (sales)",
+       "28 sales laptops"
+      ]
+     },
+     {
+      "label": "Linux servers with no EDR agent",
+      "ans": "9",
+      "accept": [
+       "nine",
+       "9 servers",
+       "nine servers",
+       "9 linux servers",
+       "all 9",
+       "all nine",
+       "9 of 9"
+      ]
+     },
+     {
+      "label": "The SIEM feed that has stopped arriving",
+      "ans": "web proxy",
+      "accept": [
+       "proxy",
+       "the proxy",
+       "web proxy feed",
+       "the web proxy feed",
+       "the web proxy",
+       "proxy feed",
+       "the proxy feed",
+       "web proxy logs",
+       "proxy logs",
+       "web-proxy",
+       "web proxy log",
+       "proxy log",
+       "web proxy log feed"
+      ]
+     },
+     {
+      "label": "Days since that feed last arrived",
+      "ans": "9",
+      "accept": [
+       "nine",
+       "9 days",
+       "nine days",
+       "9 days ago",
+       "nine days ago"
+      ]
+     }
+    ],
+    "why": "The EDR paragraph says the agent is on 112 of 140 laptops and that 28 are without it; 112 is the covered count and 140 the total. All 9 Linux servers have no agent. The feed that stopped is the web proxy; the firewall, VPN, Entra and domain controller sources are listed as onboarded with no such note. It last arrived nine days ago; 30 days is how long the SIEM keeps data, and 14 months is when the playbook was last tested. Later steps lean on each of these, so a value taken from the wrong line becomes a wrong answer there.",
+    "how": {
+     "work": "At work, an L1 analyst does this when they join a client's queue: reads what is actually deployed and notes each tool's limits before trusting any search result.",
+     "job": "Copy four limits from the tool inventory into the boxes, each from the line that holds it.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read the tool inventory and the six questions, then copy four limits out of the inventory into the four boxes.\nAt the end you know what each tool here can see, what it cannot, and where to find each limit again."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are: its evidence tabs and a section of the reading.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "In `Strategic Advisory Consultants: tool inventory` there is one paragraph per tool, starting with its name in bold.\nIn each, read every number, every name and every phrase about time.\nSeveral paragraphs hold more than one figure, so check what each figure counts.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: another inventory line reads 'Badge printer. Prints 40 badges an hour, which is 320 in an eight-hour day.'\nA question asks how many badges it prints in a day. The wording decides: you take 320, not 40.\nOne value, from one place, in the form the question asks for."
+      },
+      {
+       "k": "you",
+       "x": "Start with the first box. Read its label, find that tool's paragraph and take the one value the label asks for.\nA count goes in as a number. Type a source's name as the inventory writes it.\nThen read the six questions once and note what each one asks about."
+      },
+      {
+       "k": "check",
+       "x": "Each box is checked on its own against the inventory, ignoring capitals and extra spaces, and each is worth a quarter of the step. On every step your first answer is final, so read the label twice before you type."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Practise on another client's inventory. Copy two values from it.",
+      "data": {
+       "type": "text",
+       "title": "Harbour Freight Ltd: tool inventory",
+       "md": "**NDR.** Two sensors: one on the office switch and one on the warehouse line. The data centre has no sensor.\n\n**SOAR.** One playbook, which blocks reported senders. It was last tested 8 months ago and handled 212 alerts last month."
+      },
+      "fields": [
+       {
+        "label": "Place with no sensor",
+        "key": "data centre",
+        "also": [
+         "the data centre",
+         "datacentre",
+         "data center",
+         "the data center",
+         "data-centre"
+        ]
+       },
+       {
+        "label": "Months since the playbook was last tested",
+        "key": "8",
+        "also": [
+         "eight",
+         "8 months",
+         "eight months",
+         "8 months ago"
+        ]
+       }
+      ],
+      "yes": "The NDR line names the data centre as the place with no sensor. The SOAR line says the playbook was last tested eight months ago; 212 is how many alerts it handled last month, a different figure.",
+      "no": "Read what each number and name stands for. One is a place, one is an age, and the alerts handled is neither."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "fill",
+    "t": "For each question, type the tool class you would ask first: SIEM, EDR, NDR or TIP.",
+    "pts": 36,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "fields": [
+     {
+      "label": "Q1",
+      "ans": "EDR",
+      "accept": [
+       "endpoint detection and response",
+       "defender",
+       "crowdstrike",
+       "sentinelone",
+       "endpoint detection & response"
+      ]
+     },
+     {
+      "label": "Q2",
+      "ans": "SIEM",
+      "accept": [
+       "sentinel",
+       "splunk",
+       "elastic",
+       "wazuh",
+       "microsoft sentinel",
+       "security information and event management"
+      ]
+     },
+     {
+      "label": "Q3",
+      "ans": "NDR",
+      "accept": [
+       "zeek",
+       "network sensor",
+       "network",
+       "network sensors",
+       "network detection and response",
+       "ndr / network sensors",
+       "ndr (zeek)"
+      ]
+     },
+     {
+      "label": "Q4",
+      "ans": "EDR",
+      "accept": [
+       "endpoint detection and response",
+       "defender",
+       "crowdstrike",
+       "sentinelone",
+       "endpoint detection & response"
+      ]
+     },
+     {
+      "label": "Q5",
+      "ans": "SIEM",
+      "accept": [
+       "splunk",
+       "sentinel",
+       "elastic",
+       "wazuh",
+       "microsoft sentinel",
+       "security information and event management"
+      ]
+     },
+     {
+      "label": "Q6",
+      "ans": "TIP",
+      "accept": [
+       "misp",
+       "threat intel",
+       "threat intelligence",
+       "threat intelligence platform",
+       "intel",
+       "threat intel platform",
+       "tip / threat intel",
+       "tip (misp)"
+      ]
+     }
+    ],
+    "why": "Q1 asks about a process on laptops (EDR). Q2 asks about sign-ins over a week, a cross-source history question (SIEM, which holds the Entra sign-ins). Q3 is about beaconing from visitors' own devices, which carry no agent: the chapter lists beacons and devices EDR cannot cover under NDR. Firewall logs in the SIEM would be a second lens, not the first. Q4 asks about a process on servers (EDR). Q5 is a browsing history question (the web proxy logs, which live in the SIEM). Q6 asks what others have seen (TIP). Q3, Q4 and Q5 are the ones this deployment cannot actually answer, which later steps show.",
+    "o": "Done when: each question has the one tool class you would ask first, chosen by what the question is about.",
+    "help": {
+     "why": "Asking the wrong tool wastes the first ten minutes of an investigation and can return a confident empty answer.",
+     "h1": "Choose by the kind of thing the question asks about, not by whether this deployment can answer it today.",
+     "h3": "For each question, name its subject: a program running on a machine, a history of events over days, traffic on a wire, or what other organisations have seen. Then use the 'Best at' column of the chapter's table to find the class built for that subject. Ignore gaps in the inventory for now; later steps deal with those."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the 'Best at' column of the table"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "one question put to each tool in turn"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the subject of each question"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this at the start of every investigation: decides which console to open first for the question in hand, so the first ten minutes are not spent in the wrong one.",
+     "job": "Type, for each of the six questions, the one tool class you would ask first.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will take the six questions one at a time and type the class of tool you would ask first.\nAt the end each question has one lens, chosen by what the question is about."
+      },
+      {
+       "k": "where",
+       "x": "The table in `Concepts` gives each class a row.\nIts `Best at` column says what each class is for.\nIts `What it actually is` column says what each class records.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "In `The six investigative questions`, say each subject in a few words: what is being looked for, on which machines or wires, over how long.\nThat subject is what you match to a class.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented seventh question: 'Who closed last month's ticket on the finance laptop, and what evidence did they record?'\nIts subject is a past decision and the notes behind it. In the table, the class best at audit trail and handovers is case management.\nTwo moves: say the subject, then find it under 'Best at'."
+      },
+      {
+       "k": "you",
+       "x": "Start with the first box. Say its subject in a few words and find the row of the table that is best at that subject.\nType the short name of that class as the reading spells it. Do all six in order.\nDo not check yet whether this client can answer; that comes in the next step."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Practise on a question from another SOC. Type the tool class you would ask first.",
+      "data": {
+       "type": "text",
+       "title": "A question from another SOC",
+       "md": "Which automatic steps already ran on this alert before an analyst opened it?"
+      },
+      "fields": [
+       {
+        "label": "Tool class",
+        "key": "SOAR",
+        "also": [
+         "soar platform",
+         "soar playbook",
+         "automation",
+         "automation platform"
+        ]
+       }
+      ],
+      "yes": "The question is about automatic steps that ran on an alert. The table lists automation over alerts under SOAR, where enrichment and first actions are carried out by workflow.",
+      "no": "Say the subject of the question in a few words. Then find the row of the reading's table whose 'Best at' column matches it."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "multi",
+    "t": "Three of the six questions cannot be answered with the current deployment. Tick them.",
+    "pts": 8,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "opt": [
+     "Q1",
+     "Q2",
+     "Q3",
+     "Q4",
+     "Q5",
+     "Q6"
+    ],
+    "ans": [
+     2,
+     3,
+     4
+    ],
+    "why": "Q3: the guest Wi-Fi leaves by its own line, so neither the Zeek tap nor the HQ firewall logs see it. Q4: the 9 Linux servers have no EDR agent and send no logs to the SIEM. Q5: the web proxy feed has been silent for nine days, so the 7-day window has no data. Q1, Q2 and Q6 can be answered with caveats: 112 of 140 laptops is partial cover, not none.",
+    "o": "Done when: you have ticked the three questions for which no deployed tool holds the data.",
+    "help": {
+     "why": "Knowing what you cannot answer is as useful as an answer. A gap reported early is closed before the incident that needs it.",
+     "h1": "For each question, go past the tool class to the inventory line. Is the data really there, for that place and that time span?",
+     "h3": "Take each question with the tool you chose for it. Check three things in the inventory: does the tool cover the machines or wires the question is about, is the source still flowing, and does the data reach back far enough? A question fails if any one of the three is missing entirely. Partial cover is a caveat, not a failure."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the 'What it lies about' column, and the coverage question"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "what each tool does not cover, and when each source last arrived"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the place and time span in each question"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this before promising an answer: checks that the tool they would ask really holds data for those machines and those days at this client.",
+     "job": "Tick the questions that no deployed tool can answer today, after testing each against the inventory.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will test each of the six questions against the inventory and tick the ones no deployed tool can answer today.\nAt the end you have the list of real gaps, kept apart from the questions that can be answered with a caveat."
+      },
+      {
+       "k": "where",
+       "x": "In the inventory, find the paragraph of the tool each question would go to.\nRead each paragraph to its end, every figure and date included.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read each question in full.\nNote every detail it names.\nThose details are what you hold against the inventory.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: 'Did the badge reader on door D2 log an entry at 02:00 last Tuesday?' The tool is the door log.\nThe door log keeps 14 days, and last Tuesday is 6 days back.\nThe question falls inside what the log holds, so the answer can be there."
+      },
+      {
+       "k": "you",
+       "x": "Take the questions in order. For each, find the tool's paragraph and read what it says about that question.\nTick a question only when the inventory shows the tool cannot answer it.\nDo not tick a question only because it looks hard."
+      },
+      {
+       "k": "check",
+       "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match the list exactly, so tick three and no more."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another client. Tick every question that no tool in its inventory can answer.",
+      "data": {
+       "type": "text",
+       "title": "Thornfield Accounts: tool inventory",
+       "md": "**SIEM.** Onboarded: firewall and VPN. The door-badge system is not onboarded.\n\n**Case management.** Every ticket from the last 12 months is kept.\n\n**SOAR.** One playbook, which sorts reported emails and writes each run into the ticket. Only its latest version is stored; edits are not recorded."
+      },
+      "opt": [
+       "Who badged in to the server room yesterday?",
+       "Which reported emails did the playbook sort yesterday?",
+       "Who last changed the steps of the playbook?",
+       "Who closed the ticket about last week's lost laptop?",
+       "How many tickets were opened in the last quarter?"
+      ],
+      "key": [
+       0,
+       2
+      ],
+      "yes": "The door-badge system was never added to the SIEM, so nothing holds who badged in. The playbook stores only its latest version, so who changed it was never recorded. The other three fall inside what is kept.",
+      "no": "Test each question against the inventory: is the source in, and is what the question asks for recorded anywhere? Tick only where the inventory shows no tool can answer."
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "pick",
+    "t": "Q3 can't be answered. What is the smallest change that fixes it?",
+    "pts": 4,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "opt": [
+     "Install the EDR agent on every device that joins the guest Wi-Fi",
+     "Move the Zeek sensor from the HQ core switch to the guest Wi-Fi line",
+     "Send the guest Wi-Fi traffic to the Zeek sensor (a tap or mirror port)",
+     "Add 198.51.100.23 to the community feed so that a match raises an alert"
+    ],
+    "ans": 2,
+    "why": "The gap is that the guest Wi-Fi goes out through its own line and never crosses the tap. Mirroring it to the existing sensor closes the gap and takes nothing away. An agent cannot go on visitors' own devices, which is why the chapter gives such devices to network sensors. Moving the sensor would answer Q3 by blinding the HQ core, a bigger gap than the one it closes. A feed entry only labels an address; some tool still has to see the traffic, and none does.",
+    "o": "Done when: you have picked the change that puts the missing data in front of the tool that should see it.",
+    "help": {
+     "why": "A gap report without a fix is a complaint. The smallest fix is the one a manager can approve today.",
+     "h1": "Name the exact reason the data is missing. The fix removes that reason and nothing more.",
+     "h3": "Find the inventory line that explains why this question fails. State the cause in one sentence: what is not seen, and why. Then test each option: does it make that data visible to the right tool? Reject options that leave the cause in place, and any that close this gap by opening another."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the table: one row for each tool class"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the NDR paragraph"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what Q3 asks about, and where"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when they raise a gap: names the one small change that would close it, so the manager has something to approve.",
+     "job": "Pick the smallest change that would let the deployment answer the question about visitors' own devices.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the smallest change that would let the deployment answer this question.\nAt the end the gap has a cause, stated in one sentence, and one fix that removes that cause."
+      },
+      {
+       "k": "where",
+       "x": "In the inventory, find the paragraph for the tool you chose for this question.\nRead it to the end.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In the table, read the row of the tool you chose for this question, all four columns.\nHold what it says against what the inventory says.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a smoke alarm panel should text the caretaker when it trips, but no text ever arrives.\nCause, in one sentence: the panel has no phone number to send to.\nSmallest fix: enter that one number. Nothing else about the panel changes."
+      },
+      {
+       "k": "you",
+       "x": "First say the cause in one sentence: what is not seen, and why.\nThen test each option: after this change, would the right tool see what the question asks about?\nPick the option that does so with the smallest change."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A manager wants to know how many times the car park gate opens each day. The SIEM shows nothing about the gate. What is the smallest change?",
+      "data": {
+       "type": "text",
+       "title": "Wharf Parking: tool inventory",
+       "md": "**Gate system.** Writes one log line per opening to its own disk. Nothing copies that disk.\n\n**SIEM.** Onboarded: the firewall and the office Wi-Fi.\n\n**EDR.** Agent on 12 of 12 laptops."
+      },
+      "opt": [
+       "Buy a second gate controller so that each opening is written to two disks rather than to one",
+       "Ask the gate supplier for a faster disk so that each opening is written to the log more quickly",
+       "Check the gate's clock each morning against the office clock, so each line carries the right time",
+       "Forward the gate system's log to the SIEM, so each opening can be searched"
+      ],
+      "key": 3,
+      "yes": "The gate writes its openings to its own disk and nothing copies them, so the SIEM has no line to find. Forwarding the log puts each opening where it can be searched. The other options leave the log on that disk.",
+      "no": "Say where the gate's openings are written today and what the SIEM reads. Which option joins the two?"
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "pick",
+    "t": "Q4 can't be answered. What is the smallest change that fixes it?",
+    "pts": 4,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "opt": [
+     "Install the EDR agent on the 28 sales laptops, or forward their logs to the SIEM",
+     "Install the EDR agent, or forward audit logs to the SIEM, on the 9 Linux servers",
+     "Mirror the Linux servers' traffic to the Zeek sensor, and keep what it records for 90 days",
+     "Keep SIEM logs for 90 days instead of 30, or buy more storage for the SIEM"
+    ],
+    "ans": 1,
+    "why": "No tool currently sees process starts on the Linux servers. An agent or forwarded audit logs puts those events where an analyst can search them. The 28 sales laptops are a real gap, but they are not the machines Q4 asks about. The Zeek sensor sees traffic between machines, not which programs start on one. Longer retention would only keep data that does not exist.",
+    "o": "Done when: you have picked the change that makes the missing events exist somewhere an analyst can search.",
+    "help": {
+     "why": "Some gaps are not broken feeds but data that was never collected. Those need a source, not a setting.",
+     "h1": "Find what the inventory says about the machines this question is about.",
+     "h3": "Find what the inventory says about the machines this question is about. Then test each option: after this change, would the event the question asks about be recorded and searchable? Pick the smallest change for which the answer is yes."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the table: one row for each tool class"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the EDR paragraph"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what Q4 asks about, and on which machines"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a search comes back empty because the machines were never monitored, and somebody has to say which source must start existing.",
+     "job": "Pick the smallest change that makes the question answerable, testing each option against what the question needs.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the smallest change that would let the deployment answer this question.\nAt the end you can say what the question needs and which option supplies it."
+      },
+      {
+       "k": "where",
+       "x": "In the inventory, read the paragraph for the tool you chose for this question.\nRead it to the end.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In the table, read the rows for the tools in this client's inventory, all four columns.\nHold each against what the inventory says.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented question: 'How many cars used the car park barrier on Monday?'\nFirst write what the question needs: a count, for Monday, of barrier openings.\nThen read each option and ask whether, after it, that count could be produced."
+      },
+      {
+       "k": "you",
+       "x": "Write down what the question needs before you read the options.\nThen take each option and ask: after this change, would the question be answerable?\nPick the option that does so with the smallest change."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A manager asks which named member of staff connected a personal phone to the office Wi-Fi last Friday. The controller's log does not answer it. What is the smallest change?",
+      "data": {
+       "type": "text",
+       "title": "Harbour Print Co: tool inventory",
+       "md": "**Wi-Fi controller.** Logs each connection with the phone's hardware address and the time. No user name is recorded: the network has one shared password.\n\n**SIEM.** Controller logs onboarded.\n\n**EDR.** 18 of 18 laptops."
+      },
+      "opt": [
+       "Make the controller record each connection's time to the second instead of the minute, so the log is more exact",
+       "Ask staff to email the help desk each time they connect a personal phone, and file the emails by date",
+       "Give each person their own Wi-Fi sign-in, so every connection carries a name",
+       "Ban personal phones from the office Wi-Fi, so that no unnamed device can connect in future"
+      ],
+      "key": 2,
+      "yes": "The controller never records whose phone it is, so no search can name them. A sign-in per person puts a name on each connection from then on. The other options leave the log without a name.",
+      "no": "Say what the question needs and where that is written today. Which option puts it there?"
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "pick",
+    "t": "Q5 can't be answered. What is the smallest change that fixes it?",
+    "pts": 4,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "opt": [
+     "Raise SIEM retention from 30 days to 90, and keep a monthly list of the sources",
+     "Test the phishing enrichment playbook again, and log each run in the case tool",
+     "Add the phishing report's sites to the community feed, and refresh it every day",
+     "Repair the proxy log feed into the SIEM, and alert when any source goes quiet"
+    ],
+    "ans": 3,
+    "why": "The proxy logs exist but stopped reaching the SIEM nine days ago, so the 7-day window is empty. Repairing the feed, and alerting when a source goes silent, restores the answer and stops the same gap hiding again. Longer retention keeps data for longer; it cannot bring back data that never arrived. The playbook's age is a real finding, but the playbook enriches reported emails and holds no browsing history. Adding the sites to the feed labels them; you still need the proxy logs to see who visited.",
+    "o": "Done when: you have picked the change that makes Q5 answerable again and keeps it that way.",
+    "help": {
+     "why": "A source that stops without anyone noticing is the most common coverage failure. Fixing it once is half the job.",
+     "h1": "Find the inventory line that explains why this question fails.",
+     "h3": "Find the inventory line about the source this question depends on and read every fact in it. Then test each option against what you read."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Cold open",
+      "find": "the whole cold open"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the SIEM paragraph"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the time span Q5 asks about"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a search they rely on returns nothing and the cause turns out to be a source that quietly stopped sending.",
+     "job": "Pick the smallest change that makes the question answerable, using the inventory's own facts.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the smallest change that makes this question answerable.\nAt the end you have tested each option against what the question asks about."
+      },
+      {
+       "k": "where",
+       "x": "In the inventory, read the paragraph of the tool you chose for this question.\nRead it to the end.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In `The six investigative questions`, read the question in full.\nNote everything it names, because each option has to cover all of it.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented question: 'Which visitor badge opened the lab door on Tuesday?'\nThe door log arrives daily and is kept for 30 days, but the controller's clock runs a day slow, so Tuesday's entries are stamped Monday.\nFor each option ask: after this change, could the question be answered for Tuesday?"
+      },
+      {
+       "k": "you",
+       "x": "Read the inventory paragraph for this question's tool and note what it says.\nThen test each option against what the question asks about.\nPick the option that lets the question be answered."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A manager asks which laptops ran the cleanup script with the option that deletes files last week. The agent's logs do not answer it. What is the smallest change?",
+      "data": {
+       "type": "text",
+       "title": "Wharf Dental Group: tool inventory",
+       "md": "**EDR.** Agent on 22 of 22 laptops. It logs the name of each program that starts and the time. It does not log the options typed after the name.\n\n**SIEM.** EDR logs onboarded."
+      },
+      "opt": [
+       "Let the agent log each program twice, once when it starts and once when it ends, to give two records",
+       "Switch on command-line logging in the agent's policy, so each start carries its options",
+       "Ask the help desk to check each laptop by hand every morning for traces of the cleanup script",
+       "Move the agent's logs to a faster server so that searches over program starts finish sooner"
+      ],
+      "key": 1,
+      "yes": "The agent already logs each program start, but not the options, so the question cannot be answered. Switching on command-line logging adds the missing part for every start from then on. The other options leave the options unrecorded.",
+      "no": "Say what the question needs and what is recorded today. Which option adds the missing part?"
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "pick",
+    "t": "For Q1, what could make the EDR's answer misleading?",
+    "pts": 10,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "opt": [
+     "It keeps only 30 days of history, so a file run in the last 7 days may already be gone",
+     "It only covers 112 of 140 laptops, so no result is not a clean result for the other 28",
+     "It has no agent on the 9 Linux servers, so their Temp folders were never searched",
+     "Its feed last arrived nine days ago, so the last 7 days are missing"
+    ],
+    "ans": 1,
+    "why": "The inventory says 28 laptops, the sales team's, have no agent. EDR only sees hosts it lives on, so an empty result says nothing about them. The 30 days is the SIEM's retention, and 7 days sits inside it anyway. The Linux servers are a real gap, but Q1 asks about laptops. The feed that stopped nine days ago is the web proxy into the SIEM, not the EDR.",
+    "o": "Done when: you have picked the limit that could make an empty result from this tool wrong.",
+    "help": {
+     "why": "An empty search result reads as good news. Whether it is depends on what the tool could see in the first place.",
+     "h1": "An empty result is only as good as the tool's reach. Check that reach in the inventory.",
+     "h3": "Find the inventory paragraph for the tool you chose for Q1 and read every fact in it. Then test each option against what that paragraph says."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the table: one row for each tool class"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the EDR paragraph: the counts"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "which machines Q1 asks about"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this before writing 'no hits' in a ticket: asks what the search could not have seen.",
+     "job": "Pick the limit that could make this tool's empty answer to the laptop question wrong.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the limit that could make this tool's reply to the question wrong.\nAt the end you can say what an empty result from it does and does not prove at this client."
+      },
+      {
+       "k": "where",
+       "x": "In the inventory, read the paragraph for the tool you chose for this question: every number in it and what each number counts.\nThen read the rest of the inventory, so you know everything it states.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In the table, read all six rows.\nHold what each says against the inventory.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "A different limit, grain. A car park counter stores one total per hour: 40 cars between 08:00 and 09:00.\nYou ask 'did more than 15 cars arrive in the ten minutes after 08:00?' and it can only show the hour's total.\nThe answer cannot come from that record, however carefully you search it. Write the limit beside the result."
+      },
+      {
+       "k": "you",
+       "x": "Read the question and note which machines and which days it asks about.\nFor each option, say what it claims, find the line of the inventory that records it, and look for a second place that agrees or disagrees.\nPick the option the claim, the record and the second place all support."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Someone asks the network sensor 'was payroll.xlsx sent to 192.0.2.150 yesterday?' and it finds no sign of the file. What could make that misleading?",
+      "data": {
+       "type": "text",
+       "title": "Lakeside Logistics: tool inventory",
+       "md": "**NDR.** One sensor on the main switch, which every link in the building passes through. It records who talked to whom, when and how much. It runs all day, every day. Most traffic on the network is encrypted.\n\n**Firewall.** Connection logs kept for 90 days.\n\n**EDR.** Agent on 40 of 40 laptops.\n\n**TIP.** One community feed, refreshed weekly."
+      },
+      "opt": [
+       "The laptops' agent was installed only last month, so program starts from before then were never recorded at all",
+       "The community feed is refreshed only weekly, so the address may be missing from it if it is new",
+       "The sensor is switched off outside office hours, so the evening before may not have been recorded at all",
+       "The sensor records who talked to whom and how much, not what was inside, and the traffic is encrypted"
+      ],
+      "key": 3,
+      "yes": "The sensor keeps who talked to whom and how much, and most of the traffic is encrypted, so an empty result says nothing about a file's contents. The other options do not match what the inventory says.",
+      "no": "Check each option against the inventory. Which limit belongs to the sensor and bears on what the question wants to see?"
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "pick",
+    "t": "For Q2, what could make the SIEM's answer misleading?",
+    "pts": 10,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "opt": [
+     "It keeps 30 days of history, so last week's sign-ins have already been deleted",
+     "It only sees the 112 laptops with an agent, so sign-ins from the other 28 are missed",
+     "A log source that silently stopped or failed to parse looks like nobody signed in",
+     "The Entra sign-ins feed last arrived nine days ago, so last week is missing"
+    ],
+    "ans": 2,
+    "why": "The SIEM only knows what was onboarded and parsed. A stopped or broken feed looks the same as an empty week, so check that the Entra source is still flowing before trusting the answer. Retention is 30 days and last week is inside it. The 112 of 140 is the EDR's cover; sign-ins are recorded by Entra, not by laptop agents. The feed that last arrived nine days ago is the web proxy, not the sign-ins: nothing says Entra has stopped, and that is exactly why you check.",
+    "o": "Done when: you have picked the limit of this tool that could turn its answer to Q2 into a false all-clear.",
+    "help": {
+     "why": "The central log store only knows what reached it. Before an empty search goes into a ticket, you need to know what else 'empty' can mean.",
+     "h1": "Before you read the options, read what the chapter says this tool lies about.",
+     "h3": "Find what the chapter's table says this tool class is blind to. For each option, find the inventory fact it rests on and check it against the paragraph for this tool and against the question's time span."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the whole section"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the whole worked example"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the SIEM paragraph: what is said about each source, and the retention"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this before reporting that a search found nothing: checks what the log store behind the search actually held for that period.",
+     "job": "Pick the limit of the log store that could turn its answer to the sign-in question into a false all-clear.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the limit that could turn this tool's reply to the question into a false all-clear.\nAt the end each option has been held against the inventory and against the table in the reading."
+      },
+      {
+       "k": "where",
+       "x": "Read the table in `Concepts`, all six rows.\nFor each row, note what the inventory says about that tool.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "In the inventory, read the paragraph for that tool: which sources are onboarded, what is said about each one, and how long data is kept.\nRead the other paragraphs too, so you know everything the inventory states.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "A different limit, sampling. A traffic counter on a car-park road records one car in ten. You ask 'did a red van pass at 08:00?' and the log shows none.\nThe van may have been one of the nine not recorded.\nSo for each limit, ask what the screen shows while the limit is in play."
+      },
+      {
+       "k": "you",
+       "x": "Read the question and note what it asks about.\nFor each option, say what it claims, find the line of the inventory that records it, and look for a second place that agrees or disagrees.\nPick the option the claim, the record and the second place all support."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another client. An analyst searches the SIEM for failed sign-ins 'between 9 and 10 this morning' and gets no results. What could make that misleading?",
+      "data": {
+       "type": "text",
+       "title": "Marlow Insurance: tool inventory",
+       "md": "**SIEM.** Stores and shows every time in UTC. The office is in Manila, 8 hours ahead.\n\n**Firewall.** Logs kept for 90 days.\n\n**Case management.** 120 tickets last quarter."
+      },
+      "opt": [
+       "The SIEM stores every time in UTC and Manila is eight hours ahead, so a search typed in local time covered the wrong hours",
+       "The case tool holds only 120 tickets for last quarter, so some failed sign-ins must be missing from the case tool as well",
+       "The firewall keeps its logs for 90 days only, so this morning's entries are probably already gone from the firewall too",
+       "The SIEM shows every time in Manila's hours, so a search typed in UTC looked at the wrong hours of the morning"
+      ],
+      "key": 0,
+      "yes": "The SIEM keeps every time in UTC and Manila is eight hours ahead, so '9 to 10' typed as local time looks at the wrong hours and an empty result proves nothing. The other options do not follow from the inventory.",
+      "no": "Find the fact in the inventory about how this tool shows its own data. Then test each option against the inventory."
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "pick",
+    "t": "For Q6, what could make the TIP's answer misleading?",
+    "pts": 10,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     },
+     {
+      "type": "text",
+      "title": "The six investigative questions",
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+     }
+    ],
+    "opt": [
+     "'No hits' does not mean benign: the feed is weekly and community-run, so it may be stale or miss new indicators",
+     "It keeps only 30 days of indicators, so an older report of this address is gone",
+     "It was last tested 14 months ago, so its lookups may be broken",
+     "It only knows addresses our own sensors have seen, and nothing taps the guest Wi-Fi"
+    ],
+    "ans": 0,
+    "why": "Intel is context, not a verdict. The inventory shows one community feed refreshed weekly, so silence from it proves very little. The 30 days is the SIEM's retention and the 14 months is the SOAR playbook's last test; neither is said of the feed. A TIP holds what other organisations reported, so our own taps do not limit it.",
+    "o": "Done when: you have picked the limit of this feed that an analyst must state beside its reply to Q6.",
+    "help": {
+     "why": "Intelligence is other people's sightings. How much weight its reply deserves depends on how the feed behind it is run.",
+     "h1": "Read how this feed is run before you read the options.",
+     "h3": "Read the inventory line for this tool and every fact in it, then read what the chapter's table says this class is blind to. Pick the option that follows from both."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the table: one row for each tool class"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the whole section"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the TIP paragraph"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this whenever they look an address up in threat intel and have to write down what the reply is worth.",
+     "job": "Pick the limit of the threat-intelligence feed that an analyst must state beside its reply.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the limit that could make this tool's reply to the question misleading.\nAt the end you can state what a reply from this tool does and does not prove here."
+      },
+      {
+       "k": "where",
+       "x": "In the inventory, read the paragraph for the tool you chose for this question, to its end.\nThen read the other paragraphs too, so you know everything the inventory states.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Open `Worked example` and read it from the top.\nIt puts one question to four tools in turn.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a door dashboard is asked 'did anyone badge in to the plant room on Sunday?' and finds nothing.\nThe plant room's door is on a different controller that the dashboard does not read.\nThe analyst writes the reply with its limit beside it."
+      },
+      {
+       "k": "you",
+       "x": "For each option, say what it claims, find the line of the inventory that records it, and look for a second place that agrees or disagrees.\nPick the option the claim, the record and the second place all support."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another client. Someone asks the ticket system 'how many reports last quarter were benign?' and it shows 150. What could make that misleading?",
+      "data": {
+       "type": "text",
+       "title": "Redwood Bakery Group: tool inventory",
+       "md": "**Case management.** 312 tickets last quarter. 90 were closed with the outcome box left empty.\n\n**SIEM.** Retention: 30 days.\n\n**EDR.** 22 of 30 laptops.\n\n**NDR.** One sensor on the office switch."
+      },
+      "opt": [
+       "It keeps only the last 30 days of tickets, so the reports from earlier in the quarter are already deleted",
+       "The agent covers only 22 of 30 laptops, so some of the tickets are missing from the count as well",
+       "It holds only what analysts wrote down: 90 tickets have no outcome, so they cannot be counted either way",
+       "Duplicate reports of one incident are counted separately, so the figure of 150 is higher than the true number"
+      ],
+      "key": 2,
+      "yes": "The ticket system is only as complete as the notes written in it. Ninety of the 312 tickets have an empty outcome box, so the figure of 150 says nothing about those 90.",
+      "no": "Which tool is being asked? Find the fact in the inventory about what that tool actually holds."
+     }
+    }
+   },
+   {
+    "n": 10,
+    "kind": "write",
+    "t": "Write the coverage email to the SOC manager: two short paragraphs, specific, no alarm. Paragraph one: what you found, naming each of the three gaps behind the questions you could not answer and how many laptops the EDR agent covers, with the inventory's figures. Paragraph two: what you are asking for, worded as a request.",
+    "pts": 10,
+    "min_words": 90,
+    "data": [
+     {
+      "type": "text",
+      "title": "Strategic Advisory Consultants: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+     }
+    ],
+    "must": [
+     [
+      "112",
+      "28",
+      "80%",
+      "140",
+      "80 %",
+      "80 per",
+      "twenty-eight",
+      "twenty eight"
+     ],
+     [
+      "guest"
+     ],
+     [
+      "proxy"
+     ],
+     [
+      "linux"
+     ],
+     [
+      "could we",
+      "could you",
+      "would you",
+      "can we",
+      "please",
+      "i would like to ask",
+      "i'd like to ask",
+      "i would suggest",
+      "i suggest",
+      "can you",
+      "may we",
+      "may i",
+      "request",
+      "asking",
+      "suggest",
+      "recommend",
+      "propose",
+      "grateful",
+      "is it possible",
+      "would it be possible"
+     ]
+    ],
+    "model": "Hi, while mapping our tools against some common questions I found three coverage gaps I would like to raise. The EDR agent is on 112 of our 140 laptops (80%) and on none of the 9 Linux servers, and the proxy log feed into the SIEM last arrived nine days ago. The Zeek sensor also does not see the guest Wi-Fi traffic, so we cannot answer questions about it.\n\nNone of this is an incident, but it means a quiet result from these tools is not the same as a clean one. Could we check why the proxy feed stopped and set an alert for any source that goes quiet, and look at an agent or audit log forwarding for the Linux servers? I can write up the guest Wi-Fi mirror port request if that helps. Thanks.",
+    "o": "Done when: your email states each gap with its figures from the inventory and ends with a clear, polite request.",
+    "help": {
+     "why": "Coverage gaps only get fixed when someone with budget hears about them in a form they can act on. Calm and specific gets read; alarm gets argued with.",
+     "h1": "A manager needs two things: what is missing, in numbers, and what you want them to do about it.",
+     "h3": "Paragraph one: state each gap you found, using the counts, names and dates exactly as the inventory gives them, and say what each gap stops you answering. Paragraph two: say plainly that this is not an incident, then ask for specific actions, worded as a request. Offer one thing you can do yourself."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the coverage question"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the fourth failure"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the counts, the areas with no cover and the feed that has gone quiet"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when they find a coverage gap during routine work and need the person who owns the budget to act on it.",
+     "job": "Write a two-paragraph email of 90 words or more: the three gaps with their figures, then a polite ask for each.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write a two-paragraph email to the SOC manager.\nAt the end the manager knows exactly what cannot be seen today, in the inventory's own figures, and what you want done about each gap."
+      },
+      {
+       "k": "where",
+       "x": "From `Strategic Advisory Consultants: tool inventory` take each gap's figure or name word for word.\nCopy the inventory's wording, not your own.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read the four failures.\nNote the tone of the fourth: it is plain and carries no blame.",
+       "on": "reading:Common failure modes"
+      },
+      {
+       "k": "example",
+       "x": "A finding this email does not need, written the specific way: 'Our one phishing playbook was last tested 14 months ago. Is there a slot this month to test it? I can prepare the sample emails.'\nA fact with its figure, one ask, one offer. The vague way reads: 'Our automation is out of date and needs attention.'"
+      },
+      {
+       "k": "you",
+       "x": "Paragraph one: one sentence for each gap, with the inventory's figure and what it stops you answering.\nParagraph two: say this is not an incident, then ask for what you want as a polite question for each gap.\nRead it once for alarm words and cut them."
+      },
+      {
+       "k": "check",
+       "x": "The check reads your email for the facts the inventory gives and for a clear request, and needs at least 90 words. It cannot judge tone, so compare yours with the model answer afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice finding about another client's vulnerability scanner. Which sentence states the gap with its figures, what it stops you answering, and a polite ask, without alarm?",
+      "opt": [
+       "URGENT: our scanner reaches only 31 of 40 servers and we are exposed everywhere! Someone has to fix this today, whatever it takes, before anything else happens on the network, in the buildings or in the cloud.",
+       "Our vulnerability scanner reaches 31 of 40 servers (78%), so a clean scan says nothing about the other 9. Is adding them to its target list something you can approve? A list of the 9 is attached.",
+       "The scanner seems to reach around 31 of our 40 servers, give or take, and it could probably be better in some ways, so it might be worth a quick look at some point later in the year."
+      ],
+      "key": 1,
+      "yes": "It gives the figures, says what a clean scan cannot show, and ends on a polite question with an offer. The other two are alarm with no polite ask, or a hedge with no consequence and no ask.",
+      "no": "Look for three things in the sentence: figures taken from the facts, what they stop you answering, and a polite ask. Which one has all three and no alarm?"
+     }
+    }
+   }
+  ]
+ },
+ "written": [
+  "The advisory-toolmap pack (network diagram, tool inventory, six questions) is not in the source. We wrote a text tool inventory and six questions; the 87% / 80% coverage idea, the guest Wi-Fi and the proxy feed that stopped come from the chapter's worked example and cold open. 198.51.100.23 is the beacon address from Lab 0.5.",
+  "The network diagram is left out because the page cannot show one; the inventory text carries the same facts.",
+  "Source task 1 (tool plus blind spot for each question) became a fill of the six tools (40) and three blind-spot picks for the three questions that stay answerable (30). Task 2 is a multi step plus three fix picks (8 + 12 = 20). Task 3 is the email write step (10), checked only for key words.",
+  "Rubric weights follow the source.",
+  "Desk build (15 Dec 2026): step 1 changed from read-and-tick to a four-box fill on the inventory's limits (4 points, taken from step 2, now 36; both sit under 'Tool selection', so the rubric stays 40/30/20/10). Inventory, every copy: the web proxy feed is described as 'the record of which sites each workstation visits', so Q5 can be placed from the page. Q3, every copy: 'any device ... talk to' became 'any visitor's own device ... beacon out to', because the chapter's own worked example sends a plain 'did anything talk to this address' to the SIEM as well as NDR. Steps 4 to 9: the wrong options were jokes or the wrong shape and are rewritten as real figures or fixes taken from the wrong line of the inventory (best answer unchanged in wording; it was the first option on all six picks and the app does not shuffle, so it now sits at a different place on steps 4 to 8); each 'why' now says what is wrong with them. Steps 8 and 9: the help's 'why' no longer paraphrases the answer. Step 10: the instruction names what the check looks for (three gaps, laptop cover figure, a request) and the request and figure groups accept more wordings. Wider accepted spellings on step 2. A 'Show me how' guide on every step.",
+  "Step guide, batch 2 (22 Dec 2026): every step has a job, cards as points and a practice item (how.try) on other material, none of them the step's own question; no question, option, key or points changed. All invented: s1 Harbour Freight Ltd inventory (61 of 75 laptops, a DNS feed five days silent); s2 one question for a SOAR answer; s3 Oakridge Dental inventory with four questions (kiosks, 14-day retention); s4 a 30-day sign-in question against 14-day retention; s5 a phishing-domain question against a monthly feed; s6 an audit that cannot count benign closures; s7 the Oakridge sensor and the clinic line; s8 Redwood Bakery Group's untested playbook; s9 the same client's ticket history with 90 empty outcomes; s10 a pick of sample sentences about a vulnerability scanner (31 of 40 servers). Written by the platform; not reviewed by a practising SOC analyst.",
+  "Step guide, batch 2 verifier fixes (22 Dec 2026): guide content only. Cards and practice items rewritten where they hinted a step's answer, a later answer or the task's verdict, or where an example and its practice shared a case; no question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Round 1 fixes after the batch 2 verifier (22 Dec 2026): V0-C07 steps 3, 5, 6, 7, 8, 9 and 10: cards no longer list the step's gap kinds or sort the options; practices for steps 3, 5, 7, 8 and 10 use other material and other positions of the right option; step 9 example is on another tool.",
+  "Round 2 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Practices rewritten for steps 1 (playbook age and alert types), 2 (a cross-source count), 4 (a date-order fix), 5, 6 (a different tool and a one-step fix), 7, 8, 9 and 10 so each has its own decoys, the right option moves and every option has similar length; steps 4, 7, 8 and 9 examples and cards use the claim, record and second-witness loop with no wrong-option reasons and no 'belongs to another tool' test; step 2 and 10 where cards name only places that are showing. No question, option, key or points changed.",
+  "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Practice yes and no of steps 7 to 9 no longer say the other options belong to other tools; step 8 and 9 no lines reworded; step 10's wrong samples lengthened so the right one is not the longest. No question, option, key or points changed.",
+  "Round 4 fixes (23 Dec 2026): guide content only. Step 1 example moved to a figure in two units; step 3 practice rebuilt on SOAR and case management with its own decoys and the partial-cover line removed from the you card; step 4 practice is now a log kept on a local disk, with the date-order case and its wrong 'year first' reading removed; step 8 practice's ingest-lag option replaced; step 9 you card no longer names one column and its reading card names the section only; where cards on steps 4 to 9 name the table or the question, not the matching item; step 10 you and check cards no longer list the fact groups the check looks for, and every sample sentence there now carries the figure. Practice options on steps 7, 9 and 10 evened in length. No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Repair round (23 Dec 2026): steps 5 and 6 wrong options now have the same compound shape as the right one and the right option is no longer the longest; practices for steps 4, 5 and 6 describe the symptom only, every option names a mechanism and the right one is shorter than a wrong one; hints and Read first lines for steps 5 to 9 keep to the claim, record and second-witness loop and point at whole sections. No key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+ ]
+}

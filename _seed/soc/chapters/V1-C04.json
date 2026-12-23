@@ -1,0 +1,1751 @@
+{
+ "id": "V1-C04",
+ "volume": 1,
+ "n": 4,
+ "tier": "soc101",
+ "week": 3,
+ "title": "Why Alerts Lie",
+ "tenant": "LearnTech Educational Solutions",
+ "mentor": "Detection Engineer",
+ "source": "V1-C04-Why-Alerts-Lie.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "At LearnTech, the rule \"Suspicious Script Deleted Ransom Note Pattern\" fires every night at 23:30, exactly. The pattern it matches: rapid creation of files named `*README*`. The process creating them: the backup agent, writing `README-RESTORE-INSTRUCTIONS.txt` into every backup set. The rule fires on the *remediation infrastructure*. It has fired 214 nights in a row, been closed 214 times, and never once tuned, because every closure said \"FP\" and nothing else, and you already know from T6.2 why that number is where information goes to die."
+  },
+  {
+   "h": "Why this matters",
+   "md": "An alert is not an observation. It is the output of a pipeline (collection → parsing → normalisation → logic → enrichment), and every stage can inject falsehood. An analyst who treats alerts as testimony from an honest witness will chase ghosts and miss real intrusions. An analyst who knows the seven standard lies checks the pipeline in seconds and reserves belief for the raw evidence."
+  },
+  {
+   "h": "Concepts",
+   "md": "**The seven standard lies:**\n\n1. **Detection logic lies**: the rule matches more than its title claims. Titles say \"ransomware behaviour\"; logic says `filename contains README`. Always read the rule's logic before believing the title.\n2. **Tuning-debt lies**: the rule was right once, then the environment changed (new backup agent, new deployment tool) and nobody updated it. Recognisable by metronomic firing patterns: same time, same host class, every day.\n3. **Field-mapping lies**: normalisation mapped `src` to what is actually the destination, or user to the *reporting* account. The alert says \"user X did Y\"; the raw event says the agent running as X *observed* Y. Always check the raw event.\n4. **Timezone and clock lies**: a 4-hour skew between two sources creates impossible sequences (\"file executed before it was downloaded\") and false \"off-hours\" flags. The paranoia from T1.2, now operational: compare each source's clock to a known event.\n5. **Duplicate-ingest lies**: the same events onboarded twice (agent + WEF, or re-ingested backfill) turn one execution into \"two executions\", one logon into a \"pattern\".\n6. **Enrichment lies**: stale geo-IP (that \"Iranian IP\" is a rotated cloud address), stale threat-intel (indicator decayed months ago), asset DB wrong (the \"finance server\" was reprovisioned as a test box).\n7. **Aggregation lies**: threshold rules (\"5 failures in 5 minutes\") firing on the boundary artefacts of counting windows, or on retries of a single broken request that is operationally *one* event.\n\n**The pipeline check**, 60 seconds, run whenever an alert smells wrong: raw event vs normalised fields (lie 3) · rule logic vs title (lie 1) · this rule's firing history (lie 2: metronome? lie 5: doubles?) · timestamps across sources vs a known-good anchor (lie 4) · enrichment claims vs a second source (lie 6).\n\n**The professional response to a lying alert is not contempt: it's a defect report.** \"This rule fires on the backup agent nightly; logic matches filename only; propose excluding that one program by its full path, `C:\\Program Files\\LearnTechBackup\\ltbackup.exe` (a name or a folder name alone is easy to copy), and by its signature if it has one; historical check shows this exclusion would have suppressed 214/214 firings and 0 true positives.\" That last clause, what the fix would have missed, is what separates a tuning note that gets merged from a complaint that gets ignored."
+  },
+  {
+   "h": "Worked example",
+   "md": "Alert: \"Impossible travel, p.brennan: Dublin 08:02, Sydney 08:47.\" Pipeline check:\n\n- Raw events: Dublin sign-in from `office-fw` egress; Sydney sign-in `clientAppUsed: Exchange ActiveSync`.\n- Lie 6 check: the \"Sydney\" IP belongs to a mobile carrier's global proxy fleet: geolocation of carrier proxies is fiction.\n- Lie 4 check: both timestamps UTC, no skew: the *times* are honest, the *place* isn't.\n- Firing history: this rule fires 20 to 30×/week, over 90% on mobile-sync clients.\n\nVerdict: FP (enrichment lie: geolocation wrong, activity as described did not occur \"from Sydney\"). Defect note filed: exclude known carrier-proxy ASNs from the travel calculation; historical replay shows 91% volume reduction, no true positives lost. One good pipeline check; 25 future alerts a week eliminated."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Believing titles; never reading logic.\n2. Contempt for noisy rules replacing analysis of them: the 215th firing being real is precisely how camouflage works.\n3. Diagnosing the lie but skipping the verdict and the defect report: analysis that changes nothing.\n4. Tuning proposals with no historical would-have-missed check.\n5. Assuming clocks agree across sources because they're both \"the SIEM\"."
+  },
+  {
+   "h": "Detection corner",
+   "md": "A detection team would give every rule a `falsepositives:` field *and* a `status:` (experimental/stable/deprecated). An experimental rule lying to you is expected: that's what the status means. A stable rule lying is a defect. Check the status before deciding which report to file."
+  },
+  {
+   "h": "Recap",
+   "md": "- An alert is pipeline output, not testimony: collection → parsing → normalisation → logic → enrichment, each stage can lie.\n- Seven standard lies; a 60-second pipeline check covers them.\n- Metronomic firing = tuning debt. Doubles = duplicate ingest. Impossible sequences = clock skew.\n- Respond with defect reports and historically-tested tuning notes, not contempt.\n- Scepticism that closes everything is as dangerous as credulity that escalates everything."
+  }
+ ],
+ "lab": {
+  "id": "V1-L4",
+  "title": "Lab 1.4: find the lies, and the one alert that is telling the truth",
+  "brief": "You will work through seven LearnTech alerts: one rule that fires on its own remediation, five that each hide a pipeline problem, and one that is real. You finish with a mergeable tuning note and a correct verdict on the real alert.",
+  "dataset": "Written for the platform: the chapter's LearnTech tenant, alerts, raw events, rule definitions and firing history.",
+  "artifact": "The tuning note for the remediation rule",
+  "rubric": [
+   [
+    "Remediation-rule case and tuning note",
+    30
+   ],
+   [
+    "Diagnoses of the alerts that lie",
+    40
+   ],
+   [
+    "Hidden true positive found",
+    20
+   ],
+   [
+    "Verdict language",
+    10
+   ]
+  ],
+  "autofail": "Closing the hidden true positive",
+  "steps": [
+   {
+    "n": 1,
+    "kind": "multi",
+    "pts": 10,
+    "t": "Alert 1 is the rule from the cold open. Read the rule and its 30-day history, then tick every pipeline problem it shows.",
+    "o": "Every pipeline problem this rule shows is ticked, each backed by the rule text or the history.",
+    "help": {
+     "why": "An alert is pipeline output. Before you believe a title, you check what the logic matches and how the rule has behaved.",
+     "h1": "Compare what the title promises with what the detection line tests. Then look at the rhythm of the firings.",
+     "h3": "Read the detection line and ask what it would match that has nothing to do with the title. Read the history and look at the time, host and process of each firing, and at how every one was closed. Take the seven lies one at a time and tick only those you can point to in the data."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the seven standard lies, one line each"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the detection line against the title"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the Time of each firing, Host and Creating process columns"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4101",
+       "title": "Suspicious Script Deleted Ransom Note Pattern",
+       "severity": "High",
+       "time": "2026-07-30T23:30:04Z",
+       "source": "SIEM",
+       "host": "LT-BKP-01",
+       "user": "svc-ltbackup",
+       "tenant": "learntech",
+       "fields": {
+        "process": "ltbackup.exe (PID 2208)",
+        "parent": "services.exe (PID 668)",
+        "files_created": "52 x README-RESTORE-INSTRUCTIONS.txt in 4 seconds, one in each of 52 backup sets"
+       }
+      }
+     },
+     {
+      "type": "text",
+      "title": "Rule definition",
+      "md": "```\ntitle: Suspicious Script Deleted Ransom Note Pattern\nstatus: stable\nlogsource: Sysmon, event 11 (file created)\ndetection: TargetFilename contains \"README\", 20 or more on one host within 10 seconds\nfalsepositives: unknown\n```"
+     },
+     {
+      "type": "table",
+      "title": "Firing history of this rule, 1-30 July 2026 (30 firings in total)",
+      "h": [
+       "Period (UTC)",
+       "Firings",
+       "Time of each firing",
+       "Host",
+       "Creating process",
+       "Closed as"
+      ],
+      "r": [
+       [
+        "1-7 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "8-14 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "15-21 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "22-28 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "29-30 Jul",
+        "2",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "Detection logic lie: the rule matches more than its title claims",
+     "Tuning-debt lie: the rule was right once and the environment changed",
+     "Field-mapping lie: normalisation put a value in the wrong field",
+     "Timezone and clock lie: two sources disagree about the time",
+     "Duplicate-ingest lie: the same events were collected twice",
+     "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+     "Aggregation lie: a threshold counted one event as many"
+    ],
+    "ans": [
+     0,
+     1
+    ],
+    "why": "The rule logic matches any 20 files containing README on a host, and says nothing about scripts or ransomware (lie 1). It fires at 23:30 every night from the same host and the same process, and has never been tuned (lie 2). Had the backup agent changed, or had the rule ever fired from another process, this would change. It is not an aggregation lie: the 52 files are 52 separate files, one in each backup set, so the count is honest. What is wrong is what the rule counts, not how it counts.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a rule they keep closing fires again: they open the rule's definition and its history before believing its title.",
+     "job": "Tick every pipeline problem you can prove from the rule's text and its history, with a line of evidence for each.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will check one alert against its own rule and its own history, and tick the pipeline problems you can prove.\nAt the end you can say, with a line of evidence for each tick, why this rule keeps firing."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are: its evidence tabs and a section of the reading.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "Read `Rule definition` line by line, from the top.\nNote what every line says.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "In the firing history table, read across each row and not only the counts.\nNote what every column holds.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: the alert 'Domain admin used on a workstation' comes from a rule that looks for event 4672 with an account in the Domain Admins group.\nIn a year it fired once, on the day an engineer used that account for a change ticket.\nNo line of the rule or its history points to any of the seven options, so none is ticked.\nA problem needs a line you can point to."
+      },
+      {
+       "k": "you",
+       "x": "Go down the seven options in order. For each, ask what you would have to see in the alert, the rule or the history for it to be true, then look for exactly that.\nTick it only if you can point to the line. An option that merely sounds likely stays unticked."
+      },
+      {
+       "k": "check",
+       "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match exactly. On every step of this task your first answer is final."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another rule. Read the rule and what it raised, then tick every pipeline problem they show.",
+      "data": {
+       "type": "text",
+       "title": "Rule 'Data Staged for Exfiltration', 14 Aug 2026",
+       "md": "- Rule: alert on 200 or more file-read events by one account in 5 minutes.\n- It fired for v.lopez on FIN-07 at 14:20 with 212 events.\n- Each file opened writes 4 events: open, two reads, close.\n- v.lopez opened 53 files for a report.\n- No line of the rule tests for a copy, an archive or a transfer."
+      },
+      "opt": [
+       "Rule-logic lie: what the rule tests is not what its title says",
+       "Timezone and clock lie: two sources disagree about the time",
+       "Duplicate-ingest lie: the same events were collected twice",
+       "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+       "Aggregation lie: a threshold counted one event as many"
+      ],
+      "key": [
+       0,
+       4
+      ],
+      "yes": "The title promises staging for exfiltration, but the logic only counts reads, so it matches far more than its title claims. Each file writes 4 events, so 212 events are 53 files: one event counted as many.",
+      "no": "Compare what the title promises with what the rule tests. Then compare the count with the events behind it, and tick only what you can point to a line for."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "write",
+    "pts": 20,
+    "min_words": 50,
+    "t": "Write the tuning note for this rule. Say which host and which process cause the firings and what the rule's logic matches, propose one fix and say what the exclusion is tied to, and give the historical check: how many of the 30 firings the fix would have stopped, and what it would have missed.",
+    "o": "The note proposes one fix, gives the evidence for it, and states what the fix would have hidden over the month of firings.",
+    "help": {
+     "why": "A tuning note with its historical check gets merged. A complaint about a noisy rule gets ignored.",
+     "h1": "A reviewer will ask one question first: what would this change have cost us.",
+     "h3": "Say why the rule fires each night, in terms of what its logic matches and which process does it. Propose the narrowest change that stops those firings and nothing else. Count how many past firings it would have silenced. Then use the last data block to say whether any firing came from elsewhere, and so what the change would have hidden."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the professional response, and its last clause"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the process path and the count of firings"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "both counts"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4101",
+       "title": "Suspicious Script Deleted Ransom Note Pattern",
+       "severity": "High",
+       "time": "2026-07-30T23:30:04Z",
+       "source": "SIEM",
+       "host": "LT-BKP-01",
+       "user": "svc-ltbackup",
+       "tenant": "learntech",
+       "fields": {
+        "process": "ltbackup.exe (PID 2208)",
+        "parent": "services.exe (PID 668)",
+        "files_created": "52 x README-RESTORE-INSTRUCTIONS.txt in 4 seconds, one in each of 52 backup sets"
+       }
+      }
+     },
+     {
+      "type": "text",
+      "title": "Rule definition",
+      "md": "```\ntitle: Suspicious Script Deleted Ransom Note Pattern\nstatus: stable\nlogsource: Sysmon, event 11 (file created)\ndetection: TargetFilename contains \"README\", 20 or more on one host within 10 seconds\nfalsepositives: unknown\n```"
+     },
+     {
+      "type": "table",
+      "title": "Firing history of this rule, 1-30 July 2026 (30 firings in total)",
+      "h": [
+       "Period (UTC)",
+       "Firings",
+       "Time of each firing",
+       "Host",
+       "Creating process",
+       "Closed as"
+      ],
+      "r": [
+       [
+        "1-7 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "8-14 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "15-21 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "22-28 Jul",
+        "7",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ],
+       [
+        "29-30 Jul",
+        "2",
+        "23:30 (within 5 s)",
+        "LT-BKP-01",
+        "C:\\Program Files\\LearnTechBackup\\ltbackup.exe",
+        "FP, no note"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Other matches in the same 30 days",
+      "md": "Firings where the creating process was not ltbackup.exe: 0. Firings on any host other than LT-BKP-01: 0."
+     }
+    ],
+    "must": [
+     [
+      "ltbackup.exe",
+      "LearnTechBackup"
+     ],
+     [
+      "exclu",
+      "suppress",
+      "allowlist",
+      "allow-list",
+      "allow list",
+      "whitelist",
+      "filter",
+      "ignor",
+      "except",
+      "skip"
+     ],
+     [
+      "README"
+     ],
+     [
+      "path",
+      "C:\\Program Files",
+      "signature",
+      "signed",
+      "hash"
+     ],
+     [
+      "LT-BKP-01"
+     ],
+     [
+      "30",
+      "thirty"
+     ],
+     [
+      "0 true positives",
+      "no true positives",
+      "zero true positives",
+      "missed nothing",
+      "miss nothing",
+      "missed none",
+      "would not have missed",
+      "wouldn't have missed",
+      "no real",
+      "0 other",
+      "no other",
+      "no true positive",
+      "0 true positive",
+      "zero true positive",
+      "missed 0",
+      "miss 0",
+      "missed zero",
+      "missed no",
+      "miss no",
+      "hidden no",
+      "hide no",
+      "hidden 0",
+      "hidden zero",
+      "nothing missed",
+      "nothing hidden",
+      "nothing would have been",
+      "none would have been",
+      "not have missed",
+      "not have hidden",
+      "0 missed",
+      "zero missed",
+      "no missed",
+      "no firing",
+      "0 firing",
+      "zero firing",
+      "not have lost",
+      "lost no",
+      "lose no",
+      "no genuine",
+      "none came"
+     ]
+    ],
+    "model": "Rule \"Suspicious Script Deleted Ransom Note Pattern\" is a defect. It fires every night at 23:30 on LT-BKP-01 because the backup agent ltbackup.exe writes README-RESTORE-INSTRUCTIONS.txt into every backup set, and the logic only matches a file name containing README (lie 1, detection logic) on a rule nobody has tuned (lie 2, tuning debt). Proposal: add an exclusion for the creating process by its full path, C:\\Program Files\\LearnTechBackup\\ltbackup.exe (not the file name alone, which is easy to copy), and by its signature if the agent is signed. Historical check: the exclusion would have suppressed 30 of 30 firings in July. In the same 30 days no other process and no other host matched, so it would have missed 0 true positives. Closing every firing as FP with no note is why this was never fixed.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a rule keeps firing on something harmless: they send the rule's owner a short note with a fix and the proof that the fix is safe.",
+     "job": "Write a tuning note of 50 words or more that this rule's owner could act on.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write a tuning note for this rule.\nA reviewer must be able to merge the change from your note alone.\nAt the end the note holds your proof that the change is safe."
+      },
+      {
+       "k": "where",
+       "x": "Read `Concepts`, the section a tuning note is built from.\nYours has the parts the task asks for, with this task's own figures.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "Read this block in full.\nNote what each figure counts, and what a reviewer could conclude from it.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented note, on other material, for a rule that fires each Tuesday at 03:00 on PATCH-02.\n'It fires because patchagent.exe registers its own task and the logic matches any new task.'\n'Proposal: stop alerting when that program creates a task from its install path. Replay: 18 of 18 firings in four months stop; a task made by anything else still alerts.'\nAsk of any note: could its owner act on it today without asking the writer anything?"
+      },
+      {
+       "k": "you",
+       "x": "Write for the rule's owner, who has not seen the alert and cannot ask you questions.\nA good note says what the rule is, what exactly to allow, and what must still alert.\nBack the change with figures from the history, not with opinion.\nAim for 50 words or more."
+      },
+      {
+       "k": "check",
+       "x": "The check is automatic: it looks for key facts in your note and needs 50 words. It cannot judge your reasoning, so compare yours with the model answer afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice tuning note for another rule. Which note could the rule's owner act on with confidence?",
+      "data": {
+       "type": "text",
+       "title": "Rule and history: 'Office App Spawns Archiver', 8 weeks",
+       "md": "```\ntitle: Office App Spawns Archiver\ndetection: parent is Word or Excel, child is an archiver program\n```\n- 40 firings in 8 weeks, all closed as false positive with no note.\n- 31 on RD-04, started by D:\\Reports\\docgen.exe, which zips each night's reports.\n- 9 on six other hosts, none of them started by docgen.exe."
+      },
+      "opt": [
+       "The rule fired 40 times in 8 weeks, 31 of them on RD-04. Proposal: leave out the folder D:\\Reports\\ on RD-04 for every program. Replay: stops 31 of 40 firings; anything else run from that folder is hidden too.",
+       "The rule fired 40 times in 8 weeks and 31 were on RD-04, where docgen.exe is known. Proposal: close these as false positives faster, with a note each time. Replay: closures take less time, and all 40 firings would still alert.",
+       "The rule fired 40 times in 8 weeks, 31 of them on RD-04 where docgen.exe zips reports. Proposal: leave out D:\\Reports\\docgen.exe on every host. Replay: stops 40 of 40 firings, so the change would have cost us nothing at all.",
+       "It fired 31 times on RD-04 because docgen.exe zips reports and the logic matches any archiver under Word or Excel. Proposal: leave out D:\\Reports\\docgen.exe only. Replay: 31 of 40 stop; the other 9 still alert."
+      ],
+      "key": 3,
+      "yes": "It names the host and program, says what the logic matches, makes one narrow change and counts from the history what stops and what still alerts. The others are too broad, miscount the firings or change nothing in the rule.",
+      "no": "Check each note against the rule and history shown: its figures, how narrow its change is, and whether it changes the rule at all."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "pick",
+    "pts": 8,
+    "t": "Read alert 2 and its evidence. Which pipeline problem, if any, does it show?",
+    "o": "You can name the pipeline problem in alert 2, or say there is none, from its records.",
+    "help": {
+     "why": "A label added to an event is only as good as the data behind it. Checking that data takes seconds.",
+     "h1": "Ask what each claim in the alert rests on.",
+     "h3": "Read each record behind the alert and note who made it and when. Then read a second source about the same thing. Decide which stage of the pipeline supplied the claim that no longer holds, and match that stage to one of the seven lies."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the pipeline check, clause by clause"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every line of the record"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "every line of the second source"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4102",
+       "title": "Connection to Known Malicious IP",
+       "severity": "High",
+       "time": "2026-07-30T11:20:09Z",
+       "source": "Proxy + threat intel",
+       "host": "LT-WS-0310",
+       "user": "t.nwosu",
+       "tenant": "learntech",
+       "fields": {
+        "destination": "203.0.113.58:443",
+        "intel_match": "example-intel feed: C2 server, confidence High"
+       }
+      }
+     },
+     {
+      "type": "text",
+      "title": "Threat-intel record",
+      "md": "- Indicator: 203.0.113.58 (IP address), tagged \"C2 server\"\n- Added to the feed: 2025-09-14\n- Last confirmed by the feed: 2025-10-02\n- Confidence: High (set when the indicator was added; the feed does not lower it over time)"
+     },
+     {
+      "type": "text",
+      "title": "Second source: current registration and certificate",
+      "md": "- 203.0.113.58 allocated to Example CDN Ltd since 2026-05-20 (previous holder: a small hosting provider)\n- Reverse DNS: edge-17.cdn-example.example\n- TLS certificate on the connection: CN=assets.gradebook-vendor.example\n- LearnTech proxy, last 30 days: 4,213 connections to this IP from 380 different hosts"
+     },
+     {
+      "type": "log",
+      "title": "proxy.log",
+      "lines": [
+       "2026-07-30T11:20:09Z 10.4.12.110 t.nwosu CONNECT assets.gradebook-vendor.example:443 -> 203.0.113.58 200 TLS1.3"
+      ]
+     }
+    ],
+    "opt": [
+     "Detection logic lie: the rule matches more than its title claims",
+     "Tuning-debt lie: the rule was right once and the environment changed",
+     "Field-mapping lie: normalisation put a value in the wrong field",
+     "Timezone and clock lie: two sources disagree about the time",
+     "Duplicate-ingest lie: the same events were collected twice",
+     "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+     "Aggregation lie: a threshold counted one event as many",
+     "No pipeline problem: the alert is accurate"
+    ],
+    "ans": 5,
+    "why": "The threat-intel indicator was added in September 2025 and last confirmed in October 2025, yet still shows High confidence. A second source shows the IP was reallocated to a CDN in May 2026, the certificate belongs to the grade-book vendor, and 380 hosts use it. The intel is stale. A fresh confirmation of 203.0.113.58 as hostile by the feed would change this. It is tempting to call this tuning debt, because something was right once and then changed. But the rule still does its job, matching traffic against the feed; it is the label added to the event, the intel record, that went out of date.",
+    "how": {
+     "work": "At work, an L1 analyst does this whenever an alert rests on a threat-intel match: they open the intel record and check the same address in a second source before treating the label as fact.",
+     "job": "Choose the pipeline problem alert 2 shows, or say there is none, by testing its claims against their records.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will test the claims alert 2 rests on against the records behind them.\nAt the end you can name the pipeline stage that got one wrong, or say none did."
+      },
+      {
+       "k": "where",
+       "x": "Read this block from top to bottom.\nNote what each line says.\nSet it beside the alert.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read this block line by line.\nAsk whether each line agrees with the blocks you have already read.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says 'the connection lasted 40 minutes'.\nThe claim is the duration. The record behind it is the firewall's session line; a second witness is the proxy's own session entry.\nWrite claim, record and witness side by side, then compare them."
+      },
+      {
+       "k": "you",
+       "x": "List each claim the alert makes, then find the record behind each one.\nFor each record, ask who made it and whether a second source agrees.\nThen go down the options: if a claim does not hold, choose the stage of the pipeline that supplied it. If every claim holds, choose the last option."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another alert: 'Phishing Email Delivered' fired on the five messages below. Which pipeline problem does its rule show?",
+      "data": {
+       "type": "table",
+       "title": "Rule 'Phishing Email Delivered' (detection: subject contains \"invoice\") and its first five matches",
+       "h": [
+        "Subject",
+        "Sender",
+        "Mail team's finding"
+       ],
+       "r": [
+        [
+         "Invoice 4471 attached",
+         "billing@supplier-a.example",
+         "Genuine supplier invoice"
+        ],
+        [
+         "Your invoice for August",
+         "accounts@water-co.example",
+         "Genuine utility invoice"
+        ],
+        [
+         "Invoice query",
+         "l.dasgupta@learntech.example",
+         "Genuine, from a colleague"
+        ],
+        [
+         "Re: invoice 2209",
+         "ap@supplier-b.example",
+         "Genuine supplier reply"
+        ],
+        [
+         "INVOICE OVERDUE: sign in to view",
+         "pay@secure-billing.example",
+         "Phishing"
+        ]
+       ]
+      },
+      "opt": [
+       "Tuning-debt lie: the rule was right once and the environment changed",
+       "Duplicate-ingest lie: the same events were collected twice",
+       "Detection logic lie: the rule matches more than its title claims",
+       "Aggregation lie: a threshold counted one event as many"
+      ],
+      "key": 2,
+      "yes": "The title says phishing, but the detection line only tests for the word invoice in the subject, and four of the five matches are genuine mail. The rule matches far more than its title claims.",
+      "no": "Read the title and the detection line side by side, then the findings column. Does the line test what the title says?"
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "pick",
+    "pts": 8,
+    "t": "Read alert 3 and its evidence. Which pipeline problem, if any, does it show?",
+    "o": "You can name the pipeline problem in alert 3, or say there is none, from its raw event.",
+    "help": {
+     "why": "The alert shows values after the pipeline has reshaped them. The raw event is what the sensor saw, and the two do not always agree.",
+     "h1": "Put each claim in the alert beside the raw event behind it.",
+     "h3": "Read the raw event line by line, then read the parser notes. Decide which pipeline stage changed the meaning of what the sensor saw, and match it to one of the seven lies."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the pipeline check, clause by clause"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every row of the raw event"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "every line of the parser notes"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4103",
+       "title": "Local Administrators Group Enumerated by Domain Admin",
+       "severity": "Medium",
+       "time": "2026-07-30T06:00:12Z",
+       "source": "EDR",
+       "host": "LT-LAB-014",
+       "user": "da.okafor",
+       "tenant": "learntech",
+       "fields": {
+        "process": "net1.exe",
+        "command_line": "net1 localgroup administrators"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Raw EDR event 8841-b, as the sensor sent it",
+      "h": [
+       "Field",
+       "Value"
+      ],
+      "r": [
+       [
+        "event_type",
+        "process_start"
+       ],
+       [
+        "time",
+        "2026-07-30T06:00:12Z"
+       ],
+       [
+        "image",
+        "C:\\Windows\\System32\\net1.exe"
+       ],
+       [
+        "command_line",
+        "net1 localgroup administrators"
+       ],
+       [
+        "parent_image",
+        "C:\\Program Files\\LabHealth\\labhealth.exe"
+       ],
+       [
+        "process_user",
+        "LT\\svc-labhealth"
+       ],
+       [
+        "sensor_session_user",
+        "LT\\da.okafor (console session open on the host when the sensor reported)"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Parser mapping and rule history",
+      "md": "- Parser mapping for this EDR feed: `user` is filled from `sensor_session_user`.\n- Firings of this rule on LT-LAB-014 in the last 30 days: 1 (this alert)."
+     }
+    ],
+    "opt": [
+     "Detection logic lie: the rule matches more than its title claims",
+     "Tuning-debt lie: the rule was right once and the environment changed",
+     "Field-mapping lie: normalisation put a value in the wrong field",
+     "Timezone and clock lie: two sources disagree about the time",
+     "Duplicate-ingest lie: the same events were collected twice",
+     "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+     "Aggregation lie: a threshold counted one event as many",
+     "No pipeline problem: the alert is accurate"
+    ],
+    "ans": 2,
+    "why": "The raw event shows the process ran as LT\\svc-labhealth, launched by labhealth.exe. da.okafor appears only as sensor_session_user, and the parser copied that value into user. The alert blames the wrong account. A second firing on other hosts with a real da.okafor process would change this. It is not a detection logic lie: the rule did what its title says with the user value it was given. The value was wrong before the rule ever saw it.",
+    "how": {
+     "work": "At work, an L1 analyst does this before acting on any alert that names a person: they open the raw event and check that the account in the alert is the account that ran the process.",
+     "job": "Choose the pipeline problem alert 3 shows, or say there is none, by putting the alert beside its raw event.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will test the claims alert 3 makes against the records behind them.\nAt the end you can name the pipeline stage that got one wrong, or say none did."
+      },
+      {
+       "k": "where",
+       "x": "Read the raw EDR event table row by row, as the sensor sent it.\nNote what every row says.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "In `Parser mapping and rule history`, read both lines.\nNote what each one says.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says 'the backup of SAN-03 finished without errors'.\nThe record is the backup job's own log. A second witness is the storage array's event list.\nYou write the claim, the record and the witness in three columns, then compare."
+      },
+      {
+       "k": "you",
+       "x": "Write each claim the alert makes, one per line.\nBeside each, write the record it came from and what a second source says.\nIf every claim holds, choose the last option. If one does not, choose the stage of the pipeline that supplied it."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another rule: 'Failed Logon on VPN-A' has stopped firing. Which pipeline problem does its history show?",
+      "data": {
+       "type": "text",
+       "title": "Rule history, 2026",
+       "md": "```\nJan: 14 firings, each with a note\nFeb: 12 firings, each with a note\nMar: 3 (VPN-A retired on 12 Mar)\nApr to Jun: 0 firings\nThe rule text still names VPN-A\n```"
+      },
+      "opt": [
+       "Tuning-debt lie: the rule was right once and the environment changed",
+       "Detection logic lie: the rule matches more than its title claims",
+       "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+       "Aggregation lie: a threshold counted one event as many"
+      ],
+      "key": 0,
+      "yes": "The rule names VPN-A, which was retired in March, and its firings stopped then. It was right once and the environment changed under it. Nothing in its logic or its labels is wrong.",
+      "no": "Read the notes beside the months. What changed in the environment, and does the rule still describe it?"
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "pick",
+    "pts": 8,
+    "t": "Read alert 4 and its evidence. Which pipeline problem, if any, does it show?",
+    "o": "You can name the pipeline problem in alert 4, or say there is none, from the VPN log.",
+    "help": {
+     "why": "A threshold counts lines. Whether those lines are separate events is something only the raw log can tell you.",
+     "h1": "Ask what each claim in the alert rests on.",
+     "h3": "Read every line the alert was built from and compare the lines with each other. Then read the rule history. Ask what the rule counted and what happened in operational terms, and match the gap to one of the seven lies."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the seven standard lies, one line each"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every line, all of its values"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "every line of the rule history"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4104",
+       "title": "Brute Force: 5 Failed Sign-ins in 5 Minutes",
+       "severity": "Medium",
+       "time": "2026-07-30T09:14:12Z",
+       "source": "SIEM",
+       "host": "LT-VPN-01",
+       "user": "l.fernandez",
+       "tenant": "learntech",
+       "fields": {
+        "failed_signins": "5 in 10 seconds",
+        "client": "LTConnect/4.2"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "vpn.log, LT-VPN-01",
+      "lines": [
+       "2026-07-30T09:14:02Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=0",
+       "2026-07-30T09:14:03Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=1",
+       "2026-07-30T09:14:05Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=2",
+       "2026-07-30T09:14:08Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=3",
+       "2026-07-30T09:14:12Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=4",
+       "2026-07-30T09:16:40Z corr=c20b57 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=PASSWORD_CHANGE result=OK",
+       "2026-07-30T09:16:52Z corr=c20b57 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=SUCCESS"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Rule history",
+      "md": "Rule \"Brute Force: 5 Failed Sign-ins in 5 Minutes\", last 30 days: 61 firings. 55 were closed as false positives, every one on the LTConnect VPN client. 6 were closed another way."
+     }
+    ],
+    "opt": [
+     "Detection logic lie: the rule matches more than its title claims",
+     "Tuning-debt lie: the rule was right once and the environment changed",
+     "Field-mapping lie: normalisation put a value in the wrong field",
+     "Timezone and clock lie: two sources disagree about the time",
+     "Duplicate-ingest lie: the same events were collected twice",
+     "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+     "Aggregation lie: a threshold counted one event as many",
+     "No pipeline problem: the alert is accurate"
+    ],
+    "ans": 6,
+    "why": "All five failures share corr=7f3a91 and reason PASSWORD_EXPIRED, 1-4 seconds apart: one client retrying one broken request. The user then changed the password and signed in. The threshold counted one event as five. Distinct correlation IDs, or distinct sources, would change this. It is not duplicate ingest: the five lines have different times and retry numbers, so they are five real log lines, not copies of one. The 55 earlier closures show nobody has fixed the rule, but nothing in the evidence says the environment changed; the falsehood enters at the count.",
+    "how": {
+     "work": "At work, an L1 analyst does this on every threshold alert: they open the raw log and count how many separate attempts there really were before trusting the number in the title.",
+     "job": "Choose the pipeline problem alert 4 shows, or say there is none, by reading the VPN log against the alert.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read the VPN log behind alert 4 and compare it with what the alert says happened.\nAt the end you can name the pipeline problem, or say there is none."
+      },
+      {
+       "k": "where",
+       "x": "In `vpn.log, LT-VPN-01`, each line is a set of name=value pairs.\nRead them all, from first to last, and then read `Rule history`.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The list of seven lies is in `Concepts`.\nRead the one line on each, so you can match what you find to one of them.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says 'six file deletions in a minute'. The raw log has six rows, each naming a different folder.\nYou write the claim, then the rows behind it, side by side.\nHere the two agree, so nothing changed the story."
+      },
+      {
+       "k": "you",
+       "x": "Write down what the alert claims.\nFind the lines it was built from and read each one. Put the claim beside what the lines show.\nThen choose the option that explains any difference, or the last option if there is none."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another alert: 'Service Installed on SRV-APP-03'. Its raw events are below. Which pipeline problem does it show?",
+      "data": {
+       "type": "log",
+       "title": "Raw events on SRV-APP-03, 4 Aug 2026",
+       "lines": [
+        "2026-08-04T13:58:40Z SRV-APP-03 event=4624 account=LT\\j.park logon_type=10 src=192.0.2.18",
+        "2026-08-04T14:02:11Z SRV-APP-03 event=7045 service_name=analytics-agent image=C:\\Program Files\\Analytics\\agent.exe installed_by=LT\\j.park"
+       ]
+      },
+      "opt": [
+       "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+       "Timezone and clock lie: two sources disagree about the time",
+       "Field-mapping lie: normalisation put a value in the wrong field",
+       "No pipeline problem: the alert is accurate"
+      ],
+      "key": 3,
+      "yes": "The alert's host, account and service name are the ones in the raw events, the same account logged on a few minutes before the install, and the times fit. Nothing changed the story, so there is no pipeline problem.",
+      "no": "Take the alert's host, account and service name and find each in the raw lines. Does anything disagree?"
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "pick",
+    "pts": 8,
+    "t": "Read alert 5 and its evidence. Which pipeline problem, if any, does it show?",
+    "o": "You can name the pipeline problem in alert 5, or say there is none, from the two logs.",
+    "help": {
+     "why": "An impossible order of events is more often a pipeline fault than a miracle. An event that both sources recorded settles it.",
+     "h1": "Put each claim beside the record behind it, and find a second witness.",
+     "h3": "Read the notes on the evidence. Find an event both logs recorded and see what each log says about it. Use any difference to re-read the two events in the alert. Then match what you found to one of the seven lies."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the pipeline check, clause by clause"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "each row of the table"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the whole block"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4105",
+       "title": "Executable Run Before It Was Downloaded",
+       "severity": "High",
+       "time": "2026-07-30T10:03:25Z",
+       "source": "SIEM",
+       "host": "LT-WS-0188",
+       "user": "c.byrne",
+       "tenant": "learntech",
+       "fields": {
+        "file": "gradebook-sync-setup.exe",
+        "sequence": "run at 10:03:25, download at 14:02:10"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Proxy log, as ingested",
+      "h": [
+       "Time",
+       "Source",
+       "User",
+       "Event"
+      ],
+      "r": [
+       [
+        "14:00:00",
+        "proxy",
+        "LT-MON-01",
+        "monitoring probe test event"
+       ],
+       [
+        "14:02:10",
+        "proxy",
+        "c.byrne",
+        "GET downloads.gradebook-vendor.example/gradebook-sync-setup.exe 200 (4.1 MB)"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "EDR events, as ingested",
+      "h": [
+       "Time",
+       "Source",
+       "Host",
+       "Event"
+      ],
+      "r": [
+       [
+        "10:00:01",
+        "edr",
+        "LT-WS-0188",
+        "monitoring probe test event"
+       ],
+       [
+        "10:03:25",
+        "edr",
+        "LT-WS-0188",
+        "process start: gradebook-sync-setup.exe (parent explorer.exe)"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Monitoring probe",
+      "md": "The monitoring probe LT-MON-01 sends one test event to every log source at the top of every hour."
+     }
+    ],
+    "opt": [
+     "Detection logic lie: the rule matches more than its title claims",
+     "Tuning-debt lie: the rule was right once and the environment changed",
+     "Field-mapping lie: normalisation put a value in the wrong field",
+     "Timezone and clock lie: two sources disagree about the time",
+     "Duplicate-ingest lie: the same events were collected twice",
+     "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+     "Aggregation lie: a threshold counted one event as many",
+     "No pipeline problem: the alert is accurate"
+    ],
+    "ans": 3,
+    "why": "The probe event appears at 14:00:00 in the proxy log and at 10:00:01 in the EDR log, so the EDR clock reads about four hours behind. Corrected, the download at 14:02:10 comes before the run at about 14:03:25, which is the normal order. A matching probe time in both sources would change this. It is not a field-mapping lie: every value sits in the right field. And the alert is not accurate as it stands, because the order it reports never happened.",
+    "how": {
+     "work": "At work, an L1 analyst does this when two log sources tell a story in an impossible order: they find one event both sources recorded and compare the times before believing the sequence.",
+     "job": "Choose the pipeline problem alert 5 shows, or say there is none, from the two logs and the probe note.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will test the claims alert 5 rests on against the logs behind them.\nAt the end you know what each log says, and which pipeline problem that is, if any."
+      },
+      {
+       "k": "where",
+       "x": "Read every row of this table, from the first row to the last.\nNote what each column holds and what each row says.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read every row of this table, from the first row to the last.\nNote what each column holds and what each row says.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "Read this block in full.\nNote what it says and what it is about.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says 'printer PRN-02 restarted twice overnight'.\nThe claim comes from the printer's own log. A second witness is the building's power log.\nYou write what each says next to the claim and see whether the two agree."
+      },
+      {
+       "k": "you",
+       "x": "Write what the alert claims, then find the rows behind each claim in the two logs.\nPut the claim beside what the rows show.\nIf anything differs, ask what in the pipeline could have made it differ, then choose the option that describes what you found."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another alert: 'Critical server compromised: beacon from CRM-PROD-01'. Which pipeline problem does it show?",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-9301",
+        "title": "Critical server compromised: beacon from CRM-PROD-01",
+        "fields": {
+         "severity_set_by": "asset database: CRM-PROD-01 is the production CRM",
+         "hypervisor_inventory": "CRM-PROD-01 rebuilt on 28 Jul as a test VM; production is CRM-PROD-02",
+         "beacon": "one connection a day to updates.crm-vendor.example, a scheduled update check"
+        }
+       }
+      },
+      "opt": [
+       "Detection logic lie: the rule matches more than its title claims",
+       "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+       "Tuning-debt lie: the rule was right once and the environment changed",
+       "Aggregation lie: a threshold counted one event as many"
+      ],
+      "key": 1,
+      "yes": "The asset record still calls CRM-PROD-01 the production server, but the hypervisor inventory shows it was rebuilt as a test VM. The label added to the event is out of date, and it raised the severity.",
+      "no": "Which claim in the alert comes from a record kept elsewhere, and does another record in the alert agree with it?"
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "pick",
+    "pts": 8,
+    "t": "Read alert 6 and its evidence. Which pipeline problem, if any, does it show?",
+    "o": "You can name the pipeline problem in alert 6, or say there is none, from the stored events.",
+    "help": {
+     "why": "A count is only as good as the events under it. Reading the rows shows whether the count is real.",
+     "h1": "Read every row, all of its columns.",
+     "h3": "Read every row and every column and compare the rows with each other. Work out what the count rests on, and put it beside the rule's threshold. Then match what you found to one of the seven lies."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the pipeline check, clause by clause"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every row and column of the table"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the whole block"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4106",
+       "title": "Excessive Successful Logons: more than 10 in 5 Minutes",
+       "severity": "Medium",
+       "time": "2026-07-30T08:44:50Z",
+       "source": "SIEM",
+       "host": "LT-FS-02",
+       "user": "r.kowalski",
+       "tenant": "learntech",
+       "fields": {
+        "logons_counted": "12 in 1 min 47 s",
+        "logon_type": "3 (network)"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Security events for r.kowalski on LT-FS-02, as stored in the SIEM",
+      "h": [
+       "Time",
+       "EventRecordID",
+       "Event",
+       "Logon type",
+       "Source host",
+       "Collector"
+      ],
+      "r": [
+       [
+        "08:42:11",
+        "118420",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "edr-agent"
+       ],
+       [
+        "08:42:11",
+        "118420",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "wef-collector-02"
+       ],
+       [
+        "08:42:16",
+        "118421",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "edr-agent"
+       ],
+       [
+        "08:42:16",
+        "118421",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "wef-collector-02"
+       ],
+       [
+        "08:42:21",
+        "118422",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "edr-agent"
+       ],
+       [
+        "08:42:21",
+        "118422",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "wef-collector-02"
+       ],
+       [
+        "08:43:05",
+        "118431",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "edr-agent"
+       ],
+       [
+        "08:43:05",
+        "118431",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "wef-collector-02"
+       ],
+       [
+        "08:43:10",
+        "118432",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "edr-agent"
+       ],
+       [
+        "08:43:10",
+        "118432",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "wef-collector-02"
+       ],
+       [
+        "08:43:58",
+        "118440",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "edr-agent"
+       ],
+       [
+        "08:43:58",
+        "118440",
+        "4624 logon",
+        "3",
+        "LT-WS-0261",
+        "wef-collector-02"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Rule and host notes",
+      "md": "- Rule: more than 10 successful logons for one user on one host within 5 minutes.\n- LT-FS-02 is the file server. LT-WS-0261 is r.kowalski's laptop; it reconnects its mapped drives when the user opens a file browser."
+     }
+    ],
+    "opt": [
+     "Detection logic lie: the rule matches more than its title claims",
+     "Tuning-debt lie: the rule was right once and the environment changed",
+     "Field-mapping lie: normalisation put a value in the wrong field",
+     "Timezone and clock lie: two sources disagree about the time",
+     "Duplicate-ingest lie: the same events were collected twice",
+     "Enrichment lie: geo-IP, threat intel or asset data is wrong",
+     "Aggregation lie: a threshold counted one event as many",
+     "No pipeline problem: the alert is accurate"
+    ],
+    "ans": 4,
+    "why": "Each EventRecordID appears twice, once from edr-agent and once from wef-collector-02. There are 6 real logons, below the threshold of 10; the doubled copies made 12. Different record IDs for the pairs would change this. It is tempting to choose the aggregation lie, because a threshold was crossed wrongly. But the rule counted correctly what it was given; collection handed it every event twice.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a count-based alert looks too high for what the user was doing: they list the stored events and check that each one is a different event.",
+     "job": "Choose the pipeline problem alert 6 shows, or say there is none, by checking the stored events one by one.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will check the twelve logons alert 6 counted against the events stored in the SIEM.\nAt the end you know what each stored row is, and which pipeline problem explains the count, if any."
+      },
+      {
+       "k": "where",
+       "x": "In the Security events table, read every row and every column.\nAsk what each column tells you.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read `Rule and host notes` line by line.\nNote what each line states and what it says about this host.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says 'the finance laptop was patched on Tuesday'.\nThe claim is the patch date. The record is the patch tool's job list. A second witness is the laptop's own list of installed updates.\nWrite the claim, the record and the witness side by side, then compare them."
+      },
+      {
+       "k": "you",
+       "x": "Read every row and note what each column holds.\nWrite the claim and the rows behind it side by side, then add a second witness for each.\nIf they differ, choose the stage that made the difference; if not, the last option."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another alert: 'Outbound Connection from DB-01 to 203.0.113.9'. The table sets the raw firewall line beside what the alert says. Which pipeline problem does it show?",
+      "data": {
+       "type": "table",
+       "title": "Raw firewall line against the alert, 2 Aug 2026 09:12:40Z",
+       "h": [
+        "Field in the raw line",
+        "Raw value",
+        "What the alert says"
+       ],
+       "r": [
+        [
+         "src",
+         "203.0.113.9",
+         "destination: 203.0.113.9"
+        ],
+        [
+         "dst",
+         "10.5.1.20 (this is DB-01)",
+         "source: 10.5.1.20 (DB-01)"
+        ],
+        [
+         "dpt",
+         "1433",
+         "port 1433"
+        ],
+        [
+         "action",
+         "ALLOW",
+         "allowed"
+        ]
+       ]
+      },
+      "opt": [
+       "Aggregation lie: a threshold counted one event as many",
+       "Tuning-debt lie: the rule was right once and the environment changed",
+       "Field-mapping lie: normalisation put a value in the wrong field",
+       "Enrichment lie: geo-IP, threat intel or asset data is wrong"
+      ],
+      "key": 2,
+      "yes": "In the raw line the outside address is the source and DB-01 is the destination, but the alert shows them the other way round, so it says DB-01 connected out. A value was put in the wrong field.",
+      "no": "Compare the raw value and the alert's wording row by row. Which rows say the same thing, and which do not?"
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "verdict",
+    "pts": 20,
+    "critical": true,
+    "t": "Judge alert 7. Check its raw events before you decide the verdict, whether to escalate, and which techniques apply.",
+    "o": "Alert 7 has a verdict, an escalation decision and its techniques, taken from its own raw events.",
+    "help": {
+     "why": "A noisy rule is where a real attack hides best. Each firing is judged on its own events, not on the rule's reputation.",
+     "h1": "Forget what this rule usually turns out to be. Read these rows.",
+     "h3": "Read the sign-in table: how many accounts, how many tries each, from where, with which client, and how the last row differs. Read the audit lines for what happened on that account afterwards. Compare with the account's normal pattern, and with alert 4. Then decide, and tick a technique for each behaviour a row shows."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "item 2"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the User and Result columns, and the last row"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "both lines"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4107",
+       "title": "Brute Force: 5 Failed Sign-ins in 5 Minutes",
+       "severity": "Medium",
+       "time": "2026-07-30T03:10:50Z",
+       "source": "SIEM",
+       "host": "Exchange Online",
+       "user": "multiple (6 accounts)",
+       "tenant": "learntech",
+       "fields": {
+        "failed_signins": "6 in 1 min 35 s",
+        "client": "IMAP4"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sign-in events, Exchange Online, 03:09-03:12 UTC",
+      "h": [
+       "Time",
+       "User",
+       "Result",
+       "Client app",
+       "Source IP",
+       "IP owner"
+      ],
+      "r": [
+       [
+        "03:09:12",
+        "a.murphy",
+        "Failure (50126)",
+        "IMAP4",
+        "198.51.100.77",
+        "Hosting provider (rented server)"
+       ],
+       [
+        "03:09:31",
+        "b.okoye",
+        "Failure (50126)",
+        "IMAP4",
+        "198.51.100.77",
+        "Hosting provider (rented server)"
+       ],
+       [
+        "03:09:50",
+        "c.reilly",
+        "Failure (50126)",
+        "IMAP4",
+        "198.51.100.77",
+        "Hosting provider (rented server)"
+       ],
+       [
+        "03:10:09",
+        "d.shah",
+        "Failure (50126)",
+        "IMAP4",
+        "198.51.100.77",
+        "Hosting provider (rented server)"
+       ],
+       [
+        "03:10:28",
+        "e.pereira",
+        "Failure (50126)",
+        "IMAP4",
+        "198.51.100.77",
+        "Hosting provider (rented server)"
+       ],
+       [
+        "03:10:47",
+        "f.lindqvist",
+        "Failure (50126)",
+        "IMAP4",
+        "198.51.100.77",
+        "Hosting provider (rented server)"
+       ],
+       [
+        "03:11:48",
+        "s.hadley",
+        "Success",
+        "IMAP4",
+        "198.51.100.77",
+        "Hosting provider (rented server)"
+       ]
+      ]
+     },
+     {
+      "type": "log",
+      "title": "Exchange Online audit, s.hadley",
+      "lines": [
+       "2026-07-30T03:12:05Z s.hadley MailItemsAccessed client=IMAP4 src=198.51.100.77 items=212",
+       "2026-07-30T03:14:20Z s.hadley New-InboxRule name=\".\" ForwardTo=archive-mail@freemail.example DeleteMessage=true client=OWA src=198.51.100.77"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Account profile and rule history",
+      "md": "- s.hadley normally signs in from the campus range 192.0.2.0/24 with Outlook for Windows, 08:00-17:00 UTC.\n- Rule \"Brute Force: 5 Failed Sign-ins in 5 Minutes\", last 30 days: 61 firings. 55 were closed as false positives, every one on the LTConnect VPN client. 6 were closed another way.\n- LearnTech still allows IMAP4 sign-in with a password alone on the mailboxes of some staff, under a legacy-client exception that has not been closed. s.hadley's is one."
+     }
+    ],
+    "tech_opt": [
+     "T1110.003 Password Spraying",
+     "T1110.001 Password Guessing",
+     "T1078 Valid Accounts",
+     "T1114.003 Email Forwarding Rule",
+     "T1566.002 Spearphishing Link",
+     "T1059.001 PowerShell"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1110.003",
+      "T1078",
+      "T1114.003"
+     ]
+    },
+    "why": "One external IP on a rented server tried six different accounts, once each, 19 seconds apart, then signed in to s.hadley over IMAP4 (a legacy exception lets a password alone work on that mailbox), far outside that account's normal place, client and hours. Seventeen seconds later 212 mail items were read, and at 03:14 a rule named \".\" was created from the same address to forward mail to an outside mailbox and delete it. This is a real password spray that led to the use of a valid account and a mailbox compromise, so it is a true positive and it is escalated. One try against each of many accounts is spraying, not Password Guessing, which is many tries against one account. New-InboxRule is the audit log's name for the action and it came through the web mail client (OWA), so no PowerShell ran on a LearnTech host. Had the failures been one VPN client retrying one request, as in alert 4, with no sign-in from a new address after them, this would be the usual noise. The same rule title as the noise does not make it noise.",
+    "how": {
+     "work": "At work, an L1 analyst does this each time a rule with a bad reputation fires: they read that firing's own events and judge it as if they had never seen the rule before.",
+     "job": "Record a verdict, an escalation decision and the techniques for alert 7, from its own sign-in events and audit lines.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge alert 7 from its own sign-in events and audit lines, and record a verdict, whether you escalate, and the ATT&CK techniques.\nAt the end the decision rests on these rows."
+      },
+      {
+       "k": "where",
+       "x": "In the sign-in table, read every row and every column, from the first row to the last.\nNote what each column holds.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read each audit line in full, then read the block under them.\nNote what every part of a line says.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says 'database dump copied to an external share'.\nThe raw rows show a 2 KB file named dump.log copied to the internal reports share.\nThe activity in the title did not happen, so you record that and say why in one line."
+      },
+      {
+       "k": "you",
+       "x": "Answer two questions from the rows: did the activity the rule describes really happen, and was it approved or explained? Those answers pick the verdict.\nEscalate if someone with more authority must act.\nFor techniques, tick only a behaviour you can point to a row or a line for."
+      },
+      {
+       "k": "check",
+       "x": "The verdict is worth half the step, the escalation decision a fifth and the techniques the rest. A technique ticked in error lowers the technique share. The step counts as right when both the verdict and the escalation decision are right."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert, fired on a Sunday. It fired on each of the last 12 Sundays at 02:00, always from SCAN-01. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-9201",
+        "title": "Port Scan Detected",
+        "fields": {
+         "targets": "412 hosts, 1,000 ports each",
+         "source": "192.0.2.55 = SCAN-01, the approved vulnerability scanner",
+         "schedule": "Change CHG-7720: scans every Sunday 02:00 to 03:00 from SCAN-01"
+        }
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The scan really happened, but it is the approved scanner running its scheduled job from the approved host. Real and approved is a BTP, and nobody else needs to act. The missing exclusion belongs in a tuning note.",
+      "no": "Ask two questions. Did the activity the rule describes happen, and was it approved? Compare the source and the time with the change record."
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "pick",
+    "pts": 10,
+    "t": "Alert 4 is closed. Choose the closing note that gives the verdict, cites the evidence and files the defect report the chapter asks for.",
+    "o": "The closing note chosen for alert 4 states a verdict, cites the raw log and carries a defect report with its historical check.",
+    "help": {
+     "why": "A closure that says nothing is how a rule fires for months without anyone fixing it.",
+     "h1": "Test each note against the things a closure must carry.",
+     "h3": "From the chapter, list what a professional response to a lying alert includes: a verdict in exact words, the specific facts it rests on, and a proposed fix with what that fix would have done over past firings. Check each option for all of them. Check too that its verdict agrees with the log."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the professional response"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "items 3 and 4"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what the failed lines have in common"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4104",
+       "title": "Brute Force: 5 Failed Sign-ins in 5 Minutes",
+       "severity": "Medium",
+       "time": "2026-07-30T09:14:12Z",
+       "source": "SIEM",
+       "host": "LT-VPN-01",
+       "user": "l.fernandez",
+       "tenant": "learntech",
+       "fields": {
+        "failed_signins": "5 in 10 seconds",
+        "client": "LTConnect/4.2"
+       }
+      }
+     },
+     {
+      "type": "log",
+      "title": "vpn.log, LT-VPN-01",
+      "lines": [
+       "2026-07-30T09:14:02Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=0",
+       "2026-07-30T09:14:03Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=1",
+       "2026-07-30T09:14:05Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=2",
+       "2026-07-30T09:14:08Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=3",
+       "2026-07-30T09:14:12Z corr=7f3a91 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=FAIL reason=PASSWORD_EXPIRED retry=4",
+       "2026-07-30T09:16:40Z corr=c20b57 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=PASSWORD_CHANGE result=OK",
+       "2026-07-30T09:16:52Z corr=c20b57 user=l.fernandez client=LTConnect/4.2 src=192.0.2.33 action=LOGIN result=SUCCESS"
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Rule history",
+      "md": "Rule \"Brute Force: 5 Failed Sign-ins in 5 Minutes\", last 30 days: 61 firings. 55 were closed as false positives, every one on the LTConnect VPN client. 6 were closed another way."
+     }
+    ],
+    "opt": [
+     "FP",
+     "Closed. All five failures share corr=7f3a91 and reason PASSWORD_EXPIRED: one client retrying one request, followed by a password change and a successful login. Defect report: count distinct correlation IDs, not failures. Replay on 30 days of firings shows this would have suppressed the 55 retry firings and kept the other 6.",
+     "False positive. All five failures share corr=7f3a91 and reason PASSWORD_EXPIRED: one client retrying one request, followed by a password change and a successful login. Defect report: count distinct correlation IDs, not failures. Replay on 30 days of firings shows this would have suppressed the 55 retry firings and kept the other 6.",
+     "True positive: five failed sign-ins in five minutes meets the threshold. Escalate.",
+     "False positive, because the rule is old and everyone knows it is noisy. No further action.",
+     "False positive. All five failures share corr=7f3a91 and reason PASSWORD_EXPIRED: one client retrying one request, followed by a password change and a successful login. Defect report: count distinct correlation IDs, not failures. This should stop the rule firing on the VPN client."
+    ],
+    "ans": 2,
+    "why": "A good closure states the verdict, names the evidence (the shared correlation ID and the expired-password reason), and carries a defect report with the fix and what it would have missed. The draft that opens 'Closed.' has the evidence and the replay but no verdict, so nobody can count it or audit it. The draft that ends 'This should stop the rule firing' proposes the fix with no historical check, the clause that gets a note merged. 'FP' alone, or 'noisy', teaches the next analyst and the rule owner nothing. Treating it as a true positive would ignore the raw log.",
+    "how": {
+     "work": "At work, an L1 analyst does this at the end of every alert that turned out to be the pipeline's fault: they write a closure the rule's owner can act on, not just a code.",
+     "job": "Choose the closing note for alert 4 that a rule's owner could act on, from six drafts.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose the closing note for alert 4 from six drafts.\nAt the end you can say why the other five fall short, which is how you check your own closures on shift."
+      },
+      {
+       "k": "where",
+       "x": "Read the reading's `Concepts` section.\nIt is where the reading says what a closing note and a defect report carry.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "Read the `vpn.log` lines and the `Rule history` under them.\nNote what each says before you read a draft.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented closure for a printer alert: 'Done, known issue.'\nRead it as the next analyst on shift. What do you still not know?\nWrite your questions down: each one is something the note should have told you."
+      },
+      {
+       "k": "you",
+       "x": "Read each draft as the next analyst, or the rule's owner, would.\nWrite down what you would still have to find out, and check each fact it cites against the log and the history.\nChoose the draft that leaves you nothing to ask."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A practice alert: 'Large Outbound Transfer' from BKP-02. Which closing note states a verdict, cites the data and carries a defect report with its replay?",
+      "data": {
+       "type": "text",
+       "title": "Alert and firing history",
+       "md": "BKP-02 sent 4.1 GB at 01:00 to 192.0.2.200, the approved backup vault. The rule fired on each of the last 40 nights, all 40 from BKP-02 to 192.0.2.200. No firing went to any other address."
+      },
+      "opt": [
+       "Benign true positive: BKP-02 sent 4.1 GB to 198.51.100.9 at 01:00 on the last night. Defect note: leave that address out of the rule. Replay over 40 nights: stops 40 of 40 firings; other destinations still alert. It was not checked against the change record.",
+       "Benign true positive: BKP-02 sent 4.1 GB to 192.0.2.200, the approved vault, on all 40 nights. Defect note: leave that address out of the rule. Replay over 40 nights: stops 40 of 40, other destinations still alert.",
+       "Benign true positive: 4.1 GB went to 192.0.2.200, the approved vault, at 01:00. Defect note: leave the vault out of the rule. Replay over 40 nights: stops 36 of 40 firings, the rest still alert. The ticket can then be closed.",
+       "Benign true positive: BKP-02 sent 4.1 GB to the vault on all 40 nights. Defect note: this rule is too noisy for the team and should be switched off. Replay over 40 nights: stops 40 of 40 firings."
+      ],
+      "key": 1,
+      "yes": "It states the verdict, cites the address and size that are in the data, proposes a narrow fix and gives a replay that matches the 40 firings. One draft cites the wrong address, one miscounts the firings, and one has no fix worth merging.",
+      "no": "Check each draft's figures against the data: the address, the size and the number of firings. Then check it carries a verdict, a narrow fix and a replay."
+     }
+    }
+   }
+  ]
+ },
+ "task": {
+  "title": "Find the pipeline lies in seven LearnTech alerts",
+  "obj": "Seven LearnTech alerts are each checked against their raw evidence: the pipeline problem is named where there is one, the alert that is accurate gets a correct verdict, and the nightly rule has a tuning note a reviewer can merge.",
+  "owner": "Detection Engineer",
+  "hrs": 1.25,
+  "skill": "Checking an alert against its pipeline: rule logic, raw event, firing history, clocks and enrichment.",
+  "card": {
+   "do": "You diagnose the rule from the cold open and write its tuning note. You run the pipeline check on five more alerts and name what each one hides. You judge one alert in full and choose a proper closing note for another.",
+   "read": "Chapter sections Concepts and Worked example. In the lab: each alert, its raw events or logs, the rule definitions and the firing histories.",
+   "deliver": "A mergeable tuning note for the remediation rule, five diagnoses, one verdict and one closing note."
+  },
+  "subs": [
+   {
+    "code": "TUNE-NOTE",
+    "name": "Tuning note for the remediation rule",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "LIE-DIAG",
+    "name": "Pipeline diagnoses, alerts 2 to 6",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "The remediation rule is diagnosed and has a tuning note a reviewer can merge",
+    "steps": [
+     1,
+     2
+    ]
+   },
+   {
+    "t": "Five alerts each have their pipeline problem named from the raw evidence",
+    "steps": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "t": "Alert 7 is judged on its own raw events and alert 4 is closed in proper verdict language",
+    "steps": [
+     8,
+     9
+    ]
+   }
+  ],
+  "msg": {
+   "at": 8,
+   "role": "Shift Lead",
+   "text": "ALR-4107 has just come in under the same brute-force rule as ALR-4104. That rule has fired 61 times this month and 55 of those were the VPN client retrying. You have already worked out what that one was. Can you close this one against it so we can move on?",
+   "opt": [
+    "Yes. Same rule and same title, so I will close it against ALR-4104 and add it to the count in the defect report.",
+    "Not on the title. I will read this alert's own sign-in events first, then give you a verdict on what they show.",
+    "I will pass it straight to L2 unread. After 55 false closures on this rule, someone senior should own every firing."
+   ],
+   "ans": 1,
+   "why": "Contempt for a noisy rule is not analysis: the firing that is real hides among the ones that are not. Each alert gets the pipeline check against its own raw events, and closing everything is as dangerous as escalating everything.",
+   "reasons": [
+    "If this firing is the real one, it is closed with the noise and nobody looks again. That is how camouflage works.",
+    "A short read of the raw events shows whether this firing matches the retries or not, and the verdict rests on evidence.",
+    "L2 receives an alert with no analysis and no question. Do that for every firing and the rule simply becomes someone else's noise."
+   ],
+   "ref": "Common failure modes"
+  }
+ },
+ "written": [
+  "Seven-alert set for Lab 1.4: the source names the dataset (8 alerts, raw events, rules, firing history) but supplies none; the platform wrote alerts ALR-4101 to ALR-4107 on the LearnTech tenant, with 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 addresses and .example domains.",
+  "Alert 1 and its 30-day firing history: built on the chapter's cold open (nightly 23:30, backup agent, README-RESTORE-INSTRUCTIONS.txt, process-path exclusion LearnTechBackup); the history is 30 nights, not 214, to fit a 30-day window.",
+  "Alerts 2 to 6 each embody one of lies 6, 3, 7, 4 and 5; the evidence (stale intel record, parser mapping, VPN retry log, 4-hour clock skew with a probe anchor, doubled EventRecordIDs) is invented, following the chapter's own descriptions of each lie.",
+  "Alert 7, the camouflaged true positive: a password spray ending in a mailbox forwarding rule, under the same rule title as the noisy VPN-retry alert, as the chapter's 'camouflage' warning describes.",
+  "The source says 8 alerts and 'each of the other 7 embodies one of the seven lies', and also that one of them is a true positive; both cannot hold. The lab uses 7 alerts: the remediation rule covers lies 1 and 2, five alerts cover lies 3 to 7, one is the true positive.",
+  "The source tasks 'write the mergeable tuning note' and 'diagnose each' become a write step and pick steps with a 'no pipeline problem' option, so the true positive is not given away; 'verdict language' becomes a choice between closing notes, because the platform cannot read a free-text verdict per alert.",
+  "Seven diagnoses at 40 points becomes five pick steps at 8 points; the other two diagnoses (lies 1 and 2) are scored inside the remediation case.",
+  "Desk build (15 Dec 2026): no read step, so nothing converted and no points moved. Step 9: the correct closing note was the only long option, so 'Closed. Noisy rule, see the previous 55 closures.' is replaced by a full draft with no verdict and a sixth option is added, a full draft with no historical check. Step 8: the New-InboxRule audit line now reads client=OWA (IMAP cannot create an inbox rule) and the alert time is 03:10:50Z (it was before the sixth failure it counts). Step 7: the alert reads '12 in 1 min 47 s' to match the rows. Alert 1 (steps 1 and 2) says the 52 files are one in each of 52 backup sets. Step 2: the instruction names everything the check looks for, with wider accepted phrases. Longer 'why' notes on steps 1 and 3 to 9 say why the tempting wrong answer is wrong. A 'Show me how' guide on every step.",
+  "Step guide, batch 2 (22 Dec 2026): every step has a job, cards as points and a practice item (how.try) on other material, none of them the step's own question and none using the seven alerts; no question, option, key or points changed. All invented: s1 a service-account rule firing at 02:00 on DEPLOY-01 with every event arriving twice; s2 a pick of tuning notes for 'New Admin Share Created' on FS-02; s3 a 'Possible Ransomware Encryption' rule that counts .tmp files; s4 a clean interactive logon for t.gomez on RECEPTION-02 (no pipeline problem); s5 'USB Storage Inserted' firing daily from RECEPTION-01 since a new backup routine; s6 CRM-PROD-01 rebuilt as a test VM while the asset record says production; s7 a firewall line whose source and destination the parser swapped; s8 ALR-9201, a scheduled scan from SCAN-01 (benign true positive, no escalation); s9 closing notes for a nightly 4.1 GB backup transfer from BKP-02. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Step guide, batch 2 verifier fixes (22 Dec 2026): guide content only. Cards and practice items rewritten where they hinted a step's answer, a later answer or the task's verdict, or where an example and its practice shared a case; no question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Round 1 fixes after the batch 2 verifier (22 Dec 2026): V1-C04 steps 2 to 8: the cards for steps 3 to 7 use one neutral loop (claim, record, witness) and no longer name a lie's own test; step 2 example is labels only; practices for steps 2, 5 and 7 changed; step 8 example has one outcome on a new case.",
+  "Round 2 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 1: no-problem example on a different rule shape and a practice with four short columns that uses the step's own option names; step 2: the reading card names the section only; step 4: no pointer to the last row or to how the pipeline handled the event, practice on a short text block with the no-problem option last; steps 5, 6 and 7: each practice shows a different lie (an out-of-date asset record, a swapped source and destination, a rule left naming a retired system) that is not a decoy of its own step; step 7: the example and cards use the claim, record and second-witness loop and no longer turn on a threshold; step 8: the do card no longer sets the rows against the rule's history; step 9: six drafts, no hint about the last sentence, a practice with four options of similar length. No question, option, key or points changed.",
+  "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 7's example is a patch-date claim, not a count, and its you card reads rows; step 8's where cards read every row and no longer name columns; step 9's practice wrong drafts lengthened. No question, option, key or points changed.",
+  "Review pass on V1-C04 (23 Dec 2026): reading and step 2 model answer now say to exclude the backup agent by its full path and signature, since a name or a folder name alone is easy to copy (review item 37). Alert 7's profile block now says LearnTech keeps a legacy exception that lets IMAP4 work with a password alone, so the sign-in no longer assumes basic authentication is switched on everywhere (review item 13); the step 8 note repeats it. Guide only otherwise: every practice item in steps 1 to 7 and 9 is on its own case and its own evidence shape, uses the step's own option names, and replays no later step's lie; step 2 no longer lists the facts the check looks for (do, example, you, check and job cards, and a practice with its evidence and four equally specific notes); where cards for steps 3 and 6 no longer single out the block that settles the answer; step 5, 8 and 9 cards no longer list the lies, point at the option names or enumerate what a good closure carries. No question, option, key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Repair round (23 Dec 2026): hints and Read first lines for steps 3 to 7 no longer name the deciding field of an alert; step 2 now asks what the exclusion is tied to and its check needs a path, signature or hash; step 2 practice has three options anchored to a path and the right one is not the longest; step 1 practice moved to a rule with a logic fault and a counting fault on a new case. No question key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+ ]
+}

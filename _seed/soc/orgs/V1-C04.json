@@ -1,0 +1,63 @@
+{
+ "role": "B",
+ "native": "learntech-educational-solutions",
+ "terms": {
+  "LearnTech Educational Solutions": {
+   "metropolitan-research-university": "Metropolitan Research University"
+  },
+  "learntech.example": {
+   "metropolitan-research-university": "metropolitan.example"
+  },
+  "LearnTechBackup": {
+   "metropolitan-research-university": "MetropolitanBackup"
+  },
+  "LearnTech": {
+   "metropolitan-research-university": "Metropolitan"
+  },
+  "svc-ltbackup": {
+   "metropolitan-research-university": "svc-mrubackup"
+  },
+  "ltbackup.exe": {
+   "metropolitan-research-university": "mrubackup.exe"
+  },
+  "LTConnect": {
+   "metropolitan-research-university": "MRUConnect"
+  },
+  "LT\\da.okafor": {
+   "metropolitan-research-university": "MRU\\da.okafor"
+  },
+  "LT\\j.park": {
+   "metropolitan-research-university": "MRU\\j.park"
+  },
+  "LT\\svc-labhealth": {
+   "metropolitan-research-university": "MRU\\svc-labhealth"
+  },
+  "LT-BKP-01": {
+   "metropolitan-research-university": "WAW-BKP-01"
+  },
+  "LT-FS-02": {
+   "metropolitan-research-university": "WAW-FS-02"
+  },
+  "LT-LAB-014": {
+   "metropolitan-research-university": "WAW-LAB-014"
+  },
+  "LT-MON-01": {
+   "metropolitan-research-university": "WAW-MON-01"
+  },
+  "LT-VPN-01": {
+   "metropolitan-research-university": "WAW-VPN-01"
+  },
+  "LT-WS-0188": {
+   "metropolitan-research-university": "WAW-WS-0188"
+  },
+  "LT-WS-0261": {
+   "metropolitan-research-university": "WAW-WS-0261"
+  },
+  "LT-WS-0310": {
+   "metropolitan-research-university": "WAW-WS-0310"
+  }
+ },
+ "written": [
+  "Term map for T7.1 (Why Alerts Lie): the company name, short name, tenant label (learntech, matched without regard to case), mail domain, the compounds LearnTechBackup, ltbackup.exe, svc-ltbackup and LTConnect, the LT\\ accounts as whole names and every whole LT host name in the chapter and its key, each with a written form for Metropolitan Research University. Hosts take WAW and keep the chapter's role and number; compounds use the stem mru (mrubackup.exe, svc-mrubackup, MRUConnect) and the NetBIOS prefix MRU. Stems and prefix are ours, not on the card. No chapter file edited."
+ ]
+}

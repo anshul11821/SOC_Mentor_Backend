@@ -1,0 +1,41 @@
+{
+ "role": "A",
+ "native": "american-media-networks-corp",
+ "terms": {
+  "American Media Networks Corp": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "enterprise-shared-services-group": "Enterprise Shared Services Group"
+  },
+  "American Media Networks": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions",
+   "enterprise-shared-services-group": "Enterprise Shared Services"
+  },
+  "American Media": {
+   "cloudtech-solutions-enterprise": "CloudTech",
+   "enterprise-shared-services-group": "ESSG"
+  },
+  "american-media": {
+   "cloudtech-solutions-enterprise": "cloudtech-solutions-enterprise",
+   "enterprise-shared-services-group": "enterprise-shared-services-group"
+  },
+  "media-conn-20min.log": {
+   "cloudtech-solutions-enterprise": "ct-conn-20min.log",
+   "enterprise-shared-services-group": "essg-conn-20min.log"
+  },
+  "MEDIA-WS-0090": {
+   "cloudtech-solutions-enterprise": "BER-WS-0090",
+   "enterprise-shared-services-group": "BLR-WS-0090"
+  },
+  "MEDIA-WS-0188": {
+   "cloudtech-solutions-enterprise": "BER-WS-0188",
+   "enterprise-shared-services-group": "BLR-WS-0188"
+  },
+  "MEDIA-WS-0231": {
+   "cloudtech-solutions-enterprise": "BER-WS-0231",
+   "enterprise-shared-services-group": "BLR-WS-0231"
+  }
+ },
+ "written": [
+  "Term map for T3.1 (Zeek beaconing): the company name (long, short and short-short), the tenant label american-media, the log file name media-conn-20min.log and every whole MEDIA host name in the chapter and its key, each with a written form for CloudTech Solutions Enterprise and Enterprise Shared Services Group. Hosts take the target's head office site code (BER, BLR) and keep the chapter's role and number. The log file name takes the target's stem (ct, essg). No chapter file edited."
+ ]
+}

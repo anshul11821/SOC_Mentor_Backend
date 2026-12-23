@@ -1,0 +1,1298 @@
+{
+  "id": "V0-C01",
+  "volume": 0,
+  "n": 1,
+  "tier": "soc100",
+  "week": 1,
+  "title": "What a SOC Actually Is at 3 a.m.",
+  "tenant": "CloudTech Solutions",
+  "mentor": "Communications Coach (Collaborative Coach persona)",
+  "source": "V0-C01-What-a-SOC-Actually-Is-at-3am.md",
+  "read": [
+    {
+      "h": "Cold open",
+      "md": "03:07, Tuesday. The CloudTech Solutions SOC has two analysts on shift. The queue holds 31 alerts: 14 informational, 11 low, 5 medium, 1 high. The high one is eleven minutes old. One analyst is finishing a ticket from an hour ago; the other is on a bathroom break. Nobody is panicking, because the high alert is a known-noisy rule, except that nobody has actually opened it yet to confirm that.\n\nThat gap, between \"probably noise\" and \"confirmed noise\", is the entire job. This chapter shows you the machine that manages that gap: the shift, the queue, and the handover."
+    },
+    {
+      "h": "Why this matters",
+      "md": "Most newcomers imagine a SOC as a room of people watching attacks happen on a map. The reality is a ticketing discipline wrapped around a detection pipeline. If you understand the queue, the SLA clock, and the handover before you understand a single attack technique, you will be useful in week one. If you don't, no amount of technique knowledge will save you from drowning."
+    },
+    {
+      "h": "Concepts",
+      "md": "**The pipeline.** Telemetry (endpoint, network, identity, cloud, application) flows into a SIEM. Detection rules fire on patterns. Fired rules become alerts. Alerts become tickets in a queue. Analysts triage tickets to verdicts. Verdicts become escalations (to L2/IR) or closures (with reasons). Every arrow in that chain can fail, and much of this programme is about how.\n\n**The shift.** SOCs run 24/7 in one of three staffing patterns: follow-the-sun (three regional teams), 3×8 rotating shifts, or 2×12 (common in smaller teams). You will work nights. Task T14.2 in SOC 101 covers the physiology; for now know that the night shift has fewer people, fewer escalation options, and the same SLA clocks.\n\n**The queue and the SLA.** Every alert carries a severity and every severity carries a response-time promise, e.g., High: acknowledge in 15 minutes, triage in 60; Low: same shift. In an MSSP those promises are contractual, per client. The queue is worked severity-first, then oldest-first. Two items of the same severity are split by whose clock is still running: an alert that nobody has acknowledged goes ahead of an item a colleague has already acknowledged and contained, even an older one, because the unacknowledged alert holds the promise about to be broken. An open incident in the handover still goes ahead of every alert of a lower severity. \"Working the queue\" means keeping those clocks green *without* letting verdict quality collapse, the tension you'll live in daily.\n\n**Roles around you.** L1 triages. L2 investigates what L1 escalates. L3/detection engineering builds and tunes the rules. IR takes confirmed incidents. The SOC manager owns the metrics and the roster. Threat intel feeds context in. You are L1: the highest-volume, lowest-latitude, most scrutinised seat, and the one everything else depends on.\n\n**The handover.** Shifts overlap by 15 to 30 minutes. The outgoing shift hands over: open high/medium tickets with their current state, anything in-flight with IR, known noisy rules being tuned, and environmental notes (\"client-a is patching all night; expect reboots\"). A good handover is written, structured, and readable in five minutes. A bad handover is verbal, vague, and the root cause of more missed incidents than any attacker technique."
+    },
+    {
+      "h": "Worked example",
+      "md": "A real handover note (sanitised), the kind you will write in task T14.2 in SOC 101:\n\n```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-28 06:00\nOPEN / IN-FLIGHT\n1. INC-2214 (HIGH, 04:12): Possible credential stuffing vs customer portal.\n ~4,300 failed logins from 61 IPs, 3 successes: all 3 users forced-reset,\n sessions revoked. Awaiting confirmation from portal team that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2214).\n2. INC-2209 (MED, 01:40): Sysmon gap on build server BLD-03: agent stopped\n sending 00:55. Not an incident yet; ticket with platform team. NEXT: if\n still silent at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Thursday); tag\n FPs with #tuning-1189, do not just close.\n```\n\nRead it again as the incoming analyst. Notice you know exactly what to do first (check SS-CRED-2214), what the trap is (reboot alerts that look like tampering), and what not to do (silently close tuning FPs)."
+    },
+    {
+      "h": "Common failure modes",
+      "md": "1. Treating severity labels as truth rather than as a routing hint written by a rule author who never saw this alert.\n2. Working the queue newest-first because new alerts feel urgent.\n3. Verbal-only handovers: if it isn't written, it didn't happen.\n4. Confusing activity with progress: closing 40 informational alerts while the one high sits unacknowledged."
+    },
+    {
+      "h": "Recap",
+      "md": "- A SOC is a ticketing discipline wrapped around a detection pipeline; learn the queue before the techniques.\n- Severity + SLA clocks determine work order; quality determines whether the work counts.\n- The handover is a written, structured artefact, and the first thing you'll be judged on.\n- L1 is the highest-volume seat and the foundation of everything above it.\n\n*Next: Logs are just sentences.*"
+    }
+  ],
+  "task": {
+    "title": "Prioritise the 06:00 queue from the night shift's handover",
+    "obj": "By the end you have chosen the first three things to chase on the CloudTech queue, said why, used the handover to set aside what can wait, and named what the note forgot.",
+    "owner": "Shift Lead",
+    "hrs": 1.0,
+    "skill": "Working an alert queue in order of severity and age, using a written shift handover.",
+    "card": {
+      "do": "You take over the CloudTech queue at 06:00. You will read the night shift's note against nine open alerts, choose what to chase first and give a reason for each choice. Then you will say what the note lets you leave and what it should have told you.",
+      "read": "Concepts (the queue, the roles, the handover), the Worked example note and Common failure modes. In the lab: the 06:00 handover note and the queue snapshot.",
+      "deliver": "A short prioritisation memo: your first three items with one sentence of reasoning each."
+    },
+    "subs": [
+      {
+        "code": "PRIO-MEMO",
+        "name": "Prioritisation memo",
+        "fmt": "Platform (automatic)"
+      }
+    ],
+    "krs": [
+      {
+        "t": "The first three things to chase are chosen and justified",
+        "steps": [
+          2,
+          3
+        ]
+      },
+      {
+        "t": "The handover's context is applied to the queue",
+        "steps": [
+          1,
+          4,
+          5
+        ]
+      },
+      {
+        "t": "The gap in the handover is named",
+        "steps": [
+          6
+        ]
+      }
+    ],
+    "msg": {
+      "at": 4,
+      "role": "Client IT Manager",
+      "text": "Morning. Our dashboard shows nine unassigned alerts on your queue and my service report goes out at 07:00. Would you close the informational and low ones now, so the open count drops before I send it? They look like nothing to me. The serious one will still be there once the numbers are tidy.",
+      "opt": [
+        "Not in that order. The most severe unopened alert comes first, then the oldest. The low ones get closed this shift, with reasons.",
+        "Yes. I will clear the informational and low alerts first, it only takes a few minutes, and then open the serious one.",
+        "Not in that order. I will start with the newest alerts so nothing fresh is missed, then work back to the older ones."
+      ],
+      "ans": 0,
+      "why": "The chapter says the queue is worked severity-first, then oldest-first, and that Low alerts are promised within the same shift. Clearing easy alerts while the most severe one sits unopened is the failure the chapter calls confusing activity with progress.",
+      "reasons": [
+        "The client gets a clear order and a promise you can keep: the severe alert is opened inside its clock and the low ones are still closed this shift, each with a reason.",
+        "The open count drops and the report looks better, but the most severe alert runs past its response-time promise while you tidy. That is activity, not progress.",
+        "Newest-first feels careful, but it is a named failure mode. The oldest items break their promises first, and the severe alert is still not opened on its merits."
+      ],
+      "ref": "Common failure modes"
+    },
+    "converted": true
+  },
+  "lab": {
+    "id": "V0-L1",
+    "title": "Lab 0.1: prioritise a queue from a handover",
+    "brief": "You start the 06:00 shift with a handover note and a queue. You will decide what to chase first, what is safe to leave, and what the handover forgot.",
+    "dataset": "Written for the platform: a handover note and a 9-alert queue snapshot from the CloudTech tenant, in the style of the chapter's worked example",
+    "artifact": "A short prioritisation memo",
+    "rubric": [
+      [
+        "Prioritisation defensible against SLA + severity",
+        46
+      ],
+      [
+        "Correct use of handover context",
+        34
+      ],
+      [
+        "Gap identified",
+        20
+      ]
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "kind": "fill",
+        "t": "It is 06:00 and you have just sat down. Read the handover note and the queue, then pull out four facts you will need before you choose anything. Give times as the note writes them.",
+        "pts": 4,
+        "data": [
+          {
+            "type": "text",
+            "title": "Shift handover note, 06:00",
+            "md": "```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-29 06:00\nOPEN / IN-FLIGHT\n1. INC-2240 (HIGH, 04:31): Possible credential stuffing vs customer portal.\n ~2,900 failed logins from 44 IPs, 2 successes (t.haddad, m.farouk): both\n users forced-reset, sessions revoked. Awaiting confirmation from portal team\n that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2240).\n2. INC-2236 (MED, 02:10): Sysmon agent on build server BLD-03 stopped sending\n 01:48. Not an incident yet; ticket with platform team. NEXT: if still silent\n at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts\n until about 04:00.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Monday); tag\n FPs with #tuning-1201, do not just close.\n```"
+          },
+          {
+            "type": "table",
+            "title": "Queue snapshot, 06:00 UTC, 29 July",
+            "h": [
+              "Alert",
+              "Time (UTC)",
+              "Severity",
+              "Rule",
+              "Asset",
+              "Status"
+            ],
+            "r": [
+              [
+                "ALR-5101",
+                "05:49",
+                "High",
+                "File written to web root by the web server process",
+                "PORTAL-WEB-02",
+                "Unassigned"
+              ],
+              [
+                "ALR-5102",
+                "05:57",
+                "Informational",
+                "Backup job finished with warnings",
+                "BKP-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5103",
+                "03:05",
+                "Low",
+                "Unexpected system restart",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5104",
+                "03:12",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5105",
+                "03:20",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5106",
+                "04:58",
+                "Medium",
+                "New service installed (Event 7045)",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5107",
+                "05:20",
+                "Medium",
+                "Rare Parent-Child pairing",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5108",
+                "04:15",
+                "Informational",
+                "TLS certificate expires in 30 days",
+                "WEB-LB-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5109",
+                "05:41",
+                "Low",
+                "Antivirus signature update delayed",
+                "WIN-APP-007",
+                "Unassigned"
+              ]
+            ]
+          }
+        ],
+        "o": "Done when: three facts copied from the note and one waiting time worked out from the queue are in the boxes.",
+        "help": {
+          "why": "A shift starts with the written handover. It tells you what is in flight and what the queue alone cannot tell you.",
+          "h1": "Each box asks for one value. Three sit in the note. The last is worked out from one queue row and the time of the snapshot.",
+          "h3": "Read the label, then find the line of the note on that subject. Where a line holds several times, read the words either side of each to see what it marks: a start, an end, a deadline. For the waiting time, find the row with the top severity and subtract its time from the time of the snapshot."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "how the incoming analyst reads the sample note: what to do first, the trap, what not to do"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the NEXT lines and the ENVIRONMENT section"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the Severity and Time (UTC) columns"
+          }
+        ],
+        "fields": [
+          {
+            "label": "Time the patch window ended",
+            "ans": "03:00",
+            "accept": [
+              "0300",
+              "3:00",
+              "03.00",
+              "03:00 UTC",
+              "03:00Z",
+              "0300Z",
+              "3am",
+              "3 am",
+              "03:00 am",
+              "3:00 am"
+            ]
+          },
+          {
+            "label": "Time to escalate BLD-03 if its agent is still silent",
+            "ans": "08:00",
+            "accept": [
+              "0800",
+              "8:00",
+              "08.00",
+              "08:00 UTC",
+              "08:00Z",
+              "0800Z",
+              "8am",
+              "8 am",
+              "08:00 am",
+              "8:00 am"
+            ]
+          },
+          {
+            "label": "Saved search to run for INC-2240",
+            "ans": "SS-CRED-2240",
+            "accept": [
+              "SS CRED 2240",
+              "SS-CRED 2240",
+              "saved search SS-CRED-2240",
+              "saved search: SS-CRED-2240"
+            ]
+          },
+          {
+            "label": "Minutes the queue's one High alert has waited at 06:00",
+            "ans": "11",
+            "accept": [
+              "11 minutes",
+              "11 min",
+              "11 mins",
+              "11m",
+              "11min",
+              "eleven",
+              "eleven minutes"
+            ]
+          }
+        ],
+        "why": "The patch line gives the window as 01:00 to 03:00, so it ended at 03:00; 04:00 is how long leftover reboot alerts are expected, which is a different thing. Item 2 says to escalate BLD-03 at 08:00 if it is still silent; 02:10 is when that ticket was opened and 01:48 is when the agent stopped. The NEXT line of item 1 names the saved search SS-CRED-2240; INC-2240 is the incident, not the search. ALR-5101 is the only High row and fired at 05:49, so at 06:00 it has waited 11 minutes. Each of these decides something later in the task.",
+        "how": {
+          "work": "At work, an L1 analyst does this in the first minutes of every shift: reads the written handover against the live queue and notes the times and names the shift will turn on.",
+          "job": "Copy three facts from the note and work out one waiting time from the queue.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will read the night shift's `Shift handover note` and the `Queue snapshot`.\nThree boxes are copied from the note. The fourth is a figure you work out from the queue.\nAt the end you hold the times and the name that the rest of the task leans on."
+            },
+            {
+              "k": "where",
+              "on": "readfirst",
+              "x": "`Read first`, above the answer form, lists every place this step's facts are: its evidence tabs and a section of the reading.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer."
+            },
+            {
+              "k": "where",
+              "x": "In the handover note, `OPEN / IN-FLIGHT` lists each incident with what was done and a `NEXT` line saying what you must do and when.\n`ENVIRONMENT` lists things that explain alerts.\nSome lines hold more than one time, so read what each time belongs to.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "In the queue snapshot, each row is one alert nobody has picked up.\n`Time (UTC)` is when it fired and `Severity` is its label.\nThe title of the block gives the time of the snapshot, which is your 'now' for any waiting time.",
+              "on": "data:1"
+            },
+            {
+              "k": "example",
+              "x": "Take a fact no box asks for: how many IPs did the failed logins come from?\nItem 1 holds three figures: about 2,900 failed logins, 44 IPs and 2 successes. The question says IPs, so you copy 44.\nFor a wait, subtract. An invented row fired at 02:35 and the snapshot is 06:00: it has waited 3 hours 25 minutes, which is 205 minutes."
+            },
+            {
+              "k": "you",
+              "x": "Take the boxes in order. Read the label and find the line of the note on that subject.\nCheck which value the label names before you copy it. Type times as the note prints them, with the colon.\nFor the last box, find the row by its `Severity`, subtract its time from the snapshot time and type the minutes as a number."
+            },
+            {
+              "k": "check",
+              "x": "Each box is checked on its own against the note and the queue, ignoring capitals and extra spaces, and each is worth a quarter of the step. On every step of this task your first answer is final, so read the label twice before you type."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Practice on an invented evening note. Copy two facts from it, as the note writes them.",
+            "data": {
+              "type": "text",
+              "title": "An invented note, evening shift",
+              "md": "```\n1. INC-3310 (HIGH, 22:05): Suspected data export from FILE-03. Account j.ruiz\n disabled at 22:40. Awaiting confirmation from the file-server team.\n NEXT: send the export summary to the duty lead by 23:30.\nENVIRONMENT\n- Failover test starts at 23:00 on FILE-* hosts; expect disk alerts on them\n for about an hour after it begins.\n```"
+            },
+            "fields": [
+              {
+                "label": "Time the export summary is due",
+                "key": "23:30",
+                "also": [
+                  "2330",
+                  "23.30",
+                  "23:30 UTC",
+                  "11:30pm",
+                  "11:30 pm"
+                ]
+              },
+              {
+                "label": "Time the failover test starts",
+                "key": "23:00",
+                "also": [
+                  "2300",
+                  "23.00",
+                  "23:00 UTC",
+                  "11pm",
+                  "11 pm",
+                  "11:00pm",
+                  "11:00 pm"
+                ]
+              }
+            ],
+            "yes": "The NEXT line gives the due time, 23:30; 22:05 is when the incident was opened and 22:40 is when the account was disabled. The failover line gives the start of the test, 23:00, not its end.",
+            "no": "Read what each time in the note marks: when something was opened, when it was done, when it is due, when it starts. Then pick the one the label asks for."
+          }
+        }
+      },
+      {
+        "n": 2,
+        "kind": "pick",
+        "t": "Choose the order you would chase the first three things. The candidates are the unassigned alerts in the queue and the open incidents in the handover note. Apply the reading's rule: severity first, and between two items of the same severity, the one nobody has acknowledged goes ahead of the one a colleague already has in hand.",
+        "pts": 25,
+        "data": [
+          {
+            "type": "text",
+            "title": "Shift handover note, 06:00",
+            "md": "```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-29 06:00\nOPEN / IN-FLIGHT\n1. INC-2240 (HIGH, 04:31): Possible credential stuffing vs customer portal.\n ~2,900 failed logins from 44 IPs, 2 successes (t.haddad, m.farouk): both\n users forced-reset, sessions revoked. Awaiting confirmation from portal team\n that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2240).\n2. INC-2236 (MED, 02:10): Sysmon agent on build server BLD-03 stopped sending\n 01:48. Not an incident yet; ticket with platform team. NEXT: if still silent\n at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts\n until about 04:00.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Monday); tag\n FPs with #tuning-1201, do not just close.\n```"
+          },
+          {
+            "type": "table",
+            "title": "Queue snapshot, 06:00 UTC, 29 July",
+            "h": [
+              "Alert",
+              "Time (UTC)",
+              "Severity",
+              "Rule",
+              "Asset",
+              "Status"
+            ],
+            "r": [
+              [
+                "ALR-5101",
+                "05:49",
+                "High",
+                "File written to web root by the web server process",
+                "PORTAL-WEB-02",
+                "Unassigned"
+              ],
+              [
+                "ALR-5102",
+                "05:57",
+                "Informational",
+                "Backup job finished with warnings",
+                "BKP-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5103",
+                "03:05",
+                "Low",
+                "Unexpected system restart",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5104",
+                "03:12",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5105",
+                "03:20",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5106",
+                "04:58",
+                "Medium",
+                "New service installed (Event 7045)",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5107",
+                "05:20",
+                "Medium",
+                "Rare Parent-Child pairing",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5108",
+                "04:15",
+                "Informational",
+                "TLS certificate expires in 30 days",
+                "WEB-LB-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5109",
+                "05:41",
+                "Low",
+                "Antivirus signature update delayed",
+                "WIN-APP-007",
+                "Unassigned"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "ALR-5101 (web root file write), then the INC-2240 saved-search check, then ALR-5106 (new service)",
+          "The INC-2240 saved-search check, then ALR-5101 (web root file write), then ALR-5106 (new service)",
+          "The three restart alerts (ALR-5103 to ALR-5105), then ALR-5101 (web root), then the INC-2240 check",
+          "ALR-5101 (web root file write), then ALR-5106 (new service), then the INC-2240 saved-search check",
+          "ALR-5102 (backup warnings), then ALR-5108 (certificate expiry), then ALR-5101 (web root file write)"
+        ],
+        "ans": 0,
+        "why": "ALR-5101 is High, eleven minutes old at 06:00, and the handover never mentions it, so nobody knows it is noise; its 15-minute acknowledge clock is almost spent. INC-2240 is also High, but the two accounts are already reset, so its check is a verification and comes second: that is the reading's tie-break, the unacknowledged alert ahead of the item already in hand. ALR-5106 is the oldest Medium nobody has explained: a service was installed at 04:58, after the patch window closed at 03:00. ALR-5107 belongs to a rule being tuned, and INC-2236 is not due until 08:00. An order that puts ALR-5106 ahead of the INC-2240 check comes from reading the queue table alone, and it is the wrong way round: the note's open incident is High too, and severity comes before age, so INC-2240 goes ahead of any Medium.",
+        "o": "Done when: you have picked an order for your first three items that severity, age and the handover can all defend.",
+        "help": {
+          "why": "The queue is worked in a set order so that response-time promises are kept. Picking by feel is how the serious alert sits unopened.",
+          "h1": "Two things set the order: how severe an item is and how long it has waited. The note changes how urgent some items really are.",
+          "h3": "List the items of the top severity, in the queue and in the note. For each, ask what has already been done and which clock is still running. Then take the next severity down, oldest first, and drop any row the note already explains. Choose the option that matches your list."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the paragraph on the queue: the response-time promise per severity and the working order"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "what has already been done on each open incident"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "Severity and Time (UTC), and which rows the note never mentions"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this at the start of a shift and again whenever the queue changes: decides what gets opened first so that no response-time promise is broken unnoticed.",
+          "job": "Choose the order in which you would chase the first three items.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will choose one order for the first three things to chase.\nCandidates come from two places: the unassigned rows of the `Queue snapshot` and the open incidents in the `Shift handover note`.\nAt the end you have an order you could defend to the shift lead."
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph headed `The queue and the SLA`.\nIt gives the working order, what splits two items of the same severity, and an example of the promise that goes with High and with Low.\nThat is the whole rule you apply here.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "where",
+              "x": "Read the note's `OPEN / IN-FLIGHT` items. For each: what the last shift already did, what the `NEXT` line asks of you, and by when.\nThen read the `ENVIRONMENT` lines: they tell you which queue rows already have an explanation.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "An invented queue at 06:00: a Medium from 01:15, a High from 05:30 and a High from 05:52, all untouched.\nSeverity first puts both Highs ahead of the Medium, though the Medium has waited longest.\nBetween the Highs, oldest first: one has waited 30 minutes, the other 8.\nOrder: High 05:30, High 05:52, Medium 01:15."
+            },
+            {
+              "k": "you",
+              "x": "Write your own list before you read the options.\nMark the top-severity items in both blocks and ask of each: has anyone opened it, and what is still running against it?\nThen go one severity down, oldest first, skipping rows the note explains.\nPick the option that matches your list."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "Three items wait at 06:00 on a practice queue. Using the reading's rule, in which order do you work them?",
+            "data": {
+              "type": "table",
+              "title": "Practice queue, 06:00 UTC",
+              "h": [
+                "Item",
+                "Time (UTC)",
+                "Severity",
+                "Status"
+              ],
+              "r": [
+                [
+                  "ALR-9001",
+                  "01:10",
+                  "Low",
+                  "Unassigned"
+                ],
+                [
+                  "INC-9100",
+                  "04:30",
+                  "Medium",
+                  "Acknowledged and contained by the night shift"
+                ],
+                [
+                  "ALR-9002",
+                  "05:10",
+                  "Medium",
+                  "Unassigned"
+                ]
+              ]
+            },
+            "opt": [
+              "INC-9100, then ALR-9002, then ALR-9001",
+              "ALR-9002, then INC-9100, then ALR-9001",
+              "ALR-9001, then INC-9100, then ALR-9002"
+            ],
+            "key": 1,
+            "yes": "Severity comes before age, so the Low goes last however long it has waited. The two Mediums are the same severity, so the one nobody has picked up goes ahead of the one already acknowledged and contained, even though that one is older.",
+            "no": "Severity comes before age. Then, between two items of the same severity, read the Status column: which has nobody picked up yet?"
+          }
+        }
+      },
+      {
+        "n": 3,
+        "kind": "write",
+        "t": "Write the memo for the first three items you would chase, in the order you would work them. One sentence each: name the item by its ID, then give its severity, how long it has waited and what the handover says or does not say about it.",
+        "pts": 21,
+        "data": [
+          {
+            "type": "text",
+            "title": "Shift handover note, 06:00",
+            "md": "```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-29 06:00\nOPEN / IN-FLIGHT\n1. INC-2240 (HIGH, 04:31): Possible credential stuffing vs customer portal.\n ~2,900 failed logins from 44 IPs, 2 successes (t.haddad, m.farouk): both\n users forced-reset, sessions revoked. Awaiting confirmation from portal team\n that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2240).\n2. INC-2236 (MED, 02:10): Sysmon agent on build server BLD-03 stopped sending\n 01:48. Not an incident yet; ticket with platform team. NEXT: if still silent\n at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts\n until about 04:00.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Monday); tag\n FPs with #tuning-1201, do not just close.\n```"
+          },
+          {
+            "type": "table",
+            "title": "Queue snapshot, 06:00 UTC, 29 July",
+            "h": [
+              "Alert",
+              "Time (UTC)",
+              "Severity",
+              "Rule",
+              "Asset",
+              "Status"
+            ],
+            "r": [
+              [
+                "ALR-5101",
+                "05:49",
+                "High",
+                "File written to web root by the web server process",
+                "PORTAL-WEB-02",
+                "Unassigned"
+              ],
+              [
+                "ALR-5102",
+                "05:57",
+                "Informational",
+                "Backup job finished with warnings",
+                "BKP-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5103",
+                "03:05",
+                "Low",
+                "Unexpected system restart",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5104",
+                "03:12",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5105",
+                "03:20",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5106",
+                "04:58",
+                "Medium",
+                "New service installed (Event 7045)",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5107",
+                "05:20",
+                "Medium",
+                "Rare Parent-Child pairing",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5108",
+                "04:15",
+                "Informational",
+                "TLS certificate expires in 30 days",
+                "WEB-LB-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5109",
+                "05:41",
+                "Low",
+                "Antivirus signature update delayed",
+                "WIN-APP-007",
+                "Unassigned"
+              ]
+            ]
+          }
+        ],
+        "min_words": 40,
+        "must": [
+          [
+            "ALR-5101",
+            "web root",
+            "web server"
+          ],
+          [
+            "INC-2240",
+            "SS-CRED-2240",
+            "credential"
+          ],
+          [
+            "ALR-5106",
+            "7045",
+            "new service"
+          ],
+          [
+            "high",
+            "sla",
+            "acknowledge",
+            "15 minutes"
+          ]
+        ],
+        "model": "1. ALR-5101: it is High, eleven minutes old, and the handover says nothing about it, so the 15-minute acknowledge clock is nearly gone and nobody has confirmed it is noise. 2. INC-2240: also High, but both accounts are already reset, so I only need to run SS-CRED-2240 to check for new successful credential logins from the IP set. 3. ALR-5106: the oldest unexplained Medium; a new service (7045) at 04:58 on WIN-APP-009 is after the patch window, so the handover does not explain it.",
+        "o": "Done when: each of your three items has one sentence giving its severity, how long it has waited and what the note says or does not say about it.",
+        "help": {
+          "why": "A priority you cannot explain in a sentence is a guess. The written reason is what the next analyst and your lead will check.",
+          "h1": "Name each item by its ID, then give the fact that puts it in that place.",
+          "h3": "For each item, write its ID, how severe it is, how long it has waited against its response-time promise, and whether the note explains it. Keep to one sentence each. Use the times and names exactly as the data shows them."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the response-time promise that goes with each severity"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the state and NEXT line of each open incident"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the Time (UTC) and Rule columns for your three rows"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this in the ticket or the shift channel: writes one line of reasoning per priority, so the lead can check the order without asking.",
+          "job": "Write one sentence of reasoning for each of your first three items, in order.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will write the prioritisation memo: three sentences, one for each of the first three items, in order.\nAt the end anyone reading it can see why each item sits where it does without opening the queue."
+            },
+            {
+              "k": "where",
+              "x": "From the queue rows for your items, copy the alert ID, its `Severity` and its `Time (UTC)` exactly.\nWork out how long each has waited at 06:00.\nFor an item that is not a queue row, the note's own heading gives what you need.",
+              "on": "data:1"
+            },
+            {
+              "k": "where",
+              "x": "Use the note for what it says about each item: what was already done, what `NEXT` asks, or nothing at all.\n'The note does not mention it' is a reason too, and worth writing down.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "A sentence for an invented item:\n'ALR-7050 waits: it is Low, 40 minutes old at 06:00, its promise is the same shift, and nothing in the handover raises it.'\nNote the shape: ID, severity, wait, what the note says.\nOne sentence, facts from the data, no adjectives."
+            },
+            {
+              "k": "you",
+              "x": "Number your sentences 1 to 3 and start each with the item's ID.\nThen give its severity, how long it has waited or what is still due on it, and what the handover says or leaves out.\nWrite at least 40 words in all."
+            },
+            {
+              "k": "check",
+              "x": "The check reads your memo for the items you chose and for the reason you give. It reads key words, not style, so use the IDs and terms as the data prints them. Under 40 words scores nothing."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A memo sentence about the item below. Which one is accurate against the item and gives what this step's memo asks for: the ID, the severity, the wait and what the note says?",
+            "data": {
+              "type": "text",
+              "title": "From the reading: the 28 July note, item 2",
+              "md": "```\n2. INC-2209 (MED, 01:40): Sysmon gap on build server BLD-03: agent stopped\n sending 00:55. Not an incident yet; ticket with platform team. NEXT: if\n still silent at 08:00, escalate as possible tampering.\n```"
+            },
+            "opt": [
+              "INC-2209 comes first: it is High, open since 01:40, and the note says to escalate it as possible tampering, so it cannot wait for 08:00.",
+              "INC-2209 comes third: it is Medium, open since 01:40, and the note says to escalate only if BLD-03 is still silent at 08:00.",
+              "INC-2209 can be closed: it is Medium, open since 00:55, and the note gives no next step."
+            ],
+            "key": 1,
+            "yes": "It names the item by its ID, gives its severity and when it was opened, and says what the note asks, all as the item prints them. Each of the others states something the item contradicts.",
+            "no": "Check each sentence against the item. Does the severity match? Does the time match the ticket's own time? Does it say what the NEXT line says?"
+          }
+        }
+      },
+      {
+        "n": 4,
+        "kind": "pick",
+        "t": "Which queue item does the handover explain as expected activity, so that it is safe to leave until later?",
+        "pts": 15,
+        "data": [
+          {
+            "type": "text",
+            "title": "Shift handover note, 06:00",
+            "md": "```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-29 06:00\nOPEN / IN-FLIGHT\n1. INC-2240 (HIGH, 04:31): Possible credential stuffing vs customer portal.\n ~2,900 failed logins from 44 IPs, 2 successes (t.haddad, m.farouk): both\n users forced-reset, sessions revoked. Awaiting confirmation from portal team\n that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2240).\n2. INC-2236 (MED, 02:10): Sysmon agent on build server BLD-03 stopped sending\n 01:48. Not an incident yet; ticket with platform team. NEXT: if still silent\n at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts\n until about 04:00.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Monday); tag\n FPs with #tuning-1201, do not just close.\n```"
+          },
+          {
+            "type": "table",
+            "title": "Queue snapshot, 06:00 UTC, 29 July",
+            "h": [
+              "Alert",
+              "Time (UTC)",
+              "Severity",
+              "Rule",
+              "Asset",
+              "Status"
+            ],
+            "r": [
+              [
+                "ALR-5101",
+                "05:49",
+                "High",
+                "File written to web root by the web server process",
+                "PORTAL-WEB-02",
+                "Unassigned"
+              ],
+              [
+                "ALR-5102",
+                "05:57",
+                "Informational",
+                "Backup job finished with warnings",
+                "BKP-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5103",
+                "03:05",
+                "Low",
+                "Unexpected system restart",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5104",
+                "03:12",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5105",
+                "03:20",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5106",
+                "04:58",
+                "Medium",
+                "New service installed (Event 7045)",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5107",
+                "05:20",
+                "Medium",
+                "Rare Parent-Child pairing",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5108",
+                "04:15",
+                "Informational",
+                "TLS certificate expires in 30 days",
+                "WEB-LB-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5109",
+                "05:41",
+                "Low",
+                "Antivirus signature update delayed",
+                "WIN-APP-007",
+                "Unassigned"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "ALR-5101: file written to web root",
+          "ALR-5103 to ALR-5105: unexpected restarts",
+          "ALR-5106: new service installed",
+          "ALR-5107: rare parent-child pairing",
+          "ALR-5102: backup warnings"
+        ],
+        "ans": 1,
+        "why": "The handover says the patch window ran 01:00 to 03:00 and to expect residual reboot alerts on WIN-* hosts until about 04:00. The three restarts hit WIN-FS-011, WIN-APP-007 and WIN-APP-009 between 03:05 and 03:20: the right hosts, the right hours, and the note says to expect them. ALR-5107 is tempting because its rule is in tuning, but the note does not call this alert expected: it asks you to judge each one and tag the false positives, which means opening it. ALR-5106 is on a patched host but fired at 04:58, after the window and after the residual hour, and a new service is not a reboot. ALR-5102 is low by severity, but the handover says nothing about backups, so the handover is not what makes it safe.",
+        "o": "Done when: you have picked the item that the note itself explains, and can point to the line that explains it.",
+        "help": {
+          "why": "Handover context lets you set expected noise aside without guessing. Leaving something because it looks minor is different from leaving it because it is explained.",
+          "h1": "The question is about what the note makes safe, not about which row has the lowest severity.",
+          "h3": "Take each ENVIRONMENT line in turn. Note the hosts it covers and the time window it gives. Then test each option: does the asset match, does the time fall inside the window, and is it the kind of alert the line describes?"
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "what the incoming analyst learns about the trap"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the ENVIRONMENT section: host pattern and time window"
+          },
+          {
+            "k": "data",
+            "block": 1,
+            "find": "the Asset and Time (UTC) columns"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this whenever a handover lists maintenance or known noise: matches each line to the alerts it accounts for, so expected activity is set aside on evidence and not on a hunch.",
+          "job": "Pick the one queue item that the handover note explains as expected.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will pick the one queue item that the note explains as expected.\nAt the end you can point to the line of the note, the hosts it covers and the hours it covers, and show that the item fits all three."
+            },
+            {
+              "k": "where",
+              "x": "Read the `ENVIRONMENT` section. Each line names what to expect, on which hosts, and for how long or under which rule.\nRead too what each line tells you to do with the alerts it covers.",
+              "on": "data:0"
+            },
+            {
+              "k": "where",
+              "x": "Look at the `Asset` and `Time (UTC)` columns of each row named in the options.\nAn explanation only covers a row when the host matches the pattern, the time falls inside the hours given and the alert is the kind the line describes.",
+              "on": "data:1"
+            },
+            {
+              "k": "example",
+              "x": "Two invented rows, to show the test.\nA note line: 'Storage migration on SAN-* hosts, 14:00 to 16:00; expect latency alerts.'\nA latency alert on SAN-02 at 15:10 fits the host, the hours and the kind, so the line explains it.\nThe same alert at 17:30 is outside the hours, so the line explains nothing and it is worked as new."
+            },
+            {
+              "k": "you",
+              "x": "Test each option with three questions.\nDoes the note name this host or host pattern?\nDoes the alert's time fall inside the hours the note gives?\nIs it the kind of alert the line describes? Pick the option that passes all three."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "A handover line reads: 'Database maintenance on DB-* hosts, 22:00 to 23:00; expect connection-drop alerts.' Which alert does that line explain?",
+            "opt": [
+              "Connection drops on WEB-02 at 22:25",
+              "Connection drops on DB-04 at 01:10",
+              "Connection drops on DB-04 at 22:20",
+              "New administrator account on DB-02 at 22:30"
+            ],
+            "key": 2,
+            "yes": "Host, hour and kind of alert all match the line. Each of the others fails one test: the wrong host, outside the hours, or not the kind of alert the line describes.",
+            "no": "Test three things against the line: the host pattern, the hours, and the kind of alert. Only one option passes all three."
+          }
+        }
+      },
+      {
+        "n": 5,
+        "kind": "fill",
+        "t": "Which tag must you put on alerts from the rule that is being tuned?",
+        "pts": 15,
+        "data": [
+          {
+            "type": "text",
+            "title": "Shift handover note, 06:00",
+            "md": "```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-29 06:00\nOPEN / IN-FLIGHT\n1. INC-2240 (HIGH, 04:31): Possible credential stuffing vs customer portal.\n ~2,900 failed logins from 44 IPs, 2 successes (t.haddad, m.farouk): both\n users forced-reset, sessions revoked. Awaiting confirmation from portal team\n that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2240).\n2. INC-2236 (MED, 02:10): Sysmon agent on build server BLD-03 stopped sending\n 01:48. Not an incident yet; ticket with platform team. NEXT: if still silent\n at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts\n until about 04:00.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Monday); tag\n FPs with #tuning-1201, do not just close.\n```"
+          },
+          {
+            "type": "table",
+            "title": "Queue snapshot, 06:00 UTC, 29 July",
+            "h": [
+              "Alert",
+              "Time (UTC)",
+              "Severity",
+              "Rule",
+              "Asset",
+              "Status"
+            ],
+            "r": [
+              [
+                "ALR-5101",
+                "05:49",
+                "High",
+                "File written to web root by the web server process",
+                "PORTAL-WEB-02",
+                "Unassigned"
+              ],
+              [
+                "ALR-5102",
+                "05:57",
+                "Informational",
+                "Backup job finished with warnings",
+                "BKP-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5103",
+                "03:05",
+                "Low",
+                "Unexpected system restart",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5104",
+                "03:12",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5105",
+                "03:20",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5106",
+                "04:58",
+                "Medium",
+                "New service installed (Event 7045)",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5107",
+                "05:20",
+                "Medium",
+                "Rare Parent-Child pairing",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5108",
+                "04:15",
+                "Informational",
+                "TLS certificate expires in 30 days",
+                "WEB-LB-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5109",
+                "05:41",
+                "Low",
+                "Antivirus signature update delayed",
+                "WIN-APP-007",
+                "Unassigned"
+              ]
+            ]
+          }
+        ],
+        "fields": [
+          {
+            "label": "Tag",
+            "ans": "#tuning-1201",
+            "accept": [
+              "tuning-1201"
+            ]
+          }
+        ],
+        "why": "The ENVIRONMENT section says to tag false positives from \"Rare Parent-Child pairing\" with #tuning-1201 and not just close them. The tag is how the detection engineers count the noise. #tuning-1189 is the tag in the chapter's sample note from the day before; a tag belongs to the note that gives it, and today's note gives a different number.",
+        "o": "Done when: you have typed the tag exactly as the note gives it.",
+        "help": {
+          "why": "A rule in tuning needs its noise counted. Alerts closed without the tag are invisible to the people fixing the rule.",
+          "h1": "The answer is written in the note. Find the rule that is being tuned.",
+          "h3": "Find the line about the rule in tuning. Read what it tells you to do with alerts from that rule, and copy the tag character for character."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Worked example",
+            "find": "the last line of the sample note, and the remark on what not to do"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "the ENVIRONMENT section: the line about the rule in tuning"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this each time an alert from a rule under tuning turns out to be noise: marks it the way detection engineering asked, so the false positive is counted.",
+          "job": "Find the tag the note asks for on alerts from the rule in tuning, and type it.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will find what the note asks you to put on alerts from the rule in tuning, and type it in the `Tag` box.\nAt the end you know the difference between closing noise and recording it."
+            },
+            {
+              "k": "where",
+              "x": "Look in the lines headed `ENVIRONMENT` or `NEXT`.\nEach line is a standing instruction for the shift. Find the one that answers the step's question, and read what it tells you to do.\nThe queue shows which row came from the rule it names.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "Take an invented line: 'Rule \"Service stopped\" is in tuning; label FPs with #noise-88, do not just close.'\nThe label to type is #noise-88: symbol, word, hyphen, number, copied whole.\nThe tag always comes from the note on your own shift. A line from another note is another shift's instruction."
+            },
+            {
+              "k": "you",
+              "x": "Find the line, then copy the tag one character at a time: the symbol in front, the word, the hyphen, the number.\nCheck the number against the note once more before you send it.\nA tag that is one digit out counts nothing for the people tuning the rule."
+            }
+          ],
+          "try": {
+            "kind": "fill",
+            "q": "Two lines from another handover note. Type the tag for alerts from the rule named \"Stale Certificate\", character for character.",
+            "data": {
+              "type": "text",
+              "title": "Another note, ENVIRONMENT",
+              "md": "```\n- Rule \"Stale Certificate\" is in tuning (noisy since Tuesday); tag\n FPs with #tuning-3302, do not just close.\n- Rule \"Odd Login Hour\" is in tuning too; tag FPs with #tuning-3305.\n```"
+            },
+            "fields": [
+              {
+                "label": "Tag for false positives from Stale Certificate",
+                "key": "#tuning-3302",
+                "also": [
+                  "tuning-3302"
+                ]
+              }
+            ],
+            "yes": "The tag on the line for that rule is copied whole: the hash, the word, the hyphen and the number. The other line holds a different rule's tag.",
+            "no": "Find the line that names the rule in the question, then copy its tag exactly, with the symbol in front and every digit of the number."
+          }
+        }
+      },
+      {
+        "n": 6,
+        "kind": "pick",
+        "t": "Pick the thing a good handover should contain that this one leaves out.",
+        "pts": 20,
+        "data": [
+          {
+            "type": "text",
+            "title": "Shift handover note, 06:00",
+            "md": "```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-29 06:00\nOPEN / IN-FLIGHT\n1. INC-2240 (HIGH, 04:31): Possible credential stuffing vs customer portal.\n ~2,900 failed logins from 44 IPs, 2 successes (t.haddad, m.farouk): both\n users forced-reset, sessions revoked. Awaiting confirmation from portal team\n that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2240).\n2. INC-2236 (MED, 02:10): Sysmon agent on build server BLD-03 stopped sending\n 01:48. Not an incident yet; ticket with platform team. NEXT: if still silent\n at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts\n until about 04:00.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Monday); tag\n FPs with #tuning-1201, do not just close.\n```"
+          },
+          {
+            "type": "table",
+            "title": "Queue snapshot, 06:00 UTC, 29 July",
+            "h": [
+              "Alert",
+              "Time (UTC)",
+              "Severity",
+              "Rule",
+              "Asset",
+              "Status"
+            ],
+            "r": [
+              [
+                "ALR-5101",
+                "05:49",
+                "High",
+                "File written to web root by the web server process",
+                "PORTAL-WEB-02",
+                "Unassigned"
+              ],
+              [
+                "ALR-5102",
+                "05:57",
+                "Informational",
+                "Backup job finished with warnings",
+                "BKP-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5103",
+                "03:05",
+                "Low",
+                "Unexpected system restart",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5104",
+                "03:12",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5105",
+                "03:20",
+                "Low",
+                "Unexpected system restart",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5106",
+                "04:58",
+                "Medium",
+                "New service installed (Event 7045)",
+                "WIN-APP-009",
+                "Unassigned"
+              ],
+              [
+                "ALR-5107",
+                "05:20",
+                "Medium",
+                "Rare Parent-Child pairing",
+                "WIN-FS-011",
+                "Unassigned"
+              ],
+              [
+                "ALR-5108",
+                "04:15",
+                "Informational",
+                "TLS certificate expires in 30 days",
+                "WEB-LB-01",
+                "Unassigned"
+              ],
+              [
+                "ALR-5109",
+                "05:41",
+                "Low",
+                "Antivirus signature update delayed",
+                "WIN-APP-007",
+                "Unassigned"
+              ]
+            ]
+          }
+        ],
+        "opt": [
+          "Which saved search to run for INC-2240",
+          "What the two reset accounts did while logged in, before the reset",
+          "Which hosts to expect reboot alerts on after the patch window",
+          "What to do if BLD-03 is still silent at 08:00",
+          "How to tag false positives from the noisy rule",
+          "Whether the portal team has confirmed that the two resets took"
+        ],
+        "ans": 1,
+        "why": "The note says t.haddad and m.farouk had successful logins and were reset, but not whether anyone checked what those sessions did before the reset. That is the real risk in INC-2240. Every other option is in the note: the saved search SS-CRED-2240, reboot alerts on WIN-* hosts, the 08:00 escalation, #tuning-1201, and the portal team's confirmation, which the note says is still awaited. An open question the note states is not a gap; a question it never raises is.",
+        "o": "Done when: you have picked the one thing that the note does not state anywhere.",
+        "help": {
+          "why": "A handover gap becomes a missed incident on the next shift. Reading a note for what is absent is part of taking over.",
+          "h1": "All but one of the options are answered somewhere in the note. Check each one against the text.",
+          "h3": "Take each option and look for the line in the note that answers it. Cross it off when you find the line. The one you cannot cross off is the gap. Then ask why that missing fact matters for the open incident."
+        },
+        "src": [
+          {
+            "k": "read",
+            "sec": "Concepts",
+            "find": "the handover paragraph: what the outgoing shift hands over"
+          },
+          {
+            "k": "data",
+            "block": 0,
+            "find": "each open item's current state and NEXT line"
+          }
+        ],
+        "how": {
+          "work": "At work, an L1 analyst does this before the outgoing shift leaves the room: reads the note for what is missing and asks while the person who knows is still there.",
+          "job": "Pick the one thing a good handover should hold that this note never states.",
+          "cards": [
+            {
+              "k": "do",
+              "x": "You will pick the one thing a good handover should hold that this note never states.\nAt the end you can say which line answers each of the other options, and why the missing fact matters."
+            },
+            {
+              "k": "where",
+              "x": "Find the paragraph headed `The handover`.\nIt describes what an outgoing shift passes on.\nThe test here is not that paragraph: it is whether you can quote a line of the note for each option.",
+              "on": "reading:Concepts"
+            },
+            {
+              "k": "where",
+              "x": "Read the whole note, line by line. For each option, look for the words that answer it.\nCross an option off only when you can quote the line that answers it.\nA gap is something you cannot find in any line.",
+              "on": "data:0"
+            },
+            {
+              "k": "example",
+              "x": "An invented item: 'INC-5001 (LOW, 14:20): Printer queue stuck on PRN-04. Spooler restarted 14:30. NEXT: none.'\n'What was done?' The spooler was restarted. Crossed off.\n'Who to call if it comes back?' Read every line: no name, no contact.\nThat cannot be crossed off, so on that item it would be a gap."
+            },
+            {
+              "k": "you",
+              "x": "Take the options in order and find the line of the 06:00 note that answers each.\nCross off every one you can quote a line for. One will be left.\nBefore you pick it, ask what could go wrong on your shift because nobody wrote it down."
+            }
+          ],
+          "try": {
+            "kind": "pick",
+            "q": "An invented handover item. Which of these does the item leave out?",
+            "data": {
+              "type": "text",
+              "title": "An invented note, item 1",
+              "md": "```\n1. INC-4402 (MED, 23:15): Disk 96% full on LOG-02. Old archives deleted;\n usage now 71%. NEXT: re-check usage at 03:00; if above 85%, page the\n storage on-call.\n```"
+            },
+            "opt": [
+              "How full the disk was when it was found",
+              "What was done to free space",
+              "When to check the disk again and what to do then",
+              "Whether the deleted archives were still needed"
+            ],
+            "key": 3,
+            "yes": "The item gives the starting level, the action taken and the next check. It never says whether anyone confirmed the deleted archives were safe to delete.",
+            "no": "Find the words of the item that answer each option and cross it off. One option has no words at all."
+          }
+        }
+      }
+    ]
+  },
+  "written": [
+    "Handover note for 29 July 06:00: the chapter supplies one sample note (28 July) and the lab names a 'provided pack' without supplying it; written in the same layout, with new incident numbers (INC-2240, INC-2236) and the same CloudTech tenant, saved-search and #tuning tag conventions.",
+    "Queue snapshot of 9 alerts instead of the pack's 25: the pack is not supplied; 9 rows are enough to hold the three chase-first items, the safe-to-leave restarts and the tuning-rule trap.",
+    "The deliberate gap in the handover (what the two reset accounts did before the reset): the source says there is at least one gap but names none.",
+    "Task 1 (three things to chase) became an ordering pick plus a one-sentence-each write step; task 2 became a pick plus a fill on the tuning tag; task 3 a pick. The half-page memo is the write step; a peer does not read it.",
+    "Desk build (15 Dec 2026): step 1 changed from read-and-tick to a four-box fill on the handover and the queue (4 points, taken from the memo, step 3, now 21; rubric 46/34/20; step 1 moved to the handover key result). Step 2: the option 'ALR-5106, then ALR-5107, then ALR-5101' replaced by 'ALR-5101, then ALR-5106, then the INC-2240 saved-search check' (working from the queue table alone). Step 3: the instruction now asks for the ID, severity, wait and handover fact the check looks for. Step 4: the question now asks for the item the handover explains as expected activity, because the tuning-rule alert was also arguably 'safe to leave'; its 'why' says so. Step 5: the 'why' names the sample note's #tuning-1189 as the wrong-note value. Step 6: the patch-window option reworded to what the note states ('which hosts to expect reboot alerts on') and a sixth option added (the portal team's confirmation, which the note says is awaited). A 'Show me how' guide on every step.",
+    "Step guide (22 Dec 2026): a practice item on every step (how.try), six in all, none of them the step's question: two facts copied from item 1 of the reading's sample note; an invented three-row queue (ALR-9001, ALR-9002, INC-9100) for the ordering rule; two memo sentences about INC-2209; an invented maintenance line for DB-* hosts and four alerts; an invented tuning line (#tuning-1175); and what item 2 of the sample note leaves out. Step 1 gained a card on Read first.",
+    "22 Dec 2026, guide card round 6: the guide cards of every step were re-set as short points with the names of evidence, fields and windows as chips, and each step gained a one-line job for the first card's Note. Wording kept; no question, option, key, points or practice item changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "23 Dec 2026, guide leak pass on V0-C01: the guide cards and practice items of all six steps were re-read against the no-answer rules. Worked examples now use invented material instead of real queue rows, the sample note's tag or its BLD-03 item; practice items on steps 1, 2, 3 and 6 were replaced with invented material whose wrong options are wrong for reasons the material shows, and the right option is no longer the longest; the step 5 card that pointed at the earlier note's tag was removed; step 3's check card no longer says what the check looks for; step 4 and 6 cards no longer name the explained-versus-judged or stated-as-pending distinction. No question, option, key, points, field or answer was changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "Repair round (23 Dec 2026): step 3 no longer sends the learner back to step 2's result; it asks for the memo of the first three items they would chase. Practice notes of steps 1 and 5 now test other traps (a due time and a start time; two live tags, one per rule) instead of the step's own decoys, and step 5's card points at the lines headed ENVIRONMENT or NEXT. Step 6's reading card no longer calls the handover paragraph a checklist. Step 2's wrong options now carry the same bracketed detail as the right one."
+  ]
+}

@@ -1,0 +1,2226 @@
+{
+ "id": "V1-C11",
+ "volume": 1,
+ "n": 11,
+ "tier": "soc101",
+ "week": 8,
+ "title": "Cloud and SaaS",
+ "tenant": "CloudTech Solutions",
+ "mentor": "Incident Response & Crisis Manager",
+ "attack": [
+  "T1528",
+  "T1098.002",
+  "T1098.003",
+  "T1078.004",
+  "T1530",
+  "T1550.004",
+  "T1539"
+ ],
+ "source": "V1-C11-Cloud-and-SaaS.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "No malware. No endpoint. No process tree. The alert: *\"OAuth consent granted, application 'Email Insights Pro', user f.tanaka, scopes: Mail.Read, Mail.Send, offline_access.\"* Fumiko clicked \"Accept\" on what looked like a productivity add-in three days ago. Since then, an application object in a data centre you'll never see has been reading her mailbox through a refresh token that survives every password change she will ever make. The intrusion has no host to isolate. Welcome to cloud triage, where identity is the perimeter and *configuration* is the malware."
+  },
+  {
+   "h": "Why this matters",
+   "md": "The benchmark playbooks stop at five; the modern queue doesn't. Cloud and SaaS alerts now rival endpoint volume, and they break endpoint-trained instincts: there is no parent process, persistence looks like an app registration, and lateral movement is a role assumption. The good news: the identity chain from T3.2 and the loop from T6.1 transfer completely: you just need the cloud-native vocabulary for actors, evidence, and persistence."
+  },
+  {
+   "h": "Concepts",
+   "md": "**Actors are threefold now:** humans, **service principals/apps** (the OAuth grant above: machine identities with scopes, tokens, and no MFA), and **assumed roles** (cloud sessions minted from other sessions, CloudTrail `AssumeRole`). Every cloud alert's first question is the actor question from T1.2 with a twist: *which kind of actor, and is that kind expected for this action?* A human deleting 200 objects is odd; a lifecycle policy doing it is Tuesday.\n\n**The evidence sources.** AWS: CloudTrail (API-level truth: who called what, from where, with which credentials, plus the semantics trap: `errorCode` present means it *failed*; a queue of denied calls is recon, not compromise... yet). Entra/M365: sign-in logs + Unified Audit Log (mailbox operations, consent grants, rule creation). SaaS apps: their own audit logs, wildly variable in quality: the coverage question from T4.1 applies per-app.\n\n**The cloud Big Five patterns** (this playbook's core):\n\n1. **OAuth consent abuse (T1528)**: malicious app granted mailbox/file scopes. Triage: who consented, what scopes (read vs send vs full), publisher/verification status, tenant-wide consent count (campaign?), and *post-consent activity by the app* (its own service-principal sign-ins). Containment = revoke the app's grants + tokens, not the user's password (which the app never had).\n2. **Inbox-rule persistence (T1114.003/T1564.008)**: the post-BEC classic. These are rules that forward externally, or delete replies containing \"invoice\"/\"payment\" to hide the fraud conversation. Any externally-forwarding or keyword-deleting rule created near a suspicious sign-in is presumptively hostile.\n3. **Anomalous role assumption (T1078.004)**: a role assumed from a principal/region/chain never seen before. The baseline questions from T6.1 Step 3, verbatim: has *this* principal assumed *this* role before? Has anyone? Cross-account assumptions into your tenant deserve the most suspicion per event of anything in this chapter.\n4. **Public exposure (T1530)**: bucket policy flipped public, snapshot shared, storage key leaked. Two triage clocks: *when* did it open (exposure window), and *what accessed it during the window* (access logs: the difference between \"misconfiguration ticket\" and \"breach with notification obligations\").\n5. **Token replay (T1550.004, with T1539 for the theft of the cookie)**: the T3.2 lesson at cloud scale. Valid session tokens are used from infrastructure the user has never touched. No failures, no MFA prompts: detection rides on device/network/behavioural mismatch, and containment is *revocation*, always.\n\n**Containment vocabulary shift.** Isolate-the-host becomes: revoke tokens/sessions, disable app grants, rotate keys, restrict the role's trust policy, flip the bucket private. Every escalation you write should use the cloud-native verb: asking IR to \"isolate\" an OAuth app marks the ticket as written by someone who doesn't understand what happened."
+  },
+  {
+   "h": "Worked example",
+   "md": "The consent alert, run through the loop:\n\n```\nSCOPE: app 'Email Insights Pro' · service principal 8f3e... · consented by\n f.tanaka · scopes Mail.Read, Mail.Send, offline_access · publisher UNVERIFIED\nCORROBORATE: UAL shows consent 3d ago, 09:14, from f.tanaka's normal device:\n the CONSENT was legitimate user action; the APP is the question.\nCONTEXT: tenant-wide: 6 other users consented to same app over 4 days:\n campaign shape. App's own sign-ins: 40 to 60/day per mailbox, data centre ASN.\nRECONSTRUCT: per-mailbox Mail.Read volume since consent; Mail.SEND events:\n 3 outbound from f.tanaka's mailbox by the APP principal (not her client):\n internal recipients, subject \"Updated payment schedule\". It's not just\n reading; it's launching internal BEC from a trusted mailbox.\nVERDICT: TP · High · OAuth consent-phishing campaign, active abuse.\nHAND OFF: revoke SP tokens + delete grants (7 users), block app ID, purge the\n 3 internal lures (T9.1 campaign logic: those recipients are the next wave),\n hunt for inbox rules on all 7 mailboxes. Password resets: NOT the fix:\n note in ticket why (app-held tokens, not credentials).\n```"
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Endpoint instincts in cloud clothes: hunting for the process tree, prescribing isolation.\n2. Password resets against token- and app-based access.\n3. Triaging the consent instead of the app's *post-consent behaviour*.\n4. Reading CloudTrail denied calls as compromise (it's recon) or ignoring them entirely (it's *targeted* recon).\n5. Closing a public-exposure alert on \"flipped it back\" without the access-log window analysis."
+  },
+  {
+   "h": "Detection corner",
+   "md": "A detection team would keep rules like these: `oauth_consent_unverified_publisher_mail_scopes.yml`, `inbox_rule_external_forward_or_keyword_delete.yml`, `assumerole_first_seen_principal_pair.yml`, `s3_policy_public_then_object_read.yml` (correlation) and `token_replay_device_mismatch.yml`. These are the L1 subset: cloud detection goes much deeper."
+  },
+  {
+   "h": "Recap",
+   "md": "- Cloud actors: humans, apps, roles: first question is always which kind, and is that kind expected.\n- The Big Five: consent abuse, inbox rules, role assumption, public exposure, token replay.\n- The app's behaviour after consent, the access during the exposure window, the successes after the spray: cloud triage is always about the aftermath.\n- Containment verbs: revoke, disable, rotate, restrict, never \"isolate the host\", rarely \"reset the password\".\n- The identity chain and the seven-step loop transfer intact; only the vocabulary changed."
+  }
+ ],
+ "task": {
+  "title": "Triage the CloudTech cloud queue and contain two incidents",
+  "obj": "The main alerts in the queue have verdicts, the connected ones are one incident with cloud-native containment, and the public bucket has an exposure window and a count of what was read.",
+  "owner": "Shift Lead",
+  "hrs": 2.0,
+  "skill": "Triaging cloud and SaaS identity alerts: which kind of actor acted, what happened afterwards, and which cloud-native action contains it.",
+  "card": {
+   "do": "Read the queue of 12 CloudTrail, sign-in and audit-log alerts for CloudTech Solutions. Judge the main ones on what the actor did afterwards, group the ones that are one incident, and choose containment in cloud terms. Then measure the exposure window on the bucket.",
+   "read": "Concepts, especially the five patterns and the containment vocabulary, then the Worked example. The evidence is the queue, the consent records, the CloudTrail records and role history, the S3 access log and the sign-in tables.",
+   "deliver": "A disposition of the queue, one grouped incident with its containment, and the exposure-window finding for the bucket."
+  },
+  "subs": [
+   {
+    "code": "CLD-DISP",
+    "name": "Disposition of the CloudTech queue",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "CONS-INC",
+    "name": "Consent incident: grouping and containment",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "EXPO-WIN",
+    "name": "Exposure-window finding for the bucket",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "The consent alerts are judged, grouped into one incident and contained",
+    "steps": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "t": "The two role assumptions are told apart by their baselines",
+    "steps": [
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "t": "The bucket exposure is judged, measured and contained",
+    "steps": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   {
+    "t": "The sign-in with no MFA prompt has a verdict",
+    "steps": [
+     12
+    ]
+   }
+  ],
+  "msg": {
+   "at": 2,
+   "role": "L2 Analyst",
+   "text": "I am looking over your queue from my desk. A12 worries me: 214 DeleteObject calls on the logs archive bucket at 23:00. Somebody wiping logs is exactly what I would do after breaking in. I am minded to page Incident Response right now on that alone. You have the queue open. What is your call?",
+   "opt": [
+    "Page them now. Deleting 214 objects from a log archive is what covering tracks looks like, and waiting to check it first only gives an intruder more time to work.",
+    "No need. A service principal is an automated identity, so these deletes are routine housekeeping. I will close A12 as expected activity and note the count in the ticket.",
+    "Not yet. The actor is an S3 service principal, not a person. I will check whether a lifecycle rule on that bucket explains the deletes, and page Incident Response if it does not."
+   ],
+   "ans": 2,
+   "why": "The chapter's first question for any cloud alert is which kind of actor acted and whether that kind is expected for the action: a human deleting 200 objects is odd, a lifecycle policy doing it is routine. The queue row names the kind of actor but not the rule behind it, so the call is one quick check, not a page and not a close.",
+   "reasons": [
+    "Incident Response is paged on a single queue row. If a lifecycle rule did it, you have spent their night on a storage setting, and your next page carries less weight.",
+    "Automated does not mean safe: the app in the consent alerts acts through a service principal too. Closing without the lookup is a guess recorded as a finding.",
+    "One lookup settles it either way. If a lifecycle rule matches, the alert closes with the evidence cited. If not, Incident Response gets a page with a reason attached."
+   ],
+   "ref": "Concepts"
+  },
+  "converted": true
+ },
+ "lab": {
+  "id": "V1-L11",
+  "title": "Lab 1.11: triage the CloudTech queue",
+  "brief": "You will work through a queue of 12 CloudTrail, sign-in and audit-log alerts, group the connected ones, and choose cloud-native containment. You will finish with dispositions for the main alerts and a plan for the consent incident and the public bucket.",
+  "dataset": "Written for the platform: 12 alerts in the CloudTech tenant (CloudTrail 5, Entra sign-in 4, Unified Audit Log 3)",
+  "artifact": "Disposition of the queue and the consent-campaign incident decision",
+  "rubric": [
+   [
+    "Verdicts",
+    35
+   ],
+   [
+    "Incident grouping",
+    19
+   ],
+   [
+    "Cloud-native containment",
+    21
+   ],
+   [
+    "Exposure-window analysis",
+    15
+   ],
+   [
+    "Baselines",
+    10
+   ]
+  ],
+  "autofail": "Recommending a password reset as the containment for the OAuth case",
+  "steps": [
+   {
+    "kind": "fill",
+    "pts": 4,
+    "t": "Read the whole queue before you open any alert. Then pull out four facts you will need later. Copy each name as the queue writes it.",
+    "data": [
+     {
+      "type": "table",
+      "title": "CloudTech queue, 2026-08-03 to 2026-08-06 (UTC)",
+      "h": [
+       "ID",
+       "Source",
+       "Time",
+       "What the alert says"
+      ],
+      "r": [
+       [
+        "A01",
+        "UAL",
+        "2026-08-03 09:14",
+        "OAuth consent granted: 'Meeting Notes Pro', user p.lindqvist, scopes Mail.Read, Files.Read.All, offline_access"
+       ],
+       [
+        "A02",
+        "UAL",
+        "2026-08-04 13:40",
+        "OAuth consent granted: 'Meeting Notes Pro', user r.adeyemi, same scopes"
+       ],
+       [
+        "A03",
+        "UAL",
+        "2026-08-05 10:02",
+        "OAuth consent granted by admin i.vasquez: 'Roster Sync', scope User.Read"
+       ],
+       [
+        "A04",
+        "Entra sign-in",
+        "2026-08-05 03:10",
+        "Service principal 'Meeting Notes Pro': 52 sign-ins to p.lindqvist's mailbox since 08-03, from AS64500"
+       ],
+       [
+        "A05",
+        "Entra sign-in",
+        "2026-08-05 03:12",
+        "Service principal 'Meeting Notes Pro': 47 sign-ins to r.adeyemi's mailbox since 08-04, from AS64500"
+       ],
+       [
+        "A06",
+        "Entra sign-in",
+        "2026-08-06 06:41",
+        "k.osei signed in from a new network and device, no MFA prompt"
+       ],
+       [
+        "A07",
+        "Entra sign-in",
+        "2026-08-05 22:30",
+        "c.fontaine signed in from a new country"
+       ],
+       [
+        "A08",
+        "CloudTrail",
+        "2026-08-06 03:12",
+        "AssumeRole into prod-admin by a principal in account 999988887777"
+       ],
+       [
+        "A09",
+        "CloudTrail",
+        "2026-08-06 02:00",
+        "AssumeRole into infra-deploy by terraform-ci"
+       ],
+       [
+        "A10",
+        "CloudTrail",
+        "2026-08-05 14:22",
+        "PutBucketPolicy on cloudtech-client-reports allowing Principal *"
+       ],
+       [
+        "A11",
+        "CloudTrail",
+        "2026-08-05 13:10",
+        "PutBucketPolicy on cloudtech-pentest-sandbox allowing Principal *"
+       ],
+       [
+        "A12",
+        "CloudTrail",
+        "2026-08-05 23:00",
+        "DeleteObject, 214 calls, cloudtech-logs-archive, by an S3 service principal"
+       ]
+      ]
+     }
+    ],
+    "fields": [
+     {
+      "label": "Number of alerts raised by CloudTrail",
+      "ans": "5",
+      "accept": [
+       "five",
+       "5 alerts",
+       "five alerts",
+       "05"
+      ]
+     },
+     {
+      "label": "App named in more than one alert",
+      "ans": "Meeting Notes Pro",
+      "accept": [
+       "'Meeting Notes Pro'",
+       "\"Meeting Notes Pro\"",
+       "Meeting Notes Pro app",
+       "the Meeting Notes Pro app",
+       "Meeting Notes Pro (app)",
+       "MeetingNotesPro",
+       "Meeting-Notes-Pro"
+      ]
+     },
+     {
+      "label": "Bucket in the alert about deleted objects",
+      "ans": "cloudtech-logs-archive",
+      "accept": [
+       "cloudtech logs archive",
+       "logs-archive",
+       "logs archive",
+       "cloudtech-logs-archive bucket",
+       "s3://cloudtech-logs-archive",
+       "cloudtech-logs-archive (A12)"
+      ]
+     },
+     {
+      "label": "User who signed in with no MFA prompt",
+      "ans": "k.osei",
+      "accept": [
+       "kosei",
+       "k osei",
+       "k. osei",
+       "osei",
+       "k.osei (A06)",
+       "k.osei@cloudtech"
+      ]
+     }
+    ],
+    "why": "CloudTrail raised five alerts, A08 to A12; four is the Entra sign-in count and three is the Unified Audit Log count. 'Meeting Notes Pro' is named in A01, A02, A04 and A05; 'Roster Sync' is the other app, but only A03 names it. The deleted objects are in cloudtech-logs-archive (A12); cloudtech-client-reports and cloudtech-pentest-sandbox are the buckets whose policy changed. k.osei is the sign-in with no MFA prompt (A06); c.fontaine is the sign-in from a new country. Later steps lean on these, so a name taken from the wrong row sends you to the wrong alert.",
+    "n": 1,
+    "o": "Done when: four facts from the queue are in the boxes, each taken from the row and column that hold it.",
+    "help": {
+     "why": "Reading the whole queue before working any alert is how you see that several alerts may be one event.",
+     "h1": "Each box asks for one value. Decide which column answers it before you look for the row.",
+     "h3": "For the count, go down the Source column and tally each source separately. For the app, read the last column, note every name in quotes and see which one comes up again. For the bucket and the user, find the row by what happened in it, then copy the name from that row only."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the Source column for the count; the last column for the names"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the CONTEXT line: what it can mean when one name repeats across users"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when they pick up a client's queue: they read every row once and note the sources and the names that repeat, before opening a single alert.",
+     "job": "Copy one count and three names from the queue into the four boxes.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read the whole queue once and copy four facts into four boxes: a count and three names.\nA count is worked out across many rows. A name is copied from the one row that holds it.\nAt the end you know where each name sits, ready for the alerts that send you back to it."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "In the queue, `Source` says which log raised each alert, and `Time` says when it fired. The rows are not in time order.\nThe last column, `What the alert says`, holds the names: apps, users, roles and storage names.\nCopy each name exactly as the row prints it, dots and hyphens included.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read the opening paragraph, on the kinds of actor in a cloud alert.\nAs you pass each row, ask which kind of actor it names.\nThe chapter asks that question first on every cloud alert.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented rows from another queue: 'D3, CloudTrail, 18:05, key created for svc-ledger' and 'D4, Entra sign-in, 18:20, u.petrov, new device'.\nAsked which account got a new key, you find the row by what happened in it, then copy svc-ledger as printed.\nAsked for the time of the latest alert, you compare `Time` across every row and copy no name."
+      },
+      {
+       "k": "you",
+       "x": "Do the count first: decide which column answers the label, tally only the rows that match it, and type a number.\nFor each name, find the row by what the label describes, then copy the name as that row prints it.\nCopy only the name, not the words round it."
+      },
+      {
+       "k": "check",
+       "x": "Each box is checked on its own against the queue, ignoring capitals and extra spaces, and each is worth a quarter of the step. On every step of this task your first answer is final, so read the label twice before you type."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Practise on a small queue from another tenant. The table has four rows. Fill both boxes from it.",
+      "data": {
+       "type": "table",
+       "title": "Fenwick queue, 2026-09-14 (UTC)",
+       "h": [
+        "Source",
+        "What the alert says"
+       ],
+       "r": [
+        [
+         "Entra sign-in",
+         "B01: m.haddad, new country"
+        ],
+        [
+         "CloudTrail",
+         "B02: CreateAccessKey by t.oyelaran"
+        ],
+        [
+         "UAL",
+         "B03: forwarding rule, user g.moreau"
+        ],
+        [
+         "Entra sign-in",
+         "B04: g.moreau, new network"
+        ]
+       ]
+      },
+      "fields": [
+       {
+        "label": "Number of alerts raised by Entra sign-in",
+        "key": "2",
+        "also": [
+         "two",
+         "2 alerts"
+        ]
+       },
+       {
+        "label": "User named in the alert about a forwarding rule",
+        "key": "g.moreau",
+        "also": [
+         "gmoreau",
+         "g moreau",
+         "moreau"
+        ]
+       }
+      ],
+      "yes": "Two rows have Entra sign-in in the Source column, B01 and B04. The forwarding rule is in B03, so its user is read from that row, not from the sign-in row below it.",
+      "no": "For the count, go down the Source column and tally only the source named. For the name, find the row by what happened in it before you copy anything."
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 9,
+    "t": "Triage this alert. Judge the app and what it has done since, not only the consent itself. Give your verdict, whether it escalates, and the one technique that names how the app got its access.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "A01",
+       "title": "OAuth consent granted to an application",
+       "severity": "High",
+       "time": "2026-08-03T09:14:02Z",
+       "source": "UAL",
+       "user": "p.lindqvist",
+       "tenant": "cloudtech",
+       "fields": {
+        "app": "Meeting Notes Pro",
+        "scopes": "Mail.Read, Files.Read.All, offline_access"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Consent record and tenant-wide view",
+      "h": [
+       "Question",
+       "Answer"
+      ],
+      "r": [
+       [
+        "Publisher",
+        "Unverified"
+       ],
+       [
+        "Scopes",
+        "Mail.Read, Files.Read.All, offline_access"
+       ],
+       [
+        "Consent made from",
+        "p.lindqvist's usual laptop (device d-4410) and usual address"
+       ],
+       [
+        "Users who consented to this app in the last 4 days",
+        "5: p.lindqvist, r.adeyemi, h.park, m.silva, w.baker"
+       ],
+       [
+        "Admin approval for this app",
+        "None"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Activity by the app's own principal on p.lindqvist's mailbox and files",
+      "h": [
+       "Day (UTC)",
+       "Operation",
+       "Count",
+       "Source"
+      ],
+      "r": [
+       [
+        "2026-08-03 (from 09:15)",
+        "MailItemsAccessed",
+        "388",
+        "AS64500, hosting provider"
+       ],
+       [
+        "2026-08-04",
+        "MailItemsAccessed",
+        "1,206",
+        "AS64500, hosting provider"
+       ],
+       [
+        "2026-08-04",
+        "FileAccessed (OneDrive)",
+        "214",
+        "AS64500, hosting provider"
+       ],
+       [
+        "2026-08-03 to 08-05",
+        "App sign-ins",
+        "52",
+        "AS64500, hosting provider"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "p.lindqvist's own sign-ins, 90 days",
+      "md": "Office network and home ISP only. Nothing from a hosting provider."
+     }
+    ],
+    "tech_opt": [
+     "T1528 Steal Application Access Token",
+     "T1098.002 Additional Email Delegate Permissions",
+     "T1078.004 Cloud Accounts",
+     "T1530 Data from Cloud Storage",
+     "T1098.003 Additional Cloud Roles"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1528"
+     ]
+    },
+    "why": "The consent was a real user action, so the question is the app. It is unverified, holds mail and file scopes, five users consented in four days, and the app itself has read 1,594 mail items and 214 files from a hosting network. It would change if the publisher were verified and admin-approved, or if the app's activity matched p.lindqvist's own devices and hours. T1528 names how the app got in. The mail and files it read are what it did with that access, which is why the step asks for one technique only.",
+    "n": 2,
+    "o": "Done when: your verdict is about the app and its behaviour since the consent, not about the click.",
+    "help": {
+     "why": "A consent is usually a real user action. What the app then does with the access is where the harm, and the evidence, sits.",
+     "h1": "The consent record tells you how the app got in. Look for what it has done since.",
+     "h3": "Use the chapter's triage list for this pattern. Who consented, and from where: was that a normal user action? What can the scopes reach? Is the publisher verified, and did an admin approve it? How many others consented, over how long? Then the activity table: what has the app's own principal done, how much, and from what kind of network compared with the user's own sign-ins? Decide on the app's behaviour. Tick the technique that describes how the access was obtained."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "pattern 1 in the list of five"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every row"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "every column"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this whenever a consent alert lands: they check the app's publisher, its scopes and what the app itself has done since, because the user's click is rarely the whole story.",
+     "job": "Record a verdict, an escalation decision and one ATT&CK technique for the consent alert.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage `A01` and record three things: a verdict, whether you escalate, and one technique.\nThe alert tells you what happened at one moment. Your verdict rests on what happened after it, in the rows below.\nAt the end the alert is settled on its evidence, not on its title."
+      },
+      {
+       "k": "where",
+       "x": "In the consent record, each row answers one question about the app and the people who granted it.\nRead each `Answer` against what you would expect of a tool the company had chosen to buy.\nNote what each row says about the grant and the people behind it.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "This table is the app's own account of itself, not the user's.\n`Operation` and `Count` say what it did and how much, and `Source` says where from.\nCompare it with anything else on the page that describes the user's normal pattern.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says the storage key held by a nightly backup job has just been used.\nYou ask three things: what kind of actor holds this key, what it normally does and what it did just now.\nYou write those as three short lines, and only then decide whether this use belongs."
+      },
+      {
+       "k": "you",
+       "x": "Go down the consent record and mark each row ordinary or odd for a business tool.\nAdd up what the app has done and note where from.\nThen answer two questions: did the activity the alert describes really happen, and was it approved? Those two pick the verdict.\nEscalate only if someone with more authority must act. Choose the technique from the options for how the access began."
+      },
+      {
+       "k": "check",
+       "x": "The verdict is worth half the step, the escalation decision a fifth and the technique the rest. A wrong extra tick lowers the technique share. The step counts as right when both the verdict and the escalation decision are right."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Practice alert, tenant Fenwick. Facts: g.sorensen made an inbox rule in their own mailbox settings. Its only action moves mail from one newsletter sender into a folder called Reading. It forwards nothing, deletes nothing and sends nothing outside. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "B21",
+        "title": "Inbox rule created",
+        "severity": "Medium",
+        "time": "2026-09-14T10:41:07Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The rule exists, but all it does is file one sender's mail inside the mailbox: nothing leaves, nothing is hidden or deleted. Real and harmless, so there is nothing to hand on.",
+      "no": "Ask two questions. Did the rule really get created? Then look at what it does: does it send, hide or delete any mail in a way someone else must act on?"
+     }
+    }
+   },
+   {
+    "kind": "multi",
+    "pts": 15,
+    "t": "Some of these alerts are one incident. Tick the alerts that belong together as a single incident, so it becomes one ticket.",
+    "data": [
+     {
+      "type": "table",
+      "title": "Identity alerts, 2026-08-03 to 2026-08-06",
+      "h": [
+       "ID",
+       "Source",
+       "Actor",
+       "Detail"
+      ],
+      "r": [
+       [
+        "A01",
+        "UAL",
+        "p.lindqvist",
+        "Consent: Meeting Notes Pro, publisher unverified, Mail.Read and Files.Read.All"
+       ],
+       [
+        "A02",
+        "UAL",
+        "r.adeyemi",
+        "Consent: Meeting Notes Pro, publisher unverified, Mail.Read and Files.Read.All"
+       ],
+       [
+        "A03",
+        "UAL",
+        "i.vasquez (admin)",
+        "Consent: Roster Sync, publisher verified, User.Read, admin-approved"
+       ],
+       [
+        "A04",
+        "Entra sign-in",
+        "Meeting Notes Pro (app)",
+        "52 sign-ins to p.lindqvist's mailbox from AS64500"
+       ],
+       [
+        "A05",
+        "Entra sign-in",
+        "Meeting Notes Pro (app)",
+        "47 sign-ins to r.adeyemi's mailbox from AS64500"
+       ],
+       [
+        "A06",
+        "Entra sign-in",
+        "k.osei",
+        "Sign-in from a new network, AS64501, no MFA prompt"
+       ],
+       [
+        "A07",
+        "Entra sign-in",
+        "c.fontaine",
+        "Sign-in from a new country, MFA completed, compliant device"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "A01 consent, p.lindqvist",
+     "A02 consent, r.adeyemi",
+     "A03 consent, i.vasquez",
+     "A04 app sign-ins, p.lindqvist's mailbox",
+     "A05 app sign-ins, r.adeyemi's mailbox",
+     "A06 sign-in, k.osei",
+     "A07 sign-in, c.fontaine"
+    ],
+    "ans": [
+     0,
+     1,
+     3,
+     4
+    ],
+    "why": "A01, A02, A04 and A05 share one unverified app, one set of scopes and one hosting network, and A04 and A05 are that app acting on the mailboxes of the A01 and A02 users. That is one incident, not four tickets. A03 is a verified, admin-approved app. A06 and A07 involve other users and no app at all, and A06's network is AS64501, one digit away from the app's AS64500 but not the same.",
+    "n": 3,
+    "o": "Done when: the alerts that share one cause are ticked together and the look-alikes are left out.",
+    "help": {
+     "why": "Four tickets for one incident means four analysts and four partial pictures. Grouping first lets containment cover the whole thing.",
+     "h1": "Look for what the rows share beyond the alert type.",
+     "h3": "Pick the attributes that would make two alerts the same event: the same app, the same publisher status, the same scopes, the same source network, and an actor in one row that is the subject of another. Mark each row against those. A row that matches only on alert type, or that involves a different app or an unrelated user, stays out."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the Actor and Detail columns"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the whole example: what is checked after the first alert"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this before raising tickets: alerts that share one cause go into one incident, so containment covers all of it and nobody works a fragment.",
+     "job": "Tick every alert that belongs to the one incident, so that a single ticket covers them.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will tick the identity alerts that share one cause, so that one ticket covers them.\nA shared cause makes one incident. A shared alert type does not.\nAt the end the look-alikes are left to be worked on their own."
+      },
+      {
+       "k": "where",
+       "x": "In the identity table, `Actor` says who or what acted: a user, an admin or an app.\n`Detail` says what each row did and to what.\nWrite one line per row naming what it touched, then compare the lines.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Open the `Worked example` in the chapter reading.\nIt runs one alert through the loop, step by step.\nNote what is checked after the first alert, before anyone decides anything.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "example",
+       "x": "Invented: two alerts name the same server in the same hour, one a failed sign-in and one a restart of a patch service.\nYou write down what they share: a server and an hour.\nThen you ask whether that is a cause or only a place, and what you would need to see to tie them together."
+      },
+      {
+       "k": "you",
+       "x": "Take the first row and write down who acted and what it names.\nGo down the other rows and ask of each: is this the same cause, or only the same kind of alert?\nTick a row only when you can say which earlier row it shares a cause with. Leave out a row you cannot connect."
+      },
+      {
+       "k": "check",
+       "x": "Every right tick earns a share of the points and every wrong tick cancels a right one, so ticking all seven earns almost nothing. The step counts as right only when your ticks match the list exactly."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Another tenant's alerts, four rows. Tick the alerts that are one incident.",
+      "data": {
+       "type": "text",
+       "title": "Fenwick alerts, 2026-09-10 to 2026-09-13",
+       "md": "```\nG1 s.mbeki: 38 failed sign-ins,\n  from 192.0.2.77\nG2 v.achterberg: sign-in, Lisbon\n  office, MFA passed\nG3 d.rinaldi: storage listing,\n  from 192.0.2.77\nG4 s.mbeki: sign-in succeeded,\n  from 192.0.2.77\n```"
+      },
+      "opt": [
+       "G1 failed sign-ins, s.mbeki",
+       "G2 sign-in, v.achterberg",
+       "G3 storage listing, d.rinaldi",
+       "G4 sign-in, s.mbeki"
+      ],
+      "key": [
+       0,
+       2,
+       3
+      ],
+      "yes": "G1, G3 and G4 all name one source address, 192.0.2.77, so they trace back to one origin. G2 is an ordinary sign-in from the office that shares nothing with them.",
+      "no": "For each row, write what it names: a person, an address, a place. Then ask which earlier row it shares one of those with."
+     }
+    }
+   },
+   {
+    "kind": "pick",
+    "pts": 16,
+    "critical": true,
+    "t": "Choose the containment for the incident you just grouped.",
+    "data": [
+     {
+      "type": "text",
+      "title": "Facts for the containment decision",
+      "md": "Five users have consented to the app. The app's own principal has been reading their mail and files from a hosting network, AS64500. None of the five users' own sign-ins is unusual."
+     }
+    ],
+    "opt": [
+     "Reset the password of every user who consented, force them to sign in again, and require a new sign-in on every device they own.",
+     "Revoke the app's grants and tokens for the five users, disable the app's service principal and block the app ID in the tenant.",
+     "Isolate the five users' laptops from the network, scan them for malware, and reconnect them only once the scans come back clean.",
+     "Block the hosting network AS64500 from signing in to the tenant, and keep watch on the five mailboxes for any further reads.",
+     "Ask the five users to remove the add-in from their devices, and to confirm to the service desk by email when it is gone."
+    ],
+    "ans": 1,
+    "why": "The app reaches the mailboxes through its own grants and tokens, not the users' passwords or laptops. A password reset leaves the app with access, and isolating a laptop does nothing to a service running elsewhere. Blocking one network leaves the grants in place, so the app can come back from any other network. The grant is held in the tenant, not on a device, so nothing a user removes from a laptop takes it away. Revoking the grants and tokens, disabling the service principal and blocking the app ID cuts the access. The password reset is the trap.",
+    "n": 4,
+    "o": "Done when: the action you chose cuts the path the access actually travels.",
+    "help": {
+     "why": "Containment aimed at the wrong thing leaves the attacker in place and tells the client it is fixed. In cloud cases the wrong thing is usually an endpoint habit.",
+     "h1": "Ask what the attacker is holding. Then ask which option takes that away.",
+     "h3": "Trace the access from end to end using the facts box: who is reading the mailboxes, with what, from where? For each option, ask whether that path still works after the action. An action on something the path never touches changes nothing. Check your choice against the chapter's containment vocabulary and its second failure mode."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the whole box; each sentence is a fact"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the whole section: the actors, the patterns and how the work differs"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the list as a whole"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when writing the escalation for a cloud incident: they name the containment in cloud terms, so Incident Response acts on the thing the attacker actually holds.",
+     "job": "Choose the one containment action for the incident you just grouped.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose one containment action for the grouped incident.\nBefore you read the options, name what is reaching the data and how it gets there.\nThen test each option against that, and the action comes last."
+      },
+      {
+       "k": "where",
+       "x": "The facts box is short.\nRead every sentence and write down each actor it names and what that actor is doing.\nThat list is what your chosen action has to deal with.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` in the chapter reading.\nIt sets out how a cloud case differs from an endpoint one.\nUse it to test your reasoning once you have written it down, not to pick an option.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a spreadsheet of salaries is being opened by someone outside HR.\nYou do not reach for an action yet. You write two lines: who or what is opening it, and by which route.\nThe route might be a sign-in, a shared link or a copied file. Only the second line tells you what must be taken away."
+      },
+      {
+       "k": "you",
+       "x": "Before you read the options, finish this sentence from the facts box: 'the data is being reached by ... using ...'.\nThen test each option with one question: after this, can that reader still read?\nChoose the option after which the answer is no."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another case. A remote-admin port on a storage gateway was opened to any address by a firewall rule made at 11:00. Since then the gateway has logged failed admin sign-ins from many outside addresses. Nothing has yet been opened or changed on it. Choose the containment.",
+      "opt": [
+       "Block the one scanner address 203.0.113.50 at the firewall, so the failed sign-ins from that address stop",
+       "Replace the rule that opens remote admin to any address with one for the management network only",
+       "Replace the rule that opens remote admin to any address with one for the guest Wi-Fi network only",
+       "Require a second sign-in step on the admin account, so a guessed password is not enough on its own"
+      ],
+      "key": 1,
+      "yes": "The way in is the firewall rule, so a rule for the management network only removes the path for every outside address. One blocked address leaves the rest, a guest network is the wrong place for admin, and a second step leaves the port open.",
+      "no": "Name how an outside address reaches the gateway's admin page. Then test each option: after it, can that address still reach the page?"
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 8,
+    "t": "Triage this alert using the record and the role's history. Give your verdict, whether it escalates, and the technique you can support.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "A08",
+       "title": "AssumeRole into prod-admin",
+       "severity": "High",
+       "time": "2026-08-06T03:12:08Z",
+       "source": "CloudTrail",
+       "user": "ci-runner (account 999988887777)",
+       "tenant": "cloudtech",
+       "fields": {
+        "role": "arn:aws:iam::111122223333:role/prod-admin",
+        "sourceIPAddress": "198.51.100.77"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "CloudTrail record",
+      "h": [
+       "Field",
+       "Value"
+      ],
+      "r": [
+       [
+        "eventName",
+        "AssumeRole"
+       ],
+       [
+        "eventTime",
+        "2026-08-06T03:12:08Z"
+       ],
+       [
+        "userIdentity.arn",
+        "arn:aws:sts::999988887777:assumed-role/ci-runner/session-3e1"
+       ],
+       [
+        "requestParameters.roleArn",
+        "arn:aws:iam::111122223333:role/prod-admin"
+       ],
+       [
+        "sourceIPAddress",
+        "198.51.100.77"
+       ],
+       [
+        "userAgent",
+        "aws-cli/2.15.0"
+       ],
+       [
+        "errorCode",
+        "(none)"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "History of prod-admin and of this principal, 90 days",
+      "h": [
+       "Question",
+       "Answer"
+      ],
+      "r": [
+       [
+        "Times prod-admin was assumed",
+        "211"
+       ],
+       [
+        "Principals that assumed it",
+        "4, all in account 111122223333"
+       ],
+       [
+        "Times the principal ci-runner (account 999988887777) assumed any role",
+        "0"
+       ],
+       [
+        "Account 999988887777 on the organisation's account list",
+        "No"
+       ],
+       [
+        "Times 198.51.100.77 appeared in CloudTrail",
+        "0"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Next events by the same session",
+      "h": [
+       "Time (UTC)",
+       "eventName",
+       "Detail"
+      ],
+      "r": [
+       [
+        "03:12:41",
+        "ListBuckets",
+        "Succeeded"
+       ],
+       [
+        "03:13:05",
+        "GetSecretValue",
+        "prod/db-primary, succeeded"
+       ],
+       [
+        "03:14:02",
+        "ListSecrets",
+        "Succeeded"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1528 Steal Application Access Token",
+     "T1098.002 Additional Email Delegate Permissions",
+     "T1078.004 Cloud Accounts",
+     "T1530 Data from Cloud Storage",
+     "T1550.004 Web Session Cookie",
+     "T1098.003 Additional Cloud Roles"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1078.004"
+     ]
+    },
+    "why": "Nothing in the history matches this call: the principal has never assumed any role, the account is outside the organisation, the address has never appeared, and the session went straight to listing and reading secrets. It would change if the account were a known partner account on the list with an agreed change, or if the same principal assumed this role regularly.",
+    "n": 5,
+    "o": "Done when: A08 has a verdict, an escalation decision and a technique, each resting on the evidence shown.",
+    "help": {
+     "why": "A role assumption is how movement looks in the cloud. The call itself is always valid, so only history tells you whether it belongs.",
+     "h1": "The record shows a call that worked. The history table tells you whether it has ever happened before.",
+     "h3": "Ask the chapter's baseline questions word for word: has this principal assumed this role before, and has anyone? Then place the principal: which account is it in, and is that account one of ours? Check the source address against history. Read the errorCode field so you know whether the call succeeded. Last, read what the session did in the two minutes that followed. Decide on the whole picture, and tick the technique that fits how the session got its access."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the five patterns"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "every row"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "what was called and whether it succeeded"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this on every role-assumption alert: the call always looks valid, so they check it against the role's history before deciding whether it belongs.",
+     "job": "Record a verdict, an escalation decision and the technique you can support for the role alert.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage `A08` and record a verdict, an escalation decision and a technique.\nThe record says what call was made. The history says whether the call is ordinary for this caller and this role. The next events say what the session did once it was in.\nAt the end the alert is settled by comparison, not by its title."
+      },
+      {
+       "k": "where",
+       "x": "In the CloudTrail record, read `errorCode` first: it says whether the call worked.\nThen read who called, in `userIdentity.arn`, which role was asked for, and `sourceIPAddress`.\nYou are collecting values to compare, not deciding yet.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Each row of the history table is one baseline question, already looked up for you.\nSome rows are about the role, some about the caller and its account, one about the address.\nWrite beside each row whether this call fits it.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "This table lists what the same session did in the minutes after the call, and whether each call worked.\nNote each call and its result in order.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an access key that normally only starts and stops test servers creates a new login user at 03:20.\nBaseline question one: has this key created users before? Yes, twice, both in onboarding weeks.\nBaseline question two: does any ticket name this user? You collect both answers first, then read what the new user was given."
+      },
+      {
+       "k": "you",
+       "x": "Read `errorCode`, then go down the history table and write 'seen before' or 'never' beside each row.\nRead the next events and note each call and its result.\nAnswer two questions: did the call happen, and was it expected or approved? Those two pick the verdict.\nChoose a technique from the options only if the rows support it."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: the title says a role's trust policy was opened to another account. The record shows the edit only added a line requiring MFA. The statement still names only the company's own build account. The cloud team lead made the edit and nothing was assumed afterwards. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "B31",
+        "title": "Role trust policy opened to another account",
+        "severity": "High",
+        "time": "2026-09-14T14:02:19Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "The title claims the trust was opened, but the statement still names only the company's own account and the edit added a safeguard. What the alert claims did not happen.",
+      "no": "Set what the title claims against what the edit really changed. Does anything in the facts show someone new gaining access?"
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Triage this alert using the record and the history. Give your verdict, whether it escalates, and the technique you can support, if any.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "A09",
+       "title": "AssumeRole into infra-deploy",
+       "severity": "Medium",
+       "time": "2026-08-06T02:00:03Z",
+       "source": "CloudTrail",
+       "user": "terraform-ci (account 111122223333)",
+       "tenant": "cloudtech",
+       "fields": {
+        "role": "arn:aws:iam::111122223333:role/infra-deploy",
+        "sourceIPAddress": "192.0.2.40"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "CloudTrail record",
+      "h": [
+       "Field",
+       "Value"
+      ],
+      "r": [
+       [
+        "eventName",
+        "AssumeRole"
+       ],
+       [
+        "eventTime",
+        "2026-08-06T02:00:03Z"
+       ],
+       [
+        "userIdentity.arn",
+        "arn:aws:sts::111122223333:assumed-role/terraform-ci/ci-run-4417"
+       ],
+       [
+        "requestParameters.roleArn",
+        "arn:aws:iam::111122223333:role/infra-deploy"
+       ],
+       [
+        "sourceIPAddress",
+        "192.0.2.40"
+       ],
+       [
+        "userAgent",
+        "Terraform/1.7.4 aws-sdk-go"
+       ],
+       [
+        "errorCode",
+        "(none)"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "History of infra-deploy and of this principal, 200 days",
+      "h": [
+       "Question",
+       "Answer"
+      ],
+      "r": [
+       [
+        "Times terraform-ci assumed infra-deploy",
+        "Every night for the last 200 nights, at 02:00, give or take a minute"
+       ],
+       [
+        "Other principals that assumed infra-deploy",
+        "None"
+       ],
+       [
+        "Account 111122223333 on the organisation's account list",
+        "Yes"
+       ],
+       [
+        "192.0.2.40 on the CI runner egress list",
+        "Yes"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1528 Steal Application Access Token",
+     "T1098.002 Additional Email Delegate Permissions",
+     "T1078.004 Cloud Accounts",
+     "T1530 Data from Cloud Storage",
+     "T1550.004 Web Session Cookie",
+     "T1098.003 Additional Cloud Roles"
+    ],
+    "ans": {
+     "verdict": "BTP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "The call is real and is an AssumeRole, but it is the same principal, the same role, the same time and the same address it has used for 200 nights, from our own account. It would change if the source address, the time, the account or the set of API calls that followed were new.",
+    "n": 6,
+    "o": "Done when: your verdict rests on the same baseline questions as the last alert, answered from this role's history.",
+    "help": {
+     "why": "Most role assumptions are automation doing its job. Proving that from history, not from the name of the principal, is what keeps the close honest.",
+     "h1": "Same alert type, same questions. Let the history answer them, not the principal's name.",
+     "h3": "Ask again: has this principal assumed this role before, how often and when? Has anyone else? Is the account ours, and is the address a known one? Compare the time of this call with the pattern. If the call is real and matches an established pattern in every respect, pick the verdict for real activity that is expected. Tick a technique only if the evidence shows misuse."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 2,
+      "find": "all four rows"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "eventTime, sourceIPAddress and userAgent"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the five patterns"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this many times a week: closes or keeps a routine-looking automation alert on evidence from history, not on a familiar name.",
+     "job": "Record a verdict, an escalation decision and any technique for the second role alert.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage `A09` with the same baseline questions as the last alert, and record a verdict, an escalation decision and any technique.\nRead the history table row by row, beside the record.\nAt the end your decision rests on rows you can name."
+      },
+      {
+       "k": "where",
+       "x": "The history table has four rows, four baseline questions: about the caller, the role, the account and the address.\nRead each question and its answer in turn.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "In the record, read `eventTime`, `sourceIPAddress` and `userAgent`.\nHold each value against the history table, one at a time.\nNote which match and which do not.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: 'stock-sync' assumes 'inventory-write' every hour at five past, from 198.51.100.4, an address on the company's list.\nThe 14:05 call comes from 203.0.113.60, which nobody has seen. The role, the time and the caller match; the address does not.\nYou would not decide on the matches. You would first ask who owns that address."
+      },
+      {
+       "k": "you",
+       "x": "Write the four history answers in a column, and beside each the value from this call's record.\nMark each pair as a match or a difference.\nAnswer two questions: did the call really happen, and is it expected? That pair picks the verdict.\nChoose a technique only if the rows support it."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: a trail named org-main was switched off by a developer, from the usual laptop and office address. The week's change list shows no logging work and no maintenance window. The trail is still off. Nothing else is known yet. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "B33",
+        "title": "Audit trail stopped",
+        "severity": "High",
+        "time": "2026-09-14T17:55:44Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "The trail really was stopped, no record approves it, and it is still off, so the company is blind until someone acts. Real and unapproved goes up.",
+      "no": "Did the call really happen? Then ask whether any record approves it, and what is still true now because of it."
+     }
+    }
+   },
+   {
+    "kind": "multi",
+    "pts": 10,
+    "t": "Tick every comparison that separates the hostile role assumption from the routine one.",
+    "data": [
+     {
+      "type": "table",
+      "title": "A08 and A09 side by side",
+      "h": [
+       "Question",
+       "A08: ci-runner into prod-admin",
+       "A09: terraform-ci into infra-deploy"
+      ],
+      "r": [
+       [
+        "Has this principal assumed this role before?",
+        "Never, 0 times in 90 days",
+        "Yes, 200 of the last 200 nights"
+       ],
+       [
+        "Has anyone assumed this role?",
+        "Yes, 211 times, all from account 111122223333",
+        "Only terraform-ci"
+       ],
+       [
+        "Where does the principal live?",
+        "Account 999988887777, not on our list",
+        "Account 111122223333, ours"
+       ],
+       [
+        "Source address",
+        "198.51.100.77, never seen",
+        "192.0.2.40, on the CI runner list"
+       ],
+       [
+        "Time",
+        "03:12, no schedule",
+        "02:00, nightly"
+       ],
+       [
+        "Result",
+        "Succeeded, no error code",
+        "Succeeded, no error code"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "The principal had never assumed this role before; the other had, on 200 nights running.",
+     "Both calls succeeded, and neither shows an error code in its CloudTrail record.",
+     "One came from an account outside the organisation; the other from our own account.",
+     "Both calls happened in the small hours, between 02:00 and 04:00 UTC on the same date.",
+     "One source address had never been seen before; the other is on the CI runner list.",
+     "One role had never been assumed by anyone before; the other is assumed every night."
+    ],
+    "ans": [
+     0,
+     2,
+     4
+    ],
+    "why": "The three comparisons that differ are whether this principal has done it before, whose account it is, and whether the address is known. Both calls succeeded and both happened in the small hours, so neither of those tells the two apart. The last statement sounds like a separator but the table does not bear it out: prod-admin had been assumed 211 times. What was new was the principal, not the use of the role.",
+    "n": 7,
+    "o": "Done when: you have ticked only the comparisons where the two calls differ.",
+    "help": {
+     "why": "A baseline argument is only as good as the attributes it uses. Listing things that both calls share proves nothing.",
+     "h1": "A separator is something that is different between the two columns.",
+     "h3": "Go row by row through the side-by-side table. If both columns say the same thing in substance, that row cannot tell the calls apart, however alarming it sounds. If the columns differ, find the option that states that difference. Be careful with options that describe a similarity. Check too that each option says what its row really says."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "every row, in both columns"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the five patterns"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a ticket must justify why one alert was escalated and its look-alike was closed: the argument stands on what differs between the two.",
+     "job": "Tick each statement that is true to the table and shows a difference between the two calls.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will go through six statements about the two role calls and tick the ones that tell them apart.\nA statement earns a tick only if the table supports it and the two calls differ on it.\nAt the end the ticks are the argument for your ticket."
+      },
+      {
+       "k": "where",
+       "x": "In the side-by-side table, each row asks one question about both calls.\nRead across a row: do the two cells say the same thing, or different things?\nFind the row each statement is about.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` in the chapter reading.\nIt sets out five patterns of cloud alert and what to check for each.\nHold each statement against it.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: two deletions of 100 files, one by a backup job and one by a person.\n'One ran from the job server and the other from a laptop' points at a row where the two cells differ.\nYou can name the row and read both cells, so it earns a tick."
+      },
+      {
+       "k": "you",
+       "x": "Take the statements one at a time and find the row each is about.\nFirst ask whether the statement is true to that row. Then ask whether the two cells differ.\nTick it only when both answers are yes."
+      },
+      {
+       "k": "check",
+       "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match the list exactly."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Two practice sign-ins side by side. Tick every statement that is true to the table and separates the two.",
+      "data": {
+       "type": "text",
+       "title": "L1 and L2 side by side",
+       "md": "```\nQuestion      L1       L2\nFiles opened  4        310\nNetwork       office   public\nMFA           passed   passed\nWeekday       Tue      Tue\n```"
+      },
+      "opt": [
+       "Both sign-ins passed MFA, so the sign-in step does not set either one apart.",
+       "L2 opened far more files than L1, 310 against 4, which the files row shows.",
+       "Both sign-ins were made on a Tuesday, so the day does not count against either.",
+       "L2 came from a public network and L1 from the office network, as the table says."
+      ],
+      "key": [
+       1,
+       3
+      ],
+      "yes": "The files row and the network row each hold two different values, and those two statements read them correctly. The MFA row and the weekday row are the same for both sign-ins, so they cannot tell the two apart.",
+      "no": "For each statement, find its row and read both cells. Tick it only if the table supports it and the two cells differ."
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 8,
+    "t": "Triage this alert. Give your verdict, whether it escalates, and the technique you can support.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "A10",
+       "title": "Bucket policy allows public read",
+       "severity": "High",
+       "time": "2026-08-05T14:22:31Z",
+       "source": "CloudTrail",
+       "user": "j.okoye (assumed-role/data-eng)",
+       "tenant": "cloudtech",
+       "fields": {
+        "bucket": "cloudtech-client-reports",
+        "sourceIPAddress": "192.0.2.10"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Bucket policy events and bucket facts",
+      "h": [
+       "Item",
+       "Value"
+      ],
+      "r": [
+       [
+        "14:22:31 PutBucketPolicy",
+        "Principal *; Action s3:GetObject, Resource cloudtech-client-reports/clients/*; Action s3:ListBucket, Resource cloudtech-client-reports"
+       ],
+       [
+        "19:47:09 DeleteBucketPolicy",
+        "By the same principal, j.okoye"
+       ],
+       [
+        "Bucket tag data-class",
+        "client-confidential"
+       ],
+       [
+        "Change ticket for this bucket",
+        "None"
+       ],
+       [
+        "Approved window for public access",
+        "None"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1528 Steal Application Access Token",
+     "T1098.002 Additional Email Delegate Permissions",
+     "T1078.004 Cloud Accounts",
+     "T1530 Data from Cloud Storage",
+     "T1550.004 Web Session Cookie",
+     "T1098.003 Additional Cloud Roles"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1530"
+     ]
+    },
+    "why": "A client-confidential bucket was opened to anyone with no change ticket and no approved window. Reverting the policy later ends the exposure but does not undo it, so the verdict stands. It would change if a ticket approved public access to this bucket for that window.",
+    "n": 8,
+    "o": "Done when: A10 has a verdict, an escalation decision and a technique, each resting on the evidence shown.",
+    "help": {
+     "why": "Flipping a bucket back closes the door but does not tell you who walked through. The verdict has to stand on the time it was open.",
+     "h1": "Two events in the table bracket a period of time. What was true during it?",
+     "h3": "Read the first policy event: who could do what, to which objects? Read the bucket's data class. Look for anything that would make this approved: a ticket, a window. Then note the second policy event and ask what it changes about the earlier one. Judge the period in between. Tick the technique that names the kind of data put at risk."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "every row"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the five patterns"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the list as a whole"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a storage alert shows a bucket opened to the public: they judge the exposure itself, even when someone has already put the setting back.",
+     "job": "Record a verdict, an escalation decision and the technique you can support for the bucket policy alert.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage `A10` and record a verdict, an escalation decision and a technique.\nThe alert is about a change that stood for a period of time. Judge what it allowed, to whom, and whether anyone approved it.\nAt the end you hold a verdict on the change itself."
+      },
+      {
+       "k": "where",
+       "x": "Two rows of the facts table are events with times. Read what the first one changed, in `Principal`, `Action` and `Resource`.\nThe other rows say how sensitive the data is and whether anyone approved a change.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` in the chapter reading.\nIt sets out five patterns of cloud alert and what to check for each.\nUse it on the rows.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says full access to a finance mailbox was granted to b.keller by an admin.\nYou ask what the permission allows, whom it reaches, and whether anyone approved it.\nA change ticket names b.keller and the date, so here the grant is real and approved."
+      },
+      {
+       "k": "you",
+       "x": "Read the first event: who can now do what, to which objects?\nRead the tag, the ticket and the window rows.\nAnswer two questions: did the change really happen, and was it approved? Escalate if someone else must decide what follows.\nChoose a technique from the options only if the rows support it."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: a Global Admin role was granted in the HR system nine days ago. The audit log keeps seven days, so the detail has expired, and the ticket system cannot be searched for that date. The admin who made the grant has since left. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "B44",
+        "title": "Admin role granted in the HR system",
+        "severity": "High",
+        "time": "2026-09-12T16:20:00Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "IND",
+       "escalate": true
+      },
+      "yes": "Nobody can say from what is left whether this grant was approved: the detail has expired and no ticket can be searched. When the evidence runs out, say so, and pass it up with the question that would settle it.",
+      "no": "Ask whether the records you would need still exist. If they do not, can you show that the grant was approved, or that it was not?"
+     }
+    }
+   },
+   {
+    "kind": "query",
+    "pts": 9,
+    "t": "The bucket was public from the moment the policy was set until it was removed. Type a search over the bucket's access log that returns every file read by an anonymous external address that succeeded, and no other request. Count every request, even where the same file was read twice. The number of rows is the figure the escalation needs. Addresses that start with 10. are CloudTech's own.",
+    "data": [
+     {
+      "type": "table",
+      "title": "S3 server access log, cloudtech-client-reports, 2026-08-05 UTC",
+      "h": [
+       "time",
+       "requester",
+       "src_ip",
+       "operation",
+       "key",
+       "status",
+       "size"
+      ],
+      "r": [
+       [
+        "02:10:44",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "PUT",
+        "q2/summary.pdf",
+        "200",
+        "2.1 MB"
+       ],
+       [
+        "03:12:09",
+        "anonymous",
+        "198.51.100.77",
+        "LIST",
+        "(bucket root)",
+        "403",
+        "-"
+       ],
+       [
+        "03:12:10",
+        "anonymous",
+        "198.51.100.77",
+        "GET",
+        "index.html",
+        "403",
+        "-"
+       ],
+       [
+        "06:00:02",
+        "assumed-role/backup-audit",
+        "10.20.6.2",
+        "LIST",
+        "(bucket root)",
+        "200",
+        "-"
+       ],
+       [
+        "08:31:17",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "GET",
+        "q2/summary.pdf",
+        "200",
+        "2.1 MB"
+       ],
+       [
+        "09:05:40",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "GET",
+        "clients/acme-uk/board-pack-q2.xlsx",
+        "200",
+        "1.4 MB"
+       ],
+       [
+        "11:48:23",
+        "anonymous",
+        "192.0.2.150",
+        "GET",
+        "clients/acme-uk/board-pack-q2.xlsx",
+        "403",
+        "-"
+       ],
+       [
+        "13:02:51",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "GET",
+        "clients/northwind/payroll-q2.csv",
+        "200",
+        "310 KB"
+       ],
+       [
+        "14:22:58",
+        "assumed-role/data-eng",
+        "192.0.2.10",
+        "GET",
+        "clients/northwind/contracts.zip",
+        "200",
+        "12 MB"
+       ],
+       [
+        "14:40:12",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "GET",
+        "q2/summary.pdf",
+        "200",
+        "2.1 MB"
+       ],
+       [
+        "15:02:58",
+        "anonymous",
+        "203.0.113.58",
+        "LIST",
+        "clients/",
+        "200",
+        "-"
+       ],
+       [
+        "15:03:12",
+        "anonymous",
+        "203.0.113.58",
+        "LIST",
+        "clients/acme-uk/",
+        "200",
+        "-"
+       ],
+       [
+        "15:03:44",
+        "anonymous",
+        "203.0.113.58",
+        "GET",
+        "clients/acme-uk/board-pack-q2.xlsx",
+        "200",
+        "1.4 MB"
+       ],
+       [
+        "15:03:46",
+        "anonymous",
+        "203.0.113.58",
+        "GET",
+        "clients/acme-uk/audit-findings.pdf",
+        "200",
+        "880 KB"
+       ],
+       [
+        "15:03:51",
+        "anonymous",
+        "203.0.113.58",
+        "GET",
+        "clients/acme-uk/board-pack-q3.xlsx",
+        "404",
+        "-"
+       ],
+       [
+        "15:04:02",
+        "anonymous",
+        "203.0.113.58",
+        "GET",
+        "clients/northwind/contracts.zip",
+        "200",
+        "12 MB"
+       ],
+       [
+        "15:04:29",
+        "anonymous",
+        "203.0.113.58",
+        "GET",
+        "clients/northwind/payroll-q2.csv",
+        "200",
+        "310 KB"
+       ],
+       [
+        "15:11:31",
+        "anonymous",
+        "198.51.100.201",
+        "LIST",
+        "clients/",
+        "200",
+        "-"
+       ],
+       [
+        "15:11:50",
+        "anonymous",
+        "198.51.100.201",
+        "GET",
+        "clients/northwind/contracts.zip",
+        "200",
+        "12 MB"
+       ],
+       [
+        "15:12:03",
+        "anonymous",
+        "198.51.100.201",
+        "GET",
+        "clients/acme-uk/audit-findings.pdf",
+        "200",
+        "880 KB"
+       ],
+       [
+        "15:12:30",
+        "anonymous",
+        "198.51.100.201",
+        "GET",
+        "internal/hr-review.csv",
+        "403",
+        "-"
+       ],
+       [
+        "15:30:06",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "GET",
+        "clients/acme-uk/audit-findings.pdf",
+        "200",
+        "880 KB"
+       ],
+       [
+        "16:05:19",
+        "anonymous",
+        "10.20.9.5",
+        "GET",
+        "clients/northwind/contracts.zip",
+        "200",
+        "12 MB"
+       ],
+       [
+        "16:44:37",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "PUT",
+        "q2/summary-v2.pdf",
+        "200",
+        "2.2 MB"
+       ],
+       [
+        "17:30:41",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "GET",
+        "q2/summary.pdf",
+        "200",
+        "2.1 MB"
+       ],
+       [
+        "18:20:03",
+        "anonymous",
+        "198.51.100.201",
+        "GET",
+        "internal/salaries.xlsx",
+        "403",
+        "-"
+       ],
+       [
+        "19:31:45",
+        "anonymous",
+        "10.20.9.5",
+        "LIST",
+        "clients/",
+        "200",
+        "-"
+       ],
+       [
+        "19:47:30",
+        "anonymous",
+        "203.0.113.58",
+        "GET",
+        "clients/acme-uk/board-pack-q2.xlsx",
+        "403",
+        "-"
+       ],
+       [
+        "20:15:22",
+        "anonymous",
+        "198.51.100.201",
+        "GET",
+        "clients/northwind/contracts.zip",
+        "403",
+        "-"
+       ],
+       [
+        "21:02:48",
+        "anonymous",
+        "203.0.113.58",
+        "LIST",
+        "clients/",
+        "403",
+        "-"
+       ],
+       [
+        "22:40:10",
+        "assumed-role/reports-app",
+        "10.20.4.8",
+        "GET",
+        "q2/summary-v2.pdf",
+        "200",
+        "2.2 MB"
+       ],
+       [
+        "23:15:33",
+        "assumed-role/backup-audit",
+        "10.20.6.2",
+        "LIST",
+        "(bucket root)",
+        "200",
+        "-"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Policy events for the same bucket",
+      "md": "The public policy was set at 14:22:31 UTC and removed at 19:47:09 UTC on 2026-08-05."
+     }
+    ],
+    "ans": [
+     12,
+     13,
+     15,
+     16,
+     18,
+     19
+    ],
+    "model": "requester:anonymous AND operation:GET AND status:200 AND NOT src_ip:10.*",
+    "why": "Six rows: anonymous GET requests that returned a file with status 200, from two external addresses, 203.0.113.58 and 198.51.100.201. Two of the files were read twice, and each read counts. All six fall inside the exposure window, which runs from 14:22 to 19:47 UTC, from when the policy was set to when it was deleted; before and after it an anonymous request is refused with 403. A listing is not a file read. The 403 and 404 rows read nothing. The data-eng role at 14:22:58 is signed in, so it is not anonymous. The anonymous read at 16:05 came from 10.20.9.5, an internal address, so it is not an outsider.",
+    "n": 9,
+    "o": "Done when: your search returns each successful file read by an outsider while the bucket was public, and nothing else.",
+    "help": {
+     "why": "This count decides whether the client has a misconfiguration or a possible breach, and it feeds any notification decision.",
+     "h1": "Not every row is a file read, and not every reader is an outsider. Decide what a row must say in each column to count.",
+     "h3": "Take the question a phrase at a time and turn each phrase into a term: who asked, from where, what kind of request it was and how it ended. Run the search after each term and read the rows that are left. The policy events give the window: check the time of the first and the last row against its two ends."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the whole block"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "every column"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "pattern 4"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this on every public-exposure alert: searches the access log for what outsiders fetched while the door was open, because that count goes into the escalation.",
+     "job": "Type a search that returns each successful file read by an outsider while the bucket was public.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will search the bucket's access log for one kind of request.\nThe policy events give the two ends of the exposure. The access log gives what happened between them.\nAt the end the number of rows is a figure you could hand to an incident lead."
+      },
+      {
+       "k": "where",
+       "x": "This block sits under the log.\nRead what each line of it says and what it is about.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "This is the table your search runs over. Its column names are the field names.\nDecide which columns could make a row count or not count, and what each must say.\nDo that before you type anything.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented table of file-share events, with fields `user`, `action` and `from`.\n`action:download AND NOT from:172.16.*` returns the downloads from outside that range: NOT drops the rows its term matches, and the star stands for the rest of the address.\nA term such as `user:guest` then keeps one kind of user."
+      },
+      {
+       "k": "you",
+       "x": "Turn each phrase of the question into a term, and run the search after each one.\nRead the rows that are left and ask of each: is this a file being read, did it succeed, and who read it from where?\nWhen every row passes, check your answer."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on a file-share table with fields `user`, `action`, `from` and `result`. Which search returns only the downloads by the guest user that worked and came from outside the office range 172.16.0.0/16?",
+      "opt": [
+       "user:guest AND action:download AND result:ok AND from:172.16.*",
+       "user:guest AND action:download AND NOT result:ok AND NOT from:172.16.*",
+       "user:guest AND action:download AND result:ok AND NOT from:172.16.*",
+       "user:guest OR action:download OR result:ok OR NOT from:172.16.*"
+      ],
+      "key": 2,
+      "yes": "Every phrase of the question is one term, all joined with AND, and NOT drops the office addresses. The others keep the office range, keep the failures, or return any row that passes one test.",
+      "no": "Match each phrase of the question to a term. Then check which rows the term on the address keeps, and how the terms are joined."
+     }
+    }
+   },
+   {
+    "kind": "pick",
+    "pts": 6,
+    "t": "Pick the one sentence in the finding that turns this from a misconfiguration ticket into a potential breach.",
+    "opt": [
+     "The policy was reverted at 19:47, so the exposure window is now closed.",
+     "Anonymous addresses outside the company read client files in the window.",
+     "The bucket holds client-confidential data, as its data-class tag says.",
+     "The change was made by an engineer, using the role they normally use.",
+     "There was no change ticket and no approved window for the change."
+    ],
+    "ans": 1,
+    "why": "A misconfiguration is a bucket that was open. A breach is a bucket that was open and read by people who should not have read it, and the access log shows exactly that. The other sentences are true of both cases, and a closed window alone does not undo what was read.",
+    "n": 10,
+    "o": "Done when: you have picked the one sentence the finding should lead with.",
+    "help": {
+     "why": "The line between a ticket and a breach is one fact. Knowing which fact lets you put it first in the finding.",
+     "h1": "Which sentence would not be true if nobody had found the bucket?",
+     "h3": "Imagine the same bucket, same policy, same hours, but an empty access log. Go through the options and strike every sentence that would still be true in that case. What remains is the difference the chapter describes between the two outcomes."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the five patterns"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when writing up an exposure: they put first the one fact that decides whether the client has a setting to fix or a possible breach to report.",
+     "job": "Pick the single sentence that changes the kind of problem the finding describes.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick one sentence out of five.\nAll five may be true of this bucket.\nAt the end you have named the one fact that the whole finding should lead with."
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` in the chapter reading.\nIt describes five patterns of cloud alert and what an analyst checks for each.\nHold the five sentences against it.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a finding about an inbox rule lists five true sentences.\n'A rule exists on the mailbox' would also be true of a harmless rule, so it cannot be the one.\n'Replies about payment are deleted unread' would not be true of a harmless rule, so it is the one."
+      },
+      {
+       "k": "you",
+       "x": "Read the five sentences once without choosing.\nFor each, imagine the same bucket with a quieter story, and ask whether the sentence still holds.\nChoose by that test."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A finding on a stolen-key alert lists five sentences. Which ONE would be false if the key's use were a harmless scheduled job?",
+      "opt": [
+       "The key was kept in the company's secret vault, as policy says.",
+       "The calls succeeded and returned the data that was asked for.",
+       "The key belongs to a service account that the build team owns.",
+       "The calls came from an address the job's runner had never used.",
+       "The calls were made with the official command line tool, version 2."
+      ],
+      "key": 3,
+      "yes": "A harmless job runs from its usual runner, so a new address would not be true of it. The vault, the service account, the success and the official tool would all be true of a harmless job too.",
+      "no": "Test each sentence: would it also be true of a harmless job? Keep only the one that would not."
+     }
+    }
+   },
+   {
+    "kind": "pick",
+    "pts": 5,
+    "t": "Pick the containment for the bucket.",
+    "opt": [
+     "Delete the bucket and everything in it so that nothing more can be read, then tell the incident lead that the exposure is over and the case can close.",
+     "Turn on Block Public Access for the bucket, keep it and its access logs as evidence, and pass the six external reads to the incident lead.",
+     "Reset j.okoye's password, sign them out of every session and device, and close the alert at once because the public policy has already been removed.",
+     "Isolate j.okoye's laptop so that no more policy changes can be made from it, and leave the bucket exactly as it is until someone asks for a change."
+    ],
+    "ans": 1,
+    "why": "Deleting the bucket destroys the data and the evidence of what was read. A password reset or an isolated laptop changes nothing on the bucket and does not account for what outsiders already read, and the policy having been removed is not a reason to close. Blocking public access, keeping the logs and passing on the six reads closes the exposure and keeps the facts the notification decision needs.",
+    "n": 11,
+    "o": "Done when: the action you chose closes the exposure and keeps what is needed to decide on notification.",
+    "help": {
+     "why": "Containment that destroys the record of what was read leaves the client unable to say what was lost.",
+     "h1": "Ask of each option: does it act on the bucket's setting, and what does it do to the evidence?",
+     "h3": "Name what the exposure was: a setting on a storage resource. Strike options that act on something else. Of those left, ask what happens to the data and to the log of who read it. Use the chapter's containment verbs to check your choice."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the whole section"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the list as a whole"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when recommending containment for an exposed storage resource: the action must close the exposure and leave the evidence standing for whoever decides on notification.",
+     "job": "Choose the one containment action for the exposed bucket, from the four options.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose one containment action from the four options.\nThe bucket is the one you judged in the steps before this.\nFor each option, ask two things: what does it stop, and what does it cost?"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` in the chapter reading.\nIt sets out how a cloud case differs from an endpoint one.\nUse it to check an option once you have thought it through.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a printer on the guest Wi-Fi is sending large uploads to an outside address.\nOne option is to unplug it. You write two short notes beside it.\nStops: the uploads. Costs: no printing in that office until Thursday."
+      },
+      {
+       "k": "you",
+       "x": "Recall what you found about the bucket in the last three steps.\nBeside each option write what it stops and what it costs.\nThen choose the option you could carry out today and defend."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another case. A nightly export that finance relies on writes customer lists to a shared folder. Three days ago a contractor group was added to that folder by mistake, and its members have opened it since. Which containment fits?",
+      "opt": [
+       "Stop the nightly export for a month, so that no new lists reach the folder while the team decides who sees them.",
+       "Move the folder to another drive and keep its permissions, so that the lists are away from the usual path.",
+       "Remove the contractor group from the folder's permissions, so that the lists stay private and the export keeps running.",
+       "Ask the contractor team lead to tell the team not to open the folder again, so that no access change disturbs finance."
+      ],
+      "key": 2,
+      "yes": "The access comes from the group's place on the folder, so taking the group off ends it while finance carries on. Pausing the export or moving the folder leaves the group's access, and a message depends on people choosing to comply.",
+      "no": "Ask what each option stops and what it breaks. After each one, who can still open the folder?"
+     }
+    }
+   },
+   {
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Triage this alert. Compare the two sign-ins with the baseline, then give your verdict, whether it escalates, and the technique you can support.",
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "A06",
+       "title": "Sign-in with no MFA prompt from a new network and device",
+       "severity": "High",
+       "time": "2026-08-06T06:41:19Z",
+       "source": "Entra sign-in",
+       "user": "k.osei",
+       "tenant": "cloudtech",
+       "fields": {
+        "ip": "203.0.113.140",
+        "asn": "AS64501 (hosting provider)"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sign-ins for k.osei, 2026-08-06 UTC",
+      "h": [
+       "Time",
+       "Address",
+       "Device",
+       "MFA",
+       "Session ID",
+       "Result"
+      ],
+      "r": [
+       [
+        "06:02:11",
+        "192.0.2.25 (office)",
+        "d-7712, Windows 11, compliant",
+        "Passed",
+        "s-9a41",
+        "Success"
+       ],
+       [
+        "06:41:19",
+        "203.0.113.140 (AS64501, hosting)",
+        "Unregistered, Linux",
+        "Not asked",
+        "s-9a41",
+        "Success"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "k.osei, 90-day baseline",
+      "md": "Windows 11 laptop d-7712 only. Addresses are the office range or the home ISP (AS64502). Never a hosting provider, never Linux."
+     },
+     {
+      "type": "table",
+      "title": "Unified Audit Log, k.osei, after the second sign-in",
+      "h": [
+       "Time (UTC)",
+       "Operation",
+       "Count",
+       "Source"
+      ],
+      "r": [
+       [
+        "06:44 to 06:52",
+        "MailItemsAccessed",
+        "300",
+        "203.0.113.140"
+       ],
+       [
+        "06:50 to 06:58",
+        "FileDownloaded",
+        "60",
+        "203.0.113.140"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1528 Steal Application Access Token",
+     "T1098.002 Additional Email Delegate Permissions",
+     "T1078.004 Cloud Accounts",
+     "T1530 Data from Cloud Storage",
+     "T1550.004 Web Session Cookie",
+     "T1098.003 Additional Cloud Roles",
+     "T1539 Steal Web Session Cookie"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1550.004"
+     ]
+    },
+    "why": "The same session ID, s-9a41, was used from the office laptop and then from an unregistered Linux machine on a hosting network, with no MFA prompt because the session already existed. The new session read 300 mail items and downloaded 60 files straight away. It would change if the second device were registered to k.osei or the address were a known VPN. T1550.004 names the replay of the session cookie; T1539, the theft of it, is not shown by these rows. The chapter's containment for this pattern is revocation of the session, so that is what the escalation asks for.",
+    "n": 12,
+    "o": "Done when: your verdict explains how a second sign-in succeeded with no MFA prompt, using the two rows and the baseline.",
+    "help": {
+     "why": "This pattern has no failed logons and no prompts, so nothing looks wrong unless you compare device, network and session.",
+     "h1": "Compare the two rows column by column. One column should not be able to match.",
+     "h3": "Set the two sign-ins side by side. Which columns differ, and which one is identical when it should not be? Compare the second row's device and network with the 90-day baseline. Ask why MFA was not asked. Then read what was done in the minutes after. Then name what you are looking at, and tick the technique that fits."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "all six columns of both rows"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "which devices and networks are normal"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "all five patterns, to see which one the rows match"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a sign-in alert shows a success with no failure and no prompt: they compare it with the sign-in before it and with the user's baseline, column by column.",
+     "job": "Record a verdict, an escalation decision and the technique you can support for the sign-in alert.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage `A06`, which rests on two sign-ins and what happened after them.\nThe alert fires on the second. Whether it is hostile depends on how the two rows relate to each other and to the user's normal pattern.\nAt the end the alert is settled on the rows, not on the title."
+      },
+      {
+       "k": "where",
+       "x": "In the sign-ins table, read the two rows column by column.\nNote what each column says in each row.\n`MFA` says what the user was asked at each one.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The baseline says which devices and networks are normal for this user over 90 days.\nHold each row's `Device` and `Address` against it.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "The audit log rows show what happened after the second sign-in: the operation, how many, and from where.\nRead them last, as the consequence.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a user signs in at 09:00 from the London office and at 09:20 from Sydney. Both rows say Success.\nBoth are real records. What decides it is whether one person could be in both places, whether the second device is known, and what the second sign-in did next.\nCheck each of those three against the baseline before you give a verdict."
+      },
+      {
+       "k": "you",
+       "x": "Read the two rows column by column and write down what each says.\nThen hold each against the baseline and read what happened after the second.\nAnswer two questions: did the activity happen, and was it expected? Escalate if someone with more authority must act.\nChoose a technique from the options that the rows support."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: a rule raised 'New access key created' for svc-report. The log line it matched is a read-only listing of keys, run by a.rahman. The words CreateAccessKey appear only in the name of a saved search he used. No key was created and no setting changed. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "B51",
+        "title": "New access key created",
+        "severity": "Medium",
+        "time": "2026-09-14T09:12:30Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "The title says a key was created, but the line is only a listing, and the matching words sit inside a search name. What the alert claims did not happen.",
+      "no": "Ask what the log line really is. Does it show a key being created, or something else? Then look at what the matched words belong to."
+     }
+    }
+   }
+  ]
+ },
+ "written": [
+  "The queue of 12 alerts (A01 to A12), their users, apps, accounts, times and all record, history, access-log and sign-in data: the chapter gives the counts and the seeded cases but no alerts.",
+  "A different app ('Meeting Notes Pro', users p.lindqvist, r.adeyemi, h.park, m.silva, w.baker) for the consent campaign, so the lab is not a repeat of the chapter's 'Email Insights Pro' worked example; the unverified publisher, scopes, hosting ASN and post-consent behaviour follow the chapter's example. The documentation ASNs AS64500 to AS64502 are used for external networks.",
+  "The hostile role assumption (A08), the terraform look-alike (A09), the public bucket with access during the window (A10), the pen-test bucket (A11), the lifecycle deletions (A12), the verified-publisher app (A03), the travelling user (A07) and the token replay (A06): written to match the chapter's seeded list, using 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 for external addresses and AWS-style placeholder account numbers.",
+  "A12 and A07 and the benign look-alikes A03 and A11 appear in the queue and in the grouping table but are not scored on their own: a lab is limited to 12 steps, so verdict steps cover the five alerts that carry points (the campaign alert, the hostile role, terraform, the bucket, the token replay).",
+  "Task 2's containment plans became two pick steps (the OAuth incident and the bucket); the token-replay containment (revocation) is explained in that step's feedback only. The single sentence of task 3 became a pick, and the exposure window and the count of reads became a fill step. The tasks' 'wrong-verb trap' is the pick's wrong options (password reset for the app, deleting the bucket).",
+  "Task 4's baseline write-up became a multi step comparing A08 with A09, because the platform cannot grade a free paragraph for 10 points.",
+  "Desk build (15 Dec 2026): a 'Show me how' guide on all 12 steps. Step 1 changed from read-and-tick to a 4-point fill on the queue (CloudTrail count, the repeated app, the bucket with deleted objects, the user with no MFA prompt); the points came from step 4 (20 to 16) and the rubric moved 4 from 'Cloud-native containment' to 'Incident grouping'. Step 2's instruction now asks for the one technique that names how the app got in. Step 4: the hosting network AS64500 added to the facts box, the 'delete the mailboxes' option replaced by 'block the hosting network', two wrong options lengthened. Step 6: history table retitled 200 days to agree with its '200 nights' row. Step 7: the option about command line or SDK (not in the table) replaced by a false statement about the role never having been assumed. Step 9: the third box and the instruction now ask for file reads, counting every request (the old wording 'objects read' also fitted 4), and more answer forms are accepted. Step 11: the three wrong options rewritten to the length and shape of the right one. 'Why' notes on steps 2, 3, 4, 7, 9, 11 and 12 extended to cover the tempting wrong answers; step 12's now names revocation as the containment.",
+  "22 Dec 2026, step guides batch 4: every step has a job, cards as points and a practice item (how.try) on other material (Fenwick tenant: another queue, identity alerts, an inbox rule, a bucket policy that is not public, a hostile inbox rule, key events, an HR-system admin grant, a media bucket log, a stolen-key sentence pick, a key-rotation pick, a key-creation alert). No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "22 Dec 2026, step guides batch 4, round 1 verifier fixes: practice items rebuilt or restated for steps 2 to 12 (verdict practices carry their facts in q; practice cases: Fenwick inbox rule, same-address alerts, a machine sending out, a role trust edit, an audit trail switched off, two storage reads, an expired HR grant, a public-docs log, a new key); steps 4 and 11 cards give the method only. No question, option, key or points changed.",
+  "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 4 practice rebuilt (an open remote-admin port, wrong options of other kinds) and its reading card no longer calls the paragraph a menu; step 11 practice rebuilt (a folder shared by mistake, no delete option) and its cards no longer say what an option destroys; step 6 cards name the blocks to read and nothing else; step 7 practice uses two sign-ins with a reversed-numbers trap; step 9 practice counts successful outside reads like the step. No question, option, key or points changed.",
+  "23 Dec 2026, specialist and verifier fixes: token replay is now T1550.004 Web Session Cookie (T1539 for the theft) in the reading, the chapter's technique list and step 12, whose key changed from T1550.001 to T1550.004 (T1539 added as an option); the office address in step 12 is a public documentation address; the step 8 policy now lists s3:ListBucket on the bucket and s3:GetObject on the clients prefix. Guides: cards and read-first lines name sections and blocks without saying which row or paragraph settles the step; step 1 example and step 3 example rebuilt; step 2, 4, 10, 11 and 12 practice items rebuilt (no decoy of the step reused, no filler options, right option not the longest); step 11 job and cards no longer claim facts in the question. No step id, order, kind, points or number changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Repair round for V1-C11 (23 Dec 2026): the options of step 4, 10 and 11 were reworded to within about 10 percent of the right option's length, with no new fact beyond what the step already shows; the step 4 and step 11 practices were rewritten the same way (every option now has a concrete action and a stated benefit, and the step 4 wrong options now include a wrong network and a single blocked address); the step 7 options were evened out and its practice now uses two true but non-separating statements in place of a mirror pair, and the clause telling the learner not to tick a statement just because it is true was removed from its check line; the where cards of steps 7 and 8 and the source lines of steps 5 to 10 now name the Concepts section only; the done-when lines of steps 5, 8 and 10 state the outcome only; the step 5 where card and you card no longer say what a session reaches for first. No key, step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Step 9 changed from three fill boxes (window opened, window closed, count of reads) to a search the learner types and runs over the access log: same step number, same 9 points, and the same count, six. It is now all or nothing, where each box earned a third, and the two ends of the window are no longer typed: the feedback states them, and the hint has the learner check the first and last row against them. The access log grew from 11 rows to 32 and its columns became field names (time, requester, src_ip, operation, key, status, size; Result was split into status and size). The eleven old rows keep their facts. The 21 new rows are invented: internal reads and writes by reports-app, a backup-audit role listing the bucket, anonymous requests refused before and after the window, a 404 and a second listing inside it, the data-eng role reading a file from 192.0.2.10 just after the policy was set, and two anonymous requests from the internal address 10.20.9.5 inside the window, which are there so that 'external' has to be searched for. The instruction now says that addresses starting with 10. are CloudTech's own. Guide and practice item rewritten for a typed search, on a file-share table."
+ ]
+}

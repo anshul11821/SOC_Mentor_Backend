@@ -1,0 +1,86 @@
+{
+  "slots": {
+    "A": ["cloudtech-solutions-enterprise", "enterprise-shared-services-group", "american-media-networks-corp"],
+    "B": ["metropolitan-research-university", "learntech-educational-solutions"]
+  },
+  "clients": {
+    "cloudtech-solutions-enterprise": {
+      "name": "CloudTech Solutions Enterprise",
+      "name_short": "CloudTech Solutions",
+      "short": "CloudTech",
+      "camel": "CloudTech",
+      "label": "cloudtech-solutions-enterprise",
+      "domain": "cloudtech.example",
+      "corp_domain": "corp.cloudtech.example",
+      "host_prefix": "BER",
+      "host_style": "<site code>-<role>-<number>, the head office site code (card 01, 9.2 and 9.4: ber-ws-01); the chapter keeps its own role and number",
+      "netbios": "CLOUDTECH",
+      "stem": "ct",
+      "service_accounts": [],
+      "native_patterns": ["cloudtech", "(?<![A-Za-z0-9])CT-[A-Z]+-\\d+"]
+    },
+    "enterprise-shared-services-group": {
+      "name": "Enterprise Shared Services Group",
+      "name_short": "Enterprise Shared Services",
+      "short": "ESSG",
+      "camel": "Essg",
+      "label": "enterprise-shared-services-group",
+      "domain": "enterprise.example",
+      "corp_domain": "corp.enterprise.example",
+      "host_prefix": "BLR",
+      "host_style": "<site code>-<role>-<number>, the head office site code (card 17, 9.2 and 9.4: blr-col-01); the chapter keeps its own role and number",
+      "netbios": "ESSG",
+      "stem": "essg",
+      "service_accounts": [],
+      "native_patterns": ["essg", "enterprise shared services", "(?<![A-Za-z0-9])ESS-[A-Z]+-\\d+"]
+    },
+    "american-media-networks-corp": {
+      "name": "American Media Networks Corp",
+      "name_short": "American Media Networks",
+      "short": "American Media",
+      "camel": "AmericanMedia",
+      "label": "american-media-networks-corp",
+      "domain": "americanmedia.example",
+      "corp_domain": "corp.americanmedia.example",
+      "host_prefix": "BUD",
+      "host_style": "<site code>-<role>-<number>, the head office site code (card 39, 9.2 and 9.4: bud-ws-01); the chapter keeps its own role and number",
+      "netbios": "AMN",
+      "stem": "amn",
+      "service_accounts": [],
+      "native_patterns": ["american media", "american-media", "(?<![A-Za-z0-9])MEDIA-[A-Z]+-\\d+", "(?<![A-Za-z0-9])AMN-[A-Z]+-\\d+", "media-conn"]
+    },
+    "metropolitan-research-university": {
+      "name": "Metropolitan Research University",
+      "name_short": "Metropolitan Research",
+      "short": "Metropolitan",
+      "camel": "Metropolitan",
+      "label": "metropolitan-research-university",
+      "domain": "metropolitan.example",
+      "corp_domain": "corp.metropolitan.example",
+      "host_prefix": "WAW",
+      "host_style": "<site code>-<role>-<number>, the head office site code (card 35, 9.2 and 9.4: waw-fs-01); the chapter keeps its own role and number",
+      "netbios": "MRU",
+      "stem": "mru",
+      "service_accounts": [],
+      "native_patterns": ["metropolitan", "metrouni", "(?<![A-Za-z0-9])MRU-[A-Z]+-\\d+"]
+    },
+    "learntech-educational-solutions": {
+      "name": "LearnTech Educational Solutions",
+      "name_short": "LearnTech Educational",
+      "short": "LearnTech",
+      "camel": "LearnTech",
+      "label": "learntech-educational-solutions",
+      "domain": "learntech.example",
+      "corp_domain": "corp.learntech.example",
+      "host_prefix": "IST",
+      "host_style": "<site code>-<role>-<number>, the head office site code (card 36, 9.2 and 9.4: ist-col-01); the chapter keeps its own role and number",
+      "netbios": "LT",
+      "stem": "lt",
+      "service_accounts": ["svc-ltbackup"],
+      "native_patterns": ["learntech", "ltbackup", "ltconnect", "(?<![A-Za-z0-9])LT-[A-Z]+-\\d+", "(?<![A-Za-z0-9])LT\\\\"]
+    }
+  },
+  "written": [
+    "Client identities for the stage 2 renames: full name, short name, tenant label, mail domains, head office site code and NetBIOS or service-account stems. Names, labels, domains and site codes are copied from the five client cards (prompts 01, 17, 39, 35, 36, section 9.1 and 9.2). The short names, the NetBIOS prefixes (CLOUDTECH, ESSG, AMN, MRU, LT) and the service stems (ct, essg, amn, mru, lt) are ours, chosen to match how the chapters already write the native client; no card gives them."
+  ]
+}

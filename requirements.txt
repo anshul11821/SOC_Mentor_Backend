@@ -1,0 +1,7 @@
+# Pinned: CI and the server install exactly what was tested. Raise a pin on purpose, then run the tests.
+fastapi==0.121.1          # needs >=0.121: Depends(scope="function") commits before the response is sent (app/core.py)
+pydantic==2.12.5
+uvicorn[standard]==0.38.0
+PyJWT==2.11.0
+httpx==0.28.1             # email (SendGrid) and the study assistant (Groq) over HTTPS; also the test client
+PyYAML==6.0.2             # the detection library reads the Sigma rules

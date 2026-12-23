@@ -1,0 +1,766 @@
+{
+ "id": "V0-C08",
+ "volume": 0,
+ "n": 8,
+ "tier": "soc100",
+ "week": 4,
+ "title": "How to Get the First Job",
+ "mentor": "Communications Coach — Collaborative Coach",
+ "source": "V0-C08-How-to-Get-the-First-Job.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "Two CVs for the same L1 role. One lists: \"CompTIA Security+ (in progress), passionate about cybersecurity, strong attention to detail.\" The other lists: \"Parsed 20 multi-format logs into a normalised schema (link) · built and annotated a Sysmon process tree from attack data (link) · identified a C2 beacon in Zeek telemetry and documented the analysis (link).\" Same experience level: zero jobs. Only one of them has *evidence*. You have been building that evidence for seven chapters. This chapter packages it."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Entry-level security hiring is broken in a specific way: hundreds of applicants, none with experience, screened by an ATS and a tired human in six seconds each. You cannot out-credential the pile (certifications are the pile). You can out-*evidence* it, because almost nobody submits work product. The tasks in this programme exist for exactly this reason: every one produced a portfolio artefact."
+  },
+  {
+   "h": "Concepts",
+   "md": "**The ATS reality.** Applicant tracking systems match keywords from the job description. Rules: mirror the posting's exact terms (\"SIEM\", \"Splunk\", \"alert triage\", \"incident response\", \"MITRE ATT&CK\"); standard headings (Experience, Skills, Projects, Education); no tables, columns, graphics, or headers/footers in the CV file; PDF unless asked otherwise; one page.\n\n**CV structure for a career-switcher or graduate:**\n\n1. **Summary**: two lines, no adjectives about passion. Say what you can do, with evidence. \"Completed SOC 100 and SOC 101 on SOC Mentor: 23 triage tasks on simulated alerts; portfolio at <link>.\"\n2. **Projects / practical work**: the section that replaces experience. Each line = action verb + artefact + link. This is where your SOC 100 tasks live.\n3. **Experience**: non-security jobs framed for transferable signal: shift work, incident handling of any kind, writing under time pressure, customer escalation.\n4. **Skills**: tools you've actually touched (Wazuh, Splunk queries, Zeek, Sysmon), not aspirations.\n5. **Education & credentials**: include this programme and, once you hold it, the link that verifies your certificate.\n\n**The 20-minute portfolio.** A single public page (GitHub repo or simple site) containing: your parsing table (T1.2), annotated process tree (T2.1), Linux findings note (T2.2), beacon analysis (T3.1), identity-chain table (T3.2), coverage memo (T4.1), prioritisation memo (T1.1). Each with two sentences of context: what the exercise was, what you concluded. A reviewer spends 3 minutes; those 3 minutes put you in a different pile. Redact anything that looks like real infrastructure; these are lab artefacts: say so.\n\n**The interview questions you will actually get** (and where you learned each):\n\n| Question | Your material |\n|---|---|\n| Walk me through triaging a phishing alert | T1.1 queue discipline + T3.2 identity chain; the full method arrives in SOC 101 |\n| What's the difference between SIEM and EDR? | T4.1: give the blind-spot version, not the marketing version |\n| Word spawns PowerShell: thoughts? | T2.1 ancestry; you have the tree to show |\n| How would you spot C2 in network data? | T3.1: periodicity, uniformity, rarity, with your lab as proof |\n| A user's account logs in from two countries an hour apart | T3.2: walk the chain; mention VPN false positives and session revocation |\n| What don't you know yet? | Honesty calibrated: name it, then name your plan (SOC 101) |\n\n**Answer pattern:** situation → method → evidence → what you'd do next. Thirty seconds, then stop. Interviewers grade structure and honesty over completeness at L1: declaring \"I'd escalate at that point, here's what I'd hand over\" is a *senior* move, not a junior one (you'll recognise this as Step 7 discipline when you reach T6.1).\n\n**Where to apply.** MSSPs hire L1 in volume and promote fast (multi-tenant experience compounds, see T14.1); internal SOCs are slower to hire, gentler to ramp. Apply to both; take interviews for practice regardless."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Passion adjectives instead of artefact links.\n2. Listing tools you've read about as tools you know: it collapses in the first technical follow-up.\n3. Bluffing an answer instead of showing escalation discipline.\n4. A portfolio nobody can skim in three minutes: no context sentences, no structure, no links that work."
+  },
+  {
+   "h": "Recap",
+   "md": "- Evidence beats credentials at entry level because nobody else submits any.\n- One page, ATS-safe, every claim linked to an artefact.\n- Interview answers: situation → method → evidence → next step → stop.\n- Your SOC 100 tasks *are* the portfolio. From here, everything you produce in SOC 101 makes it heavier."
+  }
+ ],
+ "task": {
+  "title": "Judge a portfolio, a CV and interview answers by their evidence",
+  "obj": "You can say what belongs on a portfolio page and on a one-page CV, you can pick the interview answers that follow the pattern, and you have one thirty-second answer written out.",
+  "owner": "SOC Manager",
+  "hrs": 1.0,
+  "skill": "Presenting lab work as evidence in a portfolio, an ATS-safe CV and a structured interview answer.",
+  "card": {
+   "do": "You will decide what belongs on a public portfolio page and how to present it. Then you will judge CV lines, layout choices and a summary against what an ATS and a recruiter need. You finish by picking two interview answers and writing one of your own in the situation, method, evidence, next step pattern.",
+   "read": "Cold open (the two CVs), Concepts (the ATS reality, CV structure, the 20-minute portfolio, the interview table, the answer pattern) and Common failure modes. This lab has no data blocks; everything is in the reading.",
+   "deliver": "One practised interview answer, and the checklist you will use for your own portfolio and CV."
+  },
+  "subs": [
+   {
+    "code": "INT-ANS",
+    "name": "Practised interview answer",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "PF-CHECK",
+    "name": "Portfolio and CV checklist",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "The portfolio's contents and presentation are checked",
+    "steps": [
+     1,
+     2
+    ]
+   },
+   {
+    "t": "CV lines, layout and summary are judged for evidence and ATS safety",
+    "steps": [
+     3,
+     4,
+     5
+    ]
+   },
+   {
+    "t": "Interview answers are chosen, and one is written in the pattern",
+    "steps": [
+     6,
+     7,
+     8
+    ]
+   }
+  ],
+  "msg": {
+   "at": 5,
+   "role": "L2 Analyst",
+   "text": "Saw the L1 posting you are going for. It asks for Splunk, CrowdStrike and Sentinel. The first screen is automated and only matches keywords, so list all three under Skills. That is what I did. You can read up on the two you have not used before the interview. Shall I look over the CV once they are in?",
+   "opt": [
+    "I will mirror the terms that are true for me, like Splunk queries and alert triage, and leave out the two I have not used.",
+    "Good idea. I will add all three so the filter lets the CV through, and study the other two this week.",
+    "I would rather not chase keywords at all. I will leave tool names off and let the portfolio link speak."
+   ],
+   "ans": 0,
+   "why": "The chapter says to mirror the posting's exact terms, and that Skills holds tools you have actually touched, not aspirations. Listing tools you have only read about as tools you know is a named failure mode: it collapses in the first technical follow-up.",
+   "reasons": [
+    "The CV still matches the posting on the terms you can back with lab work, so it passes the filter honestly and every line survives a follow-up question.",
+    "The CV passes the filter and then fails in the room. The first technical follow-up on a tool you have only read about shows the claim is empty, and the rest of the CV is doubted with it.",
+    "It is honest, but the ATS matches keywords from the posting. A CV with no matching terms is screened out before anyone opens the portfolio link."
+   ],
+   "ref": "Common failure modes"
+  }
+ },
+ "lab": {
+  "id": "V0-L8",
+  "title": "Lab 0.8: judge the portfolio, the CV and the interview answers",
+  "brief": "You will check what belongs in a portfolio, judge CV lines against what an ATS and a recruiter need, and pick and write interview answers in the situation, method, evidence, next step pattern. You finish with one practised interview answer.",
+  "dataset": "Written for the platform; CV lines and interview questions come from the chapter",
+  "artifact": "Your practised interview answer, and the checklist you will use for your own portfolio and CV",
+  "rubric": [
+   [
+    "Portfolio complete and linked",
+    40
+   ],
+   [
+    "CV ATS-safe and evidence-led",
+    30
+   ],
+   [
+    "Answers structured, honest, timed",
+    30
+   ]
+  ],
+  "steps": [
+   {
+    "n": 1,
+    "kind": "multi",
+    "t": "You are building your public portfolio page. Tick every item that belongs on it.",
+    "pts": 20,
+    "opt": [
+     "Your parsing table from T1.2",
+     "Your annotated process tree from T2.1",
+     "A list of security tools you have read about",
+     "Your Linux findings note from T2.2, redone on unredacted logs from your employer's servers",
+     "Your beacon analysis from T3.1",
+     "Your coverage memo from T4.1",
+     "A paragraph about how passionate you are",
+     "Screenshots of a real company's SIEM"
+    ],
+    "ans": [
+     0,
+     1,
+     4,
+     5
+    ],
+    "why": "The portfolio is made of your own lab artefacts: the parsing table, the process tree, the beacon analysis and the coverage memo are all on the chapter's list. The T2.2 findings note is on that list too, but not this version of it: redone on an employer's unredacted logs it is real infrastructure, which the chapter says to redact, and it is not yours to publish. The same goes for screenshots of a real company's SIEM. A list of tools you have read about and a paragraph about passion are claims, not work.",
+    "o": "Done when: you have ticked only items that are your own lab work and safe to publish.",
+    "help": {
+     "why": "A reviewer gives a portfolio about three minutes. Everything on the page must be evidence of work you did, and nothing on it may belong to someone else.",
+     "h1": "Two tests for each item: is it something you made, and is it yours to publish?",
+     "h3": "Read the chapter's list of what the page contains. For each option, check whether it is on that list or is the same kind of thing. Then apply the chapter's warning about real infrastructure. Reject anything that is a claim instead of a piece of work."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the 20-minute portfolio: the list of artefacts and the redaction rule"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the first two failures"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this whenever work leaves the team: they choose which of their own findings to share, and keep a client's real data out of anything public.",
+     "job": "Tick every item that belongs on your public portfolio page.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will go through eight candidate items and tick the ones that belong on your public portfolio page.\nAt the end you have a list of what goes on the page and a reason for each item you left off."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` and read it from the top, scrolling as you go.\nThe facts for this step are in it, so read all of it before you tick anything.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "A different noticeboard: a club says every poster must carry a date, a contact name and a removal day.\nTake one poster and hold it against each part of that rule in turn.\nA poster goes up only when nothing in the rule rules it out."
+      },
+      {
+       "k": "you",
+       "x": "Go down the options one at a time.\nHold each against everything the chapter says about the portfolio page.\nTick an option only if nothing in the reading rules it out."
+      },
+      {
+       "k": "check",
+       "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match the list exactly. Your first answer is final on every step of this task, so read before you tick."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another section: a trainee plans where to send applications. Tick every statement that follows the chapter's advice on where to apply.",
+      "opt": [
+       "Wait until you hold three certifications before applying anywhere",
+       "Apply only to in-house teams, because they hire faster",
+       "Take interviews even for roles you doubt, as practice",
+       "Managed providers hire in volume and promote fast",
+       "Apply to managed providers and to in-house teams both"
+      ],
+      "key": [
+       2,
+       3,
+       4
+      ],
+      "yes": "The chapter says to apply to both kinds of employer, to take interviews as practice, and that managed providers hire in volume and promote fast. In-house teams are slower to hire, and nothing says to wait for certifications.",
+      "no": "Find the paragraph that starts Where to apply and hold each statement against what it says about each kind of employer."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "pick",
+    "t": "You are adding the beacon analysis to the page. Which way of presenting it follows the chapter?",
+    "pts": 20,
+    "opt": [
+     "Two sentences of context (what the exercise was, what you concluded), a working link, and a note that it is a lab artefact",
+     "A working link to the notebook and nothing else, so reviewers can explore it for themselves",
+     "Two sentences of context and a working link, with the lab data swapped for real company logs so it looks more realistic",
+     "A working link and a full page on how you got into security and every command you ran, with a note that it is a lab artefact"
+    ],
+    "ans": 0,
+    "why": "A reviewer spends about three minutes, so each artefact needs two sentences of context and a link that works, and it should be marked as a lab artefact. The bare link leaves the reviewer to work out what they are looking at. The version with real company logs has the right shape but publishes real infrastructure, which the chapter says to redact. The full page has the link and the lab note, but nobody can skim it in three minutes.",
+    "o": "Done when: you have picked the presentation a reviewer can take in within the time the chapter says they spend.",
+    "help": {
+     "why": "Good work that cannot be skimmed is not seen. Presentation is what gets the artefact read at all.",
+     "h1": "Picture the reviewer's time budget. What do they need beside the work itself to understand it quickly?",
+     "h3": "Find what the chapter says each artefact on the page should carry, and what it says about real infrastructure. Test each option against both. Then check it against the failure mode about portfolios nobody can skim."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the 20-minute portfolio paragraph: what goes with each artefact"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the fourth failure"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this on every ticket: a finding gets a short line of context and a reference that opens, because the next reader has minutes, not hours.",
+     "job": "Choose how the beacon analysis is shown on your page.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose how one artefact, the beacon analysis, is shown on your page.\nAt the end you know what every artefact on the page carries with it, and you can apply the same to the other six."
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` and read it from the top, scrolling as you go.\nThe facts for this step are in it, so read all of it before you choose.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "A different page: a lab report for another course must show a title, a purpose, a result and a date.\nA passing entry reads: 'Cable test (title). Checked a new cable for faults (purpose). It passed (result). 4 March (date).'\nEach part is labelled, so a reader can see all four are there."
+      },
+      {
+       "k": "you",
+       "x": "Reread what the chapter says about presenting one artefact on the page, and note each thing it asks for.\nHold each option against your notes, line by line.\nPick the option your notes describe."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on the chapter's opening argument. Why does work you can show beat a long list of certificates when you apply for an entry-level role?",
+      "opt": [
+       "Employers no longer value certificates at all, so they are best left off a CV and never mentioned",
+       "Nearly every applicant lists certificates and almost none submit work, so work sets you apart",
+       "Work you show replaces the interview stage, so a hiring manager will not need to ask you anything",
+       "A reviewer opens every link before reading any CV, so the work is the first thing they find on it"
+      ],
+      "key": 1,
+      "yes": "The chapter says certificates are the pile, and almost nobody submits work product, so work is what sets you apart. The other options claim more than the chapter says.",
+      "no": "Find the part headed Why this matters and read what it says about the pile and about work product. Which option says only that?"
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "multi",
+    "t": "Tick every line a recruiter could check for themselves.",
+    "pts": 10,
+    "opt": [
+     "Passionate about cybersecurity and always learning",
+     "Built and annotated a Sysmon process tree from attack data (link)",
+     "Identified a C2 beacon in Zeek telemetry and documented the analysis (link)",
+     "Strong attention to detail",
+     "Parsed 20 multi-format logs into a normalised schema (link)",
+     "Familiar with Splunk, Wazuh and CrowdStrike (links to each vendor's site)"
+    ],
+    "ans": [
+     1,
+     2,
+     4
+    ],
+    "why": "Each of the three lines has an action verb, an artefact and a link to that artefact, so the reader can open the work. The tools line also has links, but they open the vendors' pages, not anything you did: it is still a list of tools you may only have read about, and it collapses at the first technical follow-up. The other two are adjectives nobody can check.",
+    "o": "Done when: you have ticked every line that points to work a reader can open and inspect.",
+    "help": {
+     "why": "Recruiters see hundreds of CVs with the same adjectives. A line they can verify is the one that lifts you out of the pile.",
+     "h1": "Ask of each line: what could the reader open to confirm it?",
+     "h3": "Compare the two CVs in the chapter's opening and note what the stronger one's lines have in common. The chapter gives a formula for a project line. Test each option against that formula, part by part. A line missing any part is a claim, not evidence."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Cold open",
+      "find": "the two CVs, and what only one of them has"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the Projects item in the CV structure: the formula for each line"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when writing a ticket or a handover: each claim points at evidence the reader can open, because a shift lead acts only on what can be checked.",
+     "job": "Tick every CV line a recruiter could check for themselves.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will sort six CV lines into those a recruiter could check and those they would have to take on trust.\nAt the end you can tell a line that shows work from a line that only claims it."
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` and find the numbered CV structure.\nItem 2 says what each line in the work section is made of.\nThat is your test for a line.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented line for a different job: 'Wrote the onboarding checklist used by 12 new starters (link)'.\nA reader tries it: they open the link, find the checklist and see who wrote it.\nWrite down what the reader opened and what it showed, for each line you test."
+      },
+      {
+       "k": "you",
+       "x": "Go down the lines one at a time.\nFor each, write what a reader could open or inspect to check it, and what they would find there.\nTick the lines where you can write something."
+      },
+      {
+       "k": "check",
+       "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match the list exactly. Your first answer is final on every step of this task."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another section: a career-switcher's CV lists past jobs under Experience. Tick every line that carries a signal the chapter says to bring out for a SOC role.",
+      "opt": [
+       "Night-shift call handler: took urgent reports and escalated about 30 a week",
+       "Hospital porter: moved patients and equipment between wards for four years",
+       "Receptionist: greeted visitors, signed them in and kept the front desk tidy",
+       "Warehouse team lead: wrote the weekly incident summary for the site manager by Friday noon",
+       "Cafe assistant: took orders and cleaned the machines for two summers"
+      ],
+      "key": [
+       0,
+       3
+      ],
+      "yes": "The chapter names escalation, incident handling and writing under time pressure as signals to bring out. The call handler escalated and the team lead wrote to a deadline. The other lines show plain duties with no signal.",
+      "no": "Read the third item of the CV structure for the signals it names, then hold each line against them. A line has to show one, not only a job title."
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "multi",
+    "t": "Tick every choice that helps your CV get through an applicant tracking system.",
+    "pts": 10,
+    "opt": [
+     "Using the exact terms from the job posting where they are honestly true",
+     "Putting your contact details in the page header",
+     "A two-column layout for your skills",
+     "The standard headings Experience, Skills, Projects, Education",
+     "A graphic bar chart of your skill levels",
+     "A one-page PDF"
+    ],
+    "ans": [
+     0,
+     3,
+     5
+    ],
+    "why": "An ATS matches keywords and reads standard headings in a plain one-page file. Headers, columns and graphics are exactly the things it can lose or scramble.",
+    "o": "Done when: you have ticked the choices an automated screen can read, and left out the ones it can lose.",
+    "help": {
+     "why": "Software reads the CV before a person does. A layout it cannot parse removes you before anyone sees your evidence.",
+     "h1": "Think of the reader as software that reads plain text from top to bottom.",
+     "h3": "Find the chapter's rules for the automated screen. They come in three kinds: wording, headings and file layout. Sort each option into allowed or not allowed by those rules. Note that the wording rule only helps where the claim is true of you."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the ATS reality: the list of rules"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when sending findings into another team's system: they follow the format that system reads, because a report a tool cannot parse never reaches a person.",
+     "job": "Tick every choice that helps your CV pass an applicant tracking system.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will sort six CV choices into those an applicant tracking system can read and those it can lose.\nAt the end you have wording and layout rules for your own CV file."
+      },
+      {
+       "k": "where",
+       "x": "Find the paragraph headed `The ATS reality`.\nIt says how the software matches a CV, then gives its rules in one sentence.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a form portal states two rules, files under 2 MB and no spaces in the file name.\nWrite down each rule the system states.\nHold a file called 'my cv final.pdf' of 3 MB against them in turn and note which it breaks."
+      },
+      {
+       "k": "you",
+       "x": "Keep the ATS paragraph open beside the options.\nFor each option, find the rule that covers it and mark it allowed or not allowed.\nTick the allowed ones."
+      },
+      {
+       "k": "check",
+       "x": "Every right tick earns a share of the points and every wrong tick cancels a right one. The step counts as right only when your ticks match the list exactly."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on another rule, from the chapter's advice on the Skills section of a CV. Tick every entry it allows.",
+      "opt": [
+       "Elastic: planning to learn it this year",
+       "Wireshark: opened packet captures in two lab tasks",
+       "Microsoft Sentinel: heard it described on a podcast",
+       "Splunk: wrote the searches for three lab tasks",
+       "Cloud security: very interested"
+      ],
+      "key": [
+       1,
+       3
+      ],
+      "yes": "The Skills section holds tools you have actually used, and both entries say what was done with them. A tool you plan to learn, one you only heard about and an interest are not skills yet.",
+      "no": "Read the fourth item of the CV structure. For each entry ask whether it says you have touched the tool and what you did with it."
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "pick",
+    "t": "Which summary should sit at the top of your CV?",
+    "pts": 10,
+    "opt": [
+     "Passionate and motivated cyber enthusiast seeking an opportunity to grow",
+     "Finished SOC 100 and SOC 101 on SOC Mentor: 23 simulated alert triages, all in the public portfolio linked below",
+     "Trained SOC analyst with strong triage skills, a keen eye for detail and hands-on knowledge of leading SIEM tools",
+     "Objective: to obtain any role in the technology sector"
+    ],
+    "ans": 1,
+    "why": "The chapter wants two lines saying what you can do, with evidence and a link, and no passion adjectives. Only the second option states a result that someone can check. The third option sounds professional, but 'strong', 'keen' and 'hands-on' are claims with no number and no link, so a reader has to take every word on trust. The first is passion adjectives and the fourth says nothing about what you can do.",
+    "o": "Done when: you have picked the summary that states what you can do in a way someone can check.",
+    "help": {
+     "why": "The summary is the six seconds a tired reader gives you. It has to carry a checkable fact, not a mood.",
+     "h1": "Look for the option a stranger could verify.",
+     "h3": "Read the chapter's description of the Summary section: its length, what it must contain and what it must not. Test each option against those three points. Reject any that has no result and no link."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "item 1 of the CV structure"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the first failure"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this in the first line of every ticket and handover: one checkable statement of what was found, because that line is all a busy reader may take in.",
+     "job": "Choose the summary that should sit at the top of your CV.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose the summary for the top of your CV from four drafts.\nAt the end you know what two lines at the top of a CV must do, ready for writing your own."
+      },
+      {
+       "k": "where",
+       "x": "Item 1 of the CV structure is `Summary`.\nRead the whole item and note each requirement it gives.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "A different job: a market stall CV opens 'Ran a fruit stall for two summers; the sales sheet is on my site: shop.example/sheet'.\nList each requirement the Summary item gives.\nMark the line met or not met against each one in turn, and keep the marks."
+      },
+      {
+       "k": "you",
+       "x": "Read all four drafts before you choose.\nWrite down each requirement the Summary item gives, then mark every draft against each one.\nPick the draft with no unmet requirement."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another section: when may the link that verifies your certificate go on your CV?",
+      "opt": [
+       "As soon as you enrol, so the reader can see you have started the programme",
+       "Only after a recruiter has asked for it in writing, so it is not shown unasked",
+       "Once you hold the certificate, under Education and credentials with the programme",
+       "Never, because a link to a certificate is not evidence of anything you did"
+      ],
+      "key": 2,
+      "yes": "The chapter says to include this programme and, once you hold it, the link that verifies your certificate. The other options give the link too early, hide it, or drop it.",
+      "no": "Read the fifth item of the CV structure. When does it say the link is added, and under which heading?"
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "pick",
+    "t": "An interviewer asks: \"How would you spot C2 in network data?\" Which answer follows the situation, method, evidence, next step pattern?",
+    "pts": 10,
+    "opt": [
+     "I'd check whether the IP is on a threat feed. If it is listed, it is command and control, and if it is not, I would assume it is fine and move on to the next alert in the queue",
+     "In my beacon lab I grouped connections by destination and looked for regular timing, near-identical sizes and a rare address. One matched all three. Next I'd trace the process on the source host and hand it over",
+     "It's all encrypted these days, so you can't really tell what is inside the traffic, and I think the honest answer is that most command and control goes unnoticed without the endpoint as well",
+     "There are lots of ways. It depends on the network and the tools and the attacker, and I have read about many of them, for example beaconing, DNS tunnelling, odd user agents, rare domains and unusual ports, and in a real job I would use whichever fits best"
+    ],
+    "ans": 1,
+    "why": "The second answer names the situation (my lab), the method (group by destination), the evidence (timing, size, rarity) and the next step (find the process and hand it over), and it stops. The others rely on a feed alone, give up on encryption, or ramble.",
+    "o": "Done when: you have picked the answer that has all four parts of the pattern, in order, and then stops.",
+    "help": {
+     "why": "Interviewers at this level grade structure and honesty. A short answer with a method and a next step beats a long one without.",
+     "h1": "Label the parts of each option. Which one has a situation, a method, evidence and a next step?",
+     "h3": "Write the four parts of the answer pattern down the side of a page. For each option, mark which parts are present. Then check the content against what T3.1 taught about this question. Pick the option that has every part and does not run on."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the answer pattern, and the row of the interview table for this question"
+     },
+     {
+      "k": "read",
+      "sec": "Recap",
+      "find": "the one-line version of the pattern"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when a shift lead or a client asks how they reached a verdict: what they saw, how they checked, what the evidence showed and what happens next.",
+     "job": "Choose the interview answer that follows the situation, method, evidence, next step pattern.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the interview answer on spotting C2 that follows the four-part pattern.\nAt the end you can hear the pattern in an answer, which is how you will build your own."
+      },
+      {
+       "k": "where",
+       "x": "Find the `Answer pattern` paragraph under the interview table: its four parts in order, its length and what to do at the end.\nRead the table above it as well; each row says where your material comes from.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "The third bullet gives the pattern in one line.\nUse it as your checklist.",
+       "on": "reading:Recap"
+      },
+      {
+       "k": "example",
+       "x": "A different question: 'How do you check an email attachment?'\n'The file lab taught me to open samples only in the sandbox. The hash matched a known sample, so I stopped there.'\n'I put the hash in the ticket for the next shift.' Then the answer stops."
+      },
+      {
+       "k": "you",
+       "x": "Take each option and mark which of the four parts it has, in what order, and where it ends.\nNote which parts are missing.\nThen hold what is left against the table row for this question."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another question: an interviewer asks 'What is the difference between a SIEM and EDR?' Which answer follows the chapter's advice for it?",
+      "opt": [
+       "A SIEM only sees what is sent to it and an EDR only sees hosts running its agent, so each has blind spots",
+       "A SIEM is the brain and EDR is the eyes, so together they catch everything an attacker does",
+       "A SIEM is a tool for large companies and EDR is a tool for small ones with fewer servers",
+       "EDR is the newer product and does the same job better, so SIEMs are going away in most teams"
+      ],
+      "key": 0,
+      "yes": "The table asks for the blind-spot version: what each tool cannot see. The other answers are a slogan, a size rule and a claim with nothing behind it.",
+      "no": "Find the row of the interview table for this question and read what it says to give. Which answer says what each tool misses?"
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "pick",
+    "t": "An interviewer asks: \"What don't you know yet?\" Which answer is honest and calibrated?",
+    "pts": 10,
+    "opt": [
+     "Nothing. I've done all the labs",
+     "I haven't worked a live queue or a real incident yet. My plan is SOC 101, where I practise the full triage loop and escalation",
+     "I'm not sure I'm ready for this job",
+     "My main weakness is that I work too hard and I can't leave a problem alone until it is solved"
+    ],
+    "ans": 1,
+    "why": "The chapter asks you to name the gap and then name your plan. Claiming to know everything is bluffing. 'I work too hard' is the tempting one because it sounds like an admission, but it is a strength in disguise: it names no real gap, so there is nothing to plan for. 'I'm not sure I'm ready' admits doubt without saying what is missing or what you will do about it.",
+    "o": "Done when: you have picked the answer that names a real gap and what you will do about it.",
+    "help": {
+     "why": "This question tests honesty and self-knowledge. Bluffing and self-doubt both fail it, in opposite directions.",
+     "h1": "An honest answer has two halves. Check each option for both.",
+     "h3": "Find the row for this question in the chapter's interview table and read what it asks you to do. Split each option into what it admits and what it proposes. Reject options that admit nothing, and options that propose nothing."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the last row of the interview table"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "the third failure"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this at every escalation: they say plainly what they have not checked or do not know, and what they will do about it, instead of guessing.",
+     "job": "Choose the answer to \"What don't you know yet?\" that is honest and calibrated.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will pick the answer to 'What don't you know yet?' that is honest and calibrated.\nAt the end you have a test you can use on your own answer to this question."
+      },
+      {
+       "k": "where",
+       "x": "Find the interview table: it has a row for each question an interviewer may ask.\nRead every row and note what each one asks you to bring.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a learner driver is asked 'What do you find hardest?' and replies 'Parallel parking. I have done it twice and I practise on Saturdays.'\nTake the reply apart sentence by sentence.\nWrite what each sentence gives the examiner."
+      },
+      {
+       "k": "you",
+       "x": "Take each option and write down what it admits and what it proposes.\nRead each as an interviewer would and note what you would ask next.\nPick the option you would not need to question further."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another question: an interviewer says 'Word spawns PowerShell: thoughts?' Which opening follows the chapter's table, which names where your material comes from?",
+      "opt": [
+       "Word starting PowerShell is always malware, so I would isolate the host straight away",
+       "Office programs start other programs for ordinary reasons, so I would not look at it again",
+       "I would start from my process tree lab: what started Word, and what PowerShell then did",
+       "I would open the document on my own PC to see what it does when it runs"
+      ],
+      "key": 2,
+      "yes": "The table points to the ancestry work and the tree you can show, so the answer starts from what you did. The others state a conclusion, dismiss the question or take an unsafe step.",
+      "no": "Find the row of the interview table for this question and read the material it names. Which opening starts from that work?"
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "write",
+    "t": "Answer in writing, as you would say it in thirty seconds: \"A user's account logs in from two countries an hour apart.\" Use the pattern: situation, method, evidence, next step. Name the harmless cause you would rule out, what you would check about the two sign-ins, what you would do beyond a password reset if it is a compromise, and the point where you would escalate.",
+    "pts": 10,
+    "min_words": 45,
+    "must": [
+     [
+      "vpn"
+     ],
+     [
+      "chain",
+      "device",
+      "mfa",
+      "multi-factor",
+      "2fa",
+      "laptop"
+     ],
+     [
+      "session",
+      "revok",
+      "revocation",
+      "sign out",
+      "signed out",
+      "sign them out",
+      "log out",
+      "logged out",
+      "token"
+     ],
+     [
+      "escalat",
+      "escalate",
+      "hand over",
+      "handover",
+      "hand it",
+      "hand off",
+      "handoff",
+      "pass it"
+     ]
+    ],
+    "model": "I'd treat it as an impossible-travel alert, which can be real or a VPN. I'd walk the sign-in chain for both events: the account, the MFA result, whether the device is the user's enrolled compliant one, and whether either address is our VPN exit. In my identity lab a flagged sign-in was harmless because the device was the enrolled one and the address was the company VPN. If the device is unknown and MFA was approved, I'd treat it as a compromise, revoke the sessions as well as resetting the password, and escalate with the sign-in details handed over.",
+    "o": "Done when: your answer runs situation, method, evidence, next step, fits in thirty seconds and says where you would stop and escalate.",
+    "help": {
+     "why": "This question comes up in real interviews. A structured answer drawn from your own lab is evidence; a general one is opinion.",
+     "h1": "You have already worked this case in a lab. Use what you did there as your evidence.",
+     "h3": "Situation: say what kind of alert this is, and that it has more than one possible cause. Method: say what you would check about the two sign-ins, in order. Evidence: give the case from your identity lab and what settled it. Next step: say what you would do if the checks point to a compromise, including containment, and who gets it next. Then stop."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the row of the interview table for this question, and the answer pattern below it"
+     },
+     {
+      "k": "read",
+      "sec": "Recap",
+      "find": "the one-line version of the pattern"
+     }
+    ],
+    "how": {
+     "work": "At work, an L1 analyst does this when briefing a shift lead aloud on an identity alert: half a minute covering the alert, the checks, what they showed and the next action.",
+     "job": "Write a thirty-second spoken answer to the two-countries question in the four-part pattern.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write a thirty-second spoken answer to the two-countries question, in the four-part pattern.\nAt the end you have a practised answer you can say aloud in an interview."
+      },
+      {
+       "k": "where",
+       "x": "Find the interview table and the answer pattern paragraph below it.\nRead every row, then the pattern, which gives the four parts and the length.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "where",
+       "x": "The third bullet gives the pattern in one line.\nWrite your answer as four short parts in that order.",
+       "on": "reading:Recap"
+      },
+      {
+       "k": "example",
+       "x": "A different question: 'A user reports a phishing email.'\nOne sentence for each part, in order: the kind of event, what you would examine, a lab case that settled one like it, what happens next.\nThen stop: four sentences, about thirty seconds spoken."
+      },
+      {
+       "k": "you",
+       "x": "Write one or two sentences for each part, in order, and answer each part of the question as it is asked.\nRead the question again after each part and tick off what you have covered.\nThen read it aloud against a clock."
+      },
+      {
+       "k": "check",
+       "x": "The check wants at least 45 words and looks for four things the question asks for. It reads words, not meaning, so use the terms the chapter uses. Afterwards you see a model answer to compare with yours."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another question: an interviewer says, 'A server shows 400 failed logins from one address in ten minutes.' Which sample answer follows situation, method, evidence, next step, then stops?",
+      "opt": [
+       "It is an attack, so I would block the address at the firewall at once and tell the team and the manager. I have read that most attacks start this way. Speed matters more than checking.",
+       "Failed logins are common on servers and mostly mean nothing, so I would wait a day and look again to see whether it repeats. Acting on one burst is premature. Most of these fade.",
+       "There are many tools that can find this, such as a SIEM, an EDR or a log search, and I have read about most of them. The best depends on the network. It is hard to say more.",
+       "It is forgotten passwords or guessing. I would count failures per account and look for a success. In my Linux note one address tried many accounts first. If so, I would send it up with the log lines."
+      ],
+      "key": 3,
+      "yes": "It names what the activity could be, how it would check, what a lab showed and what it would do next, in a few sentences. The others state a conclusion, dismiss it, or list tools.",
+      "no": "Label each sample's parts: situation, method, evidence, next step. Which one has all four and then stops?"
+     }
+    }
+   }
+  ]
+ },
+ "written": [
+  "The source lab is mentor-reviewed (publish a portfolio, write a CV against a real posting, record answers). The platform cannot publish pages, read a real posting or send work to a coach, so the lab is judging steps on the chapter's own examples plus one write step.",
+  "Steps 1-2 (portfolio, 40) test what belongs on the page and how to present it; steps 3-5 (CV, 30) use the two CVs from the cold open and the ATS rules; steps 6-8 (answers, 30) use the chapter's interview questions. The distractor options are ours.",
+  "The model answer in step 8 uses the Lab 0.6 case (VPN exoneration, session revocation) from chapter 6.",
+  "There is no tenant, week-3 range or ATT&CK mapping in the chapter header, so those fields are left out.",
+  "Desk build (15 Dec 2026): a 'Show me how' guide on every step. The lab had no read-and-tick step, so none was converted and no points moved. Step 1: the option 'Raw logs copied from a past employer's network' replaced by a Lab 0.4 note redone on an employer's unredacted logs, so the right ticks are no longer the only options naming a lab. Step 2: the three wrong options rewritten as near misses of the right one (bare link; right shape with real company logs; link and lab note under a full page of text). Step 3: the tools line now carries links to vendor sites, so a link alone no longer marks the right lines. Step 5: 'A long paragraph covering your whole career' replaced by a professional-sounding summary with no result and no link. Step 7: 'I'd rather not say' replaced by the work-too-hard answer. The 'why' of each of these steps now names the tempting wrong option. Step 8: the instruction now asks for the four things the check looks for; wider accepted phrases in three groups; done-when says 'escalate'.",
+  "Guide content (batch 3, 22 Dec 2026): every step rewritten in the points, job and practice-item shape; the chapter has no evidence blocks, so each card points at the reading, and every practice item carries its material in the question and options. No person has reviewed it.",
+  "Guide content (batch 3, round 1 fixes, 22 Dec 2026): the practice items of steps 1, 3, 4, 5, 6 and 7 rebuilt on other rules of the chapter (Experience, Skills, where to apply, Education, SIEM against EDR, the phishing question); step 2 and step 8 practice options reordered so no practice answer shares its step's position. No person has reviewed it.",
+  "Guide content (batch 3, round 2 fixes, 22 Dec 2026): steps 1 and 2 tell the learner to scroll to the portfolio paragraph; the failure-4 and failure-2 cards are gone; step 2 practice is on the chapter's opening argument; examples of steps 3, 4 and 5 and the you cards of steps 2, 3, 4 and 5 rewritten without the step's traps; practices of steps 7 and 8 rewritten without marking words. No person has reviewed it.",
+  "Guide content (pass 4, 23 Dec 2026): fixes for the verifier's open findings on steps 1 to 8. Cards no longer point at the one paragraph, row or failure that holds the answer, and the phrases 'to its last word' and 'to its last sentence' are gone. Step 1 to 5 practices moved to other rules of the chapter (where to apply, the opening argument, Experience, Skills, the verify link); step 3 no longer points at the Cold open; examples of steps 1 to 5 rewritten so none shows a failing entry or a moral. Steps 6 to 8: examples and practices rebuilt on other questions, with options of similar length; step 8's guide and check line no longer list what the check looks for. Keys, points, options and answers of the steps are unchanged. No person has reviewed it.",
+  "23 Dec 2026, repair round (V0-C08): step 5's marked summary reworded so it is not the reading's sample line, and the guide example's closing phrase changed. Step 6: the four options now have a similar length (one wrong option is a long rambling answer), the marked answer is shorter, and the guide example no longer repeats the 'In my ... lab ... Next I would' wording. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+ ]
+}

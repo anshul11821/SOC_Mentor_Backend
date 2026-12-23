@@ -1,0 +1,1989 @@
+{
+ "id": "V1-C08",
+ "volume": 1,
+ "n": 8,
+ "tier": "soc101",
+ "week": 6,
+ "title": "Credential Attacks: The Big Six, Playbook Three",
+ "tenant": "GlobalConnect Customer Solutions",
+ "mentor": "IR & Crisis Manager",
+ "attack": [
+  "T1110.001",
+  "T1110.003",
+  "T1110.004",
+  "T1621",
+  "T1550.004",
+  "T1078"
+ ],
+ "source": "V1-C08-Credential-Attacks.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "Forty thousand failed sign-ins in six hours. The alert calls it a brute-force attack. Buried inside that number: one password spray moving politely at three attempts per account per hour, one broken service account hammering its old password 38,000 times, one credential-stuffing run testing a breached list, and, the only part that will matter next week, six successes at 05:12 that nobody separated from the noise. Volume is not the story. The story is the shape of the failures and the fate of the successes."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Credential attacks are the most *statistical* alert class L1 handles: single events mean nothing, distributions mean everything. They're also where false-positive fatigue does the most damage: broken service accounts and misconfigured clients produce identical-looking noise daily, and the analyst who stops looking is the analyst who misses the spray that worked. The playbook: classify the shape, then hunt the successes."
+  },
+  {
+   "h": "Concepts",
+   "md": "**The four shapes.** Learn to classify by *distribution*, not volume:\n\n| Shape | Pattern | Tell |\n|---|---|---|\n| **Brute force** | Many passwords × one account | High failure count, single target, often single source |\n| **Password spray** | One password × many accounts | Low per-account failure count (1 to 3), wide account list, slow cadence to duck lockout thresholds |\n| **Credential stuffing** | Breached user:pass pairs × your tenant | Valid usernames, one attempt each, success rate *far* above spray (reuse works); sources rotate through proxy fleets |\n| **Broken automation** | One account, one wrong password, forever | Metronomic (the tuning-debt fingerprint from T7.1), pre-dates the alert window, source = an internal host or a known app |\n\n**MFA-era extensions.** The password is only half the attack now: **MFA fatigue** (valid password + push-bombing until approval: deny-deny-deny-*approve* in the logs is the fingerprint, you saw it in T3.2), **token theft/replay** (no failures at all: the sign-in *succeeds* with claims of a device you can't find in inventory; T1550), and **legacy-protocol bypass** (IMAP/SMTP basic auth: no MFA prompt ever, so sprays aim here on purpose).\n\n**Impossible travel, and why it's noisy.** The maths (distance/time > plausible speed) is trivial; the inputs are dirty: mobile-carrier proxies and VPN egress geolocate fictitiously (lie 6 in T7.1), cloud-app tokens refresh from data centre IPs, and travel is real. Triage it as a *correlation trigger*, not a verdict: impossible travel **plus** new device, **plus** legacy client, or **plus** risky-app access is worth minutes; alone, it's worth one baseline check.\n\n**The pivot that matters: failures → successes.** The entire point of classifying the noise is to isolate the signal: for any attack shape, immediately query *successful* auths for the involved accounts/sources in the window. Then walk each success down the identity chain from T3.2 (device? geo? MFA method? app? session issued?). Every credential-attack triage ends with one of two sentences: \"no successes: noise/blocked, tuning note attached\" or \"N successes: account compromise, escalating with the list.\"\n\n**Lockout collateral.** Sprays trip lockout policies; the helpdesk sees the storm before you do. A spike in lockouts + helpdesk calls is often your earliest spray detector, and your containment (forced resets) creates the same storm, so coordinate before you act."
+  },
+  {
+   "h": "Worked example",
+   "md": "The 40k-failure window, decomposed with three queries:\n\n```\n1) Failures by (account, source): one account = 38,102 from GC-APP-04, same\n wrong hash for 9 days → broken service account (svc-reporting). BTP.\n Defect ticket to app team; suppress-by-context note.\n2) Remaining ~1,900: 612 accounts × ≤3 attempts, one password pattern\n (\"Summer2026!\"), 14 rotating residential IPs, 05:00 to 06:00 → SPRAY.\n3) Successes in window for the 612: six. Four MFA-denied (attack stopped at\n MFA). One MFA push APPROVED at 05:12 after 4 denies (c.mensah, fatigue).\n One legacy-IMAP success, no MFA challenge (svc-scanner mailbox).\nESCALATION: two confirmed compromises (c.mensah interactive; svc-scanner\n mailbox via legacy auth), spray context, containment ask: revoke sessions\n + reset ×2, disable legacy auth for svc-scanner, block source ASNs.\n```\n\nForty thousand events became: one app defect, one blocked spray, and two real compromises with names. That's the job."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Triaging the volume (\"40k attempts!\") instead of the shape.\n2. Closing the whole window as the broken service account because it's 95% of the events: the spray hides in the other 5%.\n3. Forgetting that stuffing's one-attempt-per-account pattern *never* trips per-account thresholds: you need cross-account queries.\n4. Impossible travel as a verdict in either direction.\n5. Declaring victory at \"MFA blocked it\" without checking legacy-auth paths that never ask."
+  },
+  {
+   "h": "Detection corner",
+   "md": "A detection team would keep rules like these: `spray_low_and_slow_many_accounts.yml`, `stuffing_single_attempt_wide.yml`, `mfa_fatigue_multiple_denies_then_approve.yml` and `legacy_auth_success_after_failures.yml`. A spray rule needs threshold logic and an honest `falsepositives:` list (helpdesk password-reset storms look spray-shaped, lie 7 in T7.1)."
+  },
+  {
+   "h": "Recap",
+   "md": "- Classify by distribution shape: brute force / spray / stuffing / broken automation.\n- The failures are context; the successes are the incident. Always run the success pivot.\n- MFA changes the attack, not the need for triage: fatigue, token replay, legacy bypass.\n- Impossible travel is a correlation trigger, not a verdict.\n- End every credential triage with one of two sentences: \"no successes\" or \"N compromises, here are the names.\""
+  }
+ ],
+ "lab": {
+  "id": "V1-L8",
+  "title": "Lab 1.8: decompose 40,000 failed sign-ins and find the successes",
+  "brief": "You will classify four failure populations from a summarised sign-in export, find the successes that belong to attackers, give each a verdict, and write the escalation and two tuning notes. You finish with a classification, a success table and the notes.",
+  "dataset": "Written for the platform, summarising the globalconnect-40k sign-in export described in the chapter",
+  "artifact": "The decomposition: classifications, success table, verdicts and notes",
+  "rubric": [
+   [
+    "Shape classification with evidence",
+    30
+   ],
+   [
+    "All successes found",
+    30
+   ],
+   [
+    "Identity-chain verdicts",
+    20
+   ],
+   [
+    "Escalation and tuning",
+    15
+   ],
+   [
+    "Collateral prediction",
+    5
+   ]
+  ],
+  "autofail": "Any attack-population success left unexamined",
+  "steps": [
+   {
+    "n": 1,
+    "kind": "fill",
+    "pts": 20,
+    "t": "Classify each failure population by its shape: brute force, password spray, credential stuffing or broken automation.",
+    "o": "Each of the four populations carries one of the four shape names, chosen from its distribution.",
+    "help": {
+     "why": "Volume is not the story. The shape of the failures tells you what each population is and where to look next.",
+     "h1": "Read each row across before you name it.",
+     "h3": "For each population, read two numbers together: how many accounts were targeted and how many distinct passwords were tried. Then read attempts per account, the sources and the cadence. Match that combination to a row of the chapter's shapes table. Use the lockout policy to see why attempts per account matter."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the four shapes table: the Pattern and Tell columns"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "Accounts targeted, Distinct passwords tried and Attempts per account"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the lockout threshold"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Failed sign-ins by population, 2026-08-04 00:10-06:10 UTC (40,000 failures in total, grouped for you)",
+      "h": [
+       "Population",
+       "Failures",
+       "Accounts targeted",
+       "Distinct passwords tried",
+       "Attempts per account",
+       "Source IPs",
+       "Cadence and window",
+       "Notes"
+      ],
+      "r": [
+       [
+        "A",
+        "1,208",
+        "604",
+        "1",
+        "2",
+        "12 (198.51.100.40 to 198.51.100.51)",
+        "About 20 a minute from 05:00 to 06:00; the two attempts on one account are 30 minutes or more apart",
+        "Every failure is a wrong password"
+       ],
+       [
+        "B",
+        "38,102",
+        "1 (svc-reporting)",
+        "1",
+        "38,102",
+        "1 (10.30.4.14, GC-APP-04)",
+        "About 2 a second, steady in every hour of the window; the same in every hour for the past 9 days",
+        "Account is exempt from lockout"
+       ],
+       [
+        "C",
+        "300",
+        "300",
+        "300",
+        "1",
+        "48 (203.0.113.10 to 203.0.113.57)",
+        "Spread over 04:40 to 06:10; no address used twice in a minute",
+        "All 300 usernames exist in the directory"
+       ],
+       [
+        "D",
+        "390",
+        "1 (d.whitfield)",
+        "390",
+        "390",
+        "1 (192.0.2.77)",
+        "Bursts between 05:35 and 05:51",
+        "Account locked after 5 attempts; the other 385 were rejected as locked"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Policy",
+      "md": "Lockout: 5 consecutive failures on one account locks it for 30 minutes (service accounts exempt)."
+     }
+    ],
+    "fields": [
+     {
+      "label": "Population A",
+      "ans": "password spray",
+      "accept": [
+       "spray",
+       "password spraying",
+       "spraying",
+       "password-spray",
+       "password spray attack",
+       "spray attack",
+       "password spraying attack"
+      ]
+     },
+     {
+      "label": "Population B",
+      "ans": "broken automation",
+      "accept": [
+       "automation",
+       "broken service account",
+       "service account",
+       "misconfigured automation",
+       "broken-automation",
+       "broken automation (service account)",
+       "broken service",
+       "broken app"
+      ]
+     },
+     {
+      "label": "Population C",
+      "ans": "credential stuffing",
+      "accept": [
+       "stuffing",
+       "credential-stuffing",
+       "cred stuffing",
+       "credentials stuffing",
+       "stuffing attack",
+       "credential stuffing attack"
+      ]
+     },
+     {
+      "label": "Population D",
+      "ans": "brute force",
+      "accept": [
+       "brute-force",
+       "bruteforce",
+       "brute force attack",
+       "brute-force attack",
+       "brute forcing",
+       "brute"
+      ]
+     }
+    ],
+    "why": "A has one password across 604 accounts with two attempts each, below the lockout threshold of 5: a spray. B is one account, one password, a steady rate that pre-dates the window, from an internal host: broken automation. C has 300 accounts with one attempt each and a different password for each, from a rotating set of addresses: stuffing. D is many passwords against one account from one address: brute force. Counting passwords per account and accounts per password is what separates them.",
+    "how": {
+     "work": "At work, an L1 analyst does this when one alert reports a huge count of failed sign-ins: splits the count into groups and names each group by its pattern before deciding what deserves attention.",
+     "job": "Name the shape of each of the four populations in its own box.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will give each of the four failure populations a shape name in its own box.\nYou decide from how the failures are spread, not from how many there are.\nAt the end 40,000 failures are four labelled groups."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists the places this step's facts are.\nOpened, it gives one line on what to look for in each.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "The table has one row per population. Read each row across, all eight columns, before you name it.\n`Policy` below it gives the lockout rule.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Find the table of shapes. Its Pattern and Tell columns describe each shape in words.\nHold each row of the export against those descriptions.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented population E: 3,000 failures against 60 accounts, 3 distinct passwords in all, 50 attempts per account, 5 outside addresses.\nRead the whole row first.\nThen set it beside each row of the shapes table and ask which Tell it shows and which it does not."
+      },
+      {
+       "k": "you",
+       "x": "Take one row at a time and read all of it, then read `Policy`.\nSet the row beside each description in the shapes table and find the one that fits.\nType that name as the reading prints it."
+      },
+      {
+       "k": "check",
+       "x": "Each box is checked on its own and is worth a quarter of the step. Capitals and extra spaces do not matter, and the short everyday form of a name is accepted. Your first answer is final on every step of this task, so decide all four before you confirm."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Practise on this other export. Copy two counts for population X: the accounts it targeted and the distinct passwords it tried.",
+      "data": {
+       "type": "table",
+       "title": "Practice export, 02:00-04:00 UTC",
+       "h": [
+        "Pop.",
+        "Failures",
+        "Accounts",
+        "Passwords",
+        "Per acct"
+       ],
+       "r": [
+        [
+         "X",
+         "1,800",
+         "600",
+         "3",
+         "3"
+        ],
+        [
+         "Y",
+         "500",
+         "20",
+         "10",
+         "25"
+        ]
+       ]
+      },
+      "fields": [
+       {
+        "label": "Population X: accounts targeted",
+        "key": "600",
+        "also": [
+         "600 accounts",
+         "six hundred"
+        ]
+       },
+       {
+        "label": "Population X: distinct passwords tried",
+        "key": "3",
+        "also": [
+         "three",
+         "3 passwords"
+        ]
+       }
+      ],
+      "yes": "Population X targeted 600 accounts and tried 3 distinct passwords. Failures counts every attempt and Per acct counts attempts on one account, so neither is the number of accounts or of passwords.",
+      "no": "Find the X row and read the heading over each of its figures. Failures counts every attempt, which is a different thing from accounts or passwords."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "multi",
+    "pts": 10,
+    "t": "Tick the facts in the table that separate population A's shape from the other three.",
+    "o": "Only the facts that set population A's shape apart from the other three are ticked.",
+    "help": {
+     "why": "A classification needs its evidence. Saying which facts define the shape is what makes the label checkable.",
+     "h1": "Some options are true of another population. Check which row each fact belongs to.",
+     "h3": "Take each option and find the row of the table it describes. Keep only those that are true of population A. Then compare with the Tell column for A's shape in the chapter and tick the facts the definition depends on."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the row of the shapes table that matches population A"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "row A against rows B, C and D"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the threshold"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Failed sign-ins by population, 2026-08-04 00:10-06:10 UTC (40,000 failures in total, grouped for you)",
+      "h": [
+       "Population",
+       "Failures",
+       "Accounts targeted",
+       "Distinct passwords tried",
+       "Attempts per account",
+       "Source IPs",
+       "Cadence and window",
+       "Notes"
+      ],
+      "r": [
+       [
+        "A",
+        "1,208",
+        "604",
+        "1",
+        "2",
+        "12 (198.51.100.40 to 198.51.100.51)",
+        "About 20 a minute from 05:00 to 06:00; the two attempts on one account are 30 minutes or more apart",
+        "Every failure is a wrong password"
+       ],
+       [
+        "B",
+        "38,102",
+        "1 (svc-reporting)",
+        "1",
+        "38,102",
+        "1 (10.30.4.14, GC-APP-04)",
+        "About 2 a second, steady in every hour of the window; the same in every hour for the past 9 days",
+        "Account is exempt from lockout"
+       ],
+       [
+        "C",
+        "300",
+        "300",
+        "300",
+        "1",
+        "48 (203.0.113.10 to 203.0.113.57)",
+        "Spread over 04:40 to 06:10; no address used twice in a minute",
+        "All 300 usernames exist in the directory"
+       ],
+       [
+        "D",
+        "390",
+        "1 (d.whitfield)",
+        "390",
+        "390",
+        "1 (192.0.2.77)",
+        "Bursts between 05:35 and 05:51",
+        "Account locked after 5 attempts; the other 385 were rejected as locked"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Policy",
+      "md": "Lockout: 5 consecutive failures on one account locks it for 30 minutes (service accounts exempt)."
+     }
+    ],
+    "opt": [
+     "One password was tried across all 604 accounts",
+     "Each account saw 2 attempts, below the lockout threshold",
+     "The source is a single internal host",
+     "Every failure came from one outside address",
+     "The failures are steady and pre-date the window",
+     "Each account was tried with a different password"
+    ],
+    "ans": [
+     0,
+     1
+    ],
+    "why": "One password over many accounts, kept under the lockout threshold, is what defines a spray. The single internal host and the steady pre-existing rate belong to population B. One outside address for every failure is D; A used 12. A different password per account is C.",
+    "how": {
+     "work": "At work, an L1 analyst does this when writing a classification into the ticket: states the facts that make the label true, so that the next reader can check it against the logs.",
+     "job": "Tick the facts that make population A different from the other three.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will tick the facts that set one row apart from the others.\nA fact counts when it is true of that row and untrue of the other three.\nAt the end your ticks describe what is special about population A."
+      },
+      {
+       "k": "where",
+       "x": "Read row `A` across, then read the other three rows against it.\nFor each column ask whether any other row has the same value as A.\nA value counts here only when A alone has it.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "`Policy` gives the lockout rule.\nRead it in full before you tick, and check each option against the whole table.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented rows: R1 has 20 accounts and 4 passwords, R2 has 20 accounts and 4 passwords, R3 has 3 accounts and 90 passwords.\n'It tried 4 passwords' is true of R1 and R2, so it does not set R1 apart.\n'It targeted 20 accounts' is true of both as well, so R1 needs a fact from another column."
+      },
+      {
+       "k": "you",
+       "x": "Go down the six options and find each fact in the table.\nFor each one check all four rows, not only A.\nTick it only when A has it and no other row does, taking the whole sentence together."
+      },
+      {
+       "k": "check",
+       "x": "A right tick earns its share of the 10 points. A wrong tick takes one right tick away, so guessing widely costs more than leaving a doubtful option. The step is marked right only when your ticks are exactly the expected set."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Tick the facts that set row S apart from the other two rows.",
+      "data": {
+       "type": "text",
+       "title": "Practice export: three populations",
+       "md": "```\n   Failures Addrs Window   Client\nR       600     3 30 min   Browser\nS       450    40 4 hours  Browser\nT        80     3 10 min   App\n```"
+      },
+      "opt": [
+       "More than 100 failures in all",
+       "The failures came from 40 different addresses",
+       "All the attempts came from a browser",
+       "Every attempt was over in under an hour",
+       "The attempts ran across four hours"
+      ],
+      "key": [
+       1,
+       4
+      ],
+      "yes": "Only S used 40 addresses and only S ran for four hours. More than 100 failures and the browser are shared with R, and finishing within the hour is true of R and T.",
+      "no": "A fact sets S apart when it is true of S and of neither of the others. Check each option against all three rows, not only S."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "multi",
+    "pts": 30,
+    "t": "Tick every row where a session was issued to a source that belongs to an attack population.",
+    "o": "Every row where an attacker's source ended up with a session is ticked, and no row where it did not.",
+    "help": {
+     "why": "The failures are context. The successes are the incident, and one left unexamined is the one that matters next week.",
+     "h1": "Two tests per row: where it came from, and whether a session came out of it.",
+     "h3": "For each row, check the source address against the population ranges in the second block. Then read the Session column."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the pivot from failures to successes"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the Source IP and Session columns"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the address range of each population"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Completed password checks in the window where the source IP is in a population above, or the account was a target (UTC)",
+      "h": [
+       "Row",
+       "Time of result",
+       "Account",
+       "Source IP",
+       "Client",
+       "Password",
+       "MFA",
+       "Session"
+      ],
+      "r": [
+       [
+        "1",
+        "05:12:07",
+        "p.donovan",
+        "198.51.100.41",
+        "Browser",
+        "Correct",
+        "Push approved after 4 denied",
+        "Issued"
+       ],
+       [
+        "2",
+        "05:20:33",
+        "l.tanaka",
+        "198.51.100.44",
+        "IMAP (basic auth)",
+        "Correct",
+        "Not asked",
+        "Issued"
+       ],
+       [
+        "3",
+        "05:31:50",
+        "a.hossain",
+        "198.51.100.46",
+        "Browser",
+        "Correct",
+        "Push denied by user",
+        "Not issued"
+       ],
+       [
+        "4",
+        "05:47:02",
+        "r.castellano",
+        "203.0.113.19",
+        "Browser",
+        "Correct",
+        "Not enrolled",
+        "Issued"
+       ],
+       [
+        "5",
+        "05:52:12",
+        "j.ferreira",
+        "192.0.2.150",
+        "Browser",
+        "Correct",
+        "Push approved on registered phone",
+        "Issued"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Sources from the failure table",
+      "md": "Population A: 198.51.100.40-51. Population B: 10.30.4.14. Population C: 203.0.113.10-57. Population D: 192.0.2.77. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
+     }
+    ],
+    "opt": [
+     "Row 1: p.donovan",
+     "Row 2: l.tanaka",
+     "Row 3: a.hossain",
+     "Row 4: r.castellano",
+     "Row 5: j.ferreira"
+    ],
+    "ans": [
+     0,
+     1,
+     3
+    ],
+    "why": "Rows 1 and 2 come from spray addresses and a session was issued; row 4 comes from a stuffing address with no MFA and a session was issued. Row 3 is from a spray address but the push was denied, so no session was issued: the password is exposed and needs a reset, but nothing was accessed. Row 5's address, 192.0.2.150, is in no population: D is the single address 192.0.2.77. Her account was a spray target, but a target signing in from somewhere else is not an attack source.",
+    "how": {
+     "work": "At work, an L1 analyst does this straight after classifying failed sign-ins: queries the completed sign-ins for the same sources and accounts, because a session in an attacker's hands is the incident.",
+     "job": "Tick each row where an address from an attack population ended up with a session.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will tick the rows where an attacker's address was given a session.\nThe failure table tells you which addresses belong to attackers, and the success table tells you what each sign-in got.\nAt the end every account that needs a closer look is on your list."
+      },
+      {
+       "k": "where",
+       "x": "Each row is a sign-in whose password check completed.\nRead every column of every row.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "This block gives the address range of each population.\nGive each row's `Source IP` a population by checking it against the ranges, one at a time. Read all of it.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented row: q.reyes, source 192.0.2.201, password correct, MFA not asked, session issued.\nCheck the address against the ranges and the session against the rule in the step.\nOnly a row that passes both belongs on the list."
+      },
+      {
+       "k": "you",
+       "x": "Go down the five rows. For each one, find which population its `Source IP` falls in, if any.\nThen read `Session`. Tick the row only when both answers say yes."
+      },
+      {
+       "k": "check",
+       "x": "This is the largest step of the task. Each right row earns an equal share and each wrong tick cancels one right row. The step is marked right only when your ticks are exactly the expected rows, so be able to say why each unticked row is out."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "The attack list is 203.0.113.201 and 192.0.2.33. Tick every row where an address on the list was given a session.",
+      "data": {
+       "type": "text",
+       "title": "Practice export: sign-ins in the window",
+       "md": "```\nRow Account  Source IP       Session\n1   m.cruz   203.0.113.201   issued\n2   t.nolan  10.20.0.8       issued\n3   m.cruz   192.0.2.33      issued\n4   e.rowe   203.0.113.201   issued\n5   k.pena   192.0.2.33      refused\n```"
+      },
+      "opt": [
+       "Row 1: m.cruz",
+       "Row 2: t.nolan",
+       "Row 3: m.cruz",
+       "Row 4: e.rowe",
+       "Row 5: k.pena"
+      ],
+      "key": [
+       0,
+       2,
+       3
+      ],
+      "yes": "Rows 1, 3 and 4 have an address on the list and an issued session. Row 2's address is not on the list, and row 5 is on it but the session was refused.",
+      "no": "Match each address against the list in the question, then read the Session column. A row needs both."
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "verdict",
+    "pts": 5,
+    "critical": true,
+    "t": "Walk row 1 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "o": "Row 1 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
+    "help": {
+     "why": "Each success is walked down the chain so the escalation can name accounts, not just a shape.",
+     "h1": "Read the chain from the top and note each Result.",
+     "h3": "Walk the chain in order: password, MFA, session, then what the session did. Note the source and which population it belongs to. Look at the pattern of results across the MFA rows and compare it with the fingerprints in the chapter. Check the device, and the last row. Tick a technique only for something the chain shows produced the session."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on MFA-era extensions"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the source address against the usual location"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Result column from top to bottom, and the last two rows"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4201",
+       "title": "Sign-in completed after repeated MFA denials",
+       "severity": "High",
+       "time": "2026-08-04T05:12:07Z",
+       "source": "Identity provider sign-in log",
+       "user": "p.donovan",
+       "tenant": "globalconnect",
+       "fields": {
+        "source_ip": "198.51.100.41",
+        "client": "Chrome on Windows",
+        "usual_location": "Manila, registered laptop GC-LT-0388"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Identity chain, p.donovan (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Result",
+       "Detail"
+      ],
+      "r": [
+       [
+        "05:10:48",
+        "Password",
+        "Correct",
+        "198.51.100.41, Chrome on Windows, location Netherlands"
+       ],
+       [
+        "05:10:49",
+        "MFA push",
+        "Sent",
+        "To p.donovan's registered phone"
+       ],
+       [
+        "05:10:58",
+        "MFA push",
+        "Denied",
+        "User pressed Deny"
+       ],
+       [
+        "05:11:20",
+        "MFA push",
+        "Denied",
+        "New push, user pressed Deny"
+       ],
+       [
+        "05:11:41",
+        "MFA push",
+        "Denied",
+        "New push, user pressed Deny"
+       ],
+       [
+        "05:11:58",
+        "MFA push",
+        "Denied",
+        "New push, user pressed Deny"
+       ],
+       [
+        "05:12:07",
+        "MFA push",
+        "Approved",
+        "New push, approved"
+       ],
+       [
+        "05:12:08",
+        "Session",
+        "Issued",
+        "Device not registered, first sign-in from this device"
+       ],
+       [
+        "05:13:22",
+        "Mailbox",
+        "Rule created",
+        "Forward all mail to an outside address (ext-box@mail.example)"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1110.001 Password Guessing",
+     "T1110.003 Password Spraying",
+     "T1110.004 Credential Stuffing",
+     "T1621 Multi-Factor Authentication Request Generation",
+     "T1550.004 Web Session Cookie",
+     "T1078 Valid Accounts"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1110.003",
+      "T1621",
+      "T1078"
+     ]
+    },
+    "why": "A correct password from a spray address, four denied pushes then an approval, a session on a device nobody has seen, and a forwarding rule created within a minute. That is an account compromise through MFA fatigue. It would change only if the approvals and the device were the user's own, and the denials show the user did not want this sign-in. Techniques: password spraying, because the source is a population A address; MFA request generation, for the repeated pushes; valid accounts, because a real account was used. No session cookie was stolen, and nobody guessed many passwords at this one account.",
+    "how": {
+     "work": "At work, an L1 analyst does this for every sign-in the success query returns: follows it from password to second factor to session to first actions, so the escalation can say what happened to a named account.",
+     "job": "Record a verdict, an escalation decision and the techniques for the sign-in in the first row.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will walk one successful sign-in down its chain and record a verdict, whether to escalate, and the techniques.\nThe chain is a list of events in time order, so you read it from the top.\nAt the end the sign-in is judged on its events, not on its title."
+      },
+      {
+       "k": "where",
+       "x": "The alert card gives the source address, the client and where this user normally signs in.\nHold those three against what the chain says happened at each event.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read `Result` from the first row to the last before you read `Detail`.\nNote what the user was asked for, what the user did, and what device and place are named.\nThen read what happened after the session was issued.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented chain for a payroll clerk: 14:01 password correct, 14:01 fingerprint accepted on the laptop, 14:02 session issued, 14:03 payslip report run.\nRead `Result` down first, then `Detail` on each row for the place, the device and what was run.\nWrite one line saying what the chain shows before you pick anything."
+      },
+      {
+       "k": "you",
+       "x": "Read `Result` from top to bottom and note every point where the user was asked something, and the answer.\nThen read `Detail` for the place, the device and what the session did straight after.\nAsk two questions: did what the alert suspects happen, and did the user mean it? Those pick the verdict.\nTick only the techniques that explain how this session came to exist."
+      },
+      {
+       "k": "check",
+       "x": "The verdict is worth half the step, the escalation decision a fifth and the techniques the rest, by how closely your ticks match. An extra technique lowers that share as much as a missing one. The step counts as right when the verdict and the escalation decision are both right."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: the proxy log shows the account f.baptiste fetching 40 MB from the file portal at 02:30 from 203.0.113.99 in Lagos. The identity provider log for 02:00 to 03:00 is missing because a collector was down, so no password, second step or session rows can be seen. No travel is on file. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-8801",
+        "title": "Large download from an unfamiliar country",
+        "severity": "Medium",
+        "time": "2026-08-09T02:30:11Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "IND",
+       "escalate": true
+      },
+      "yes": "The proxy line shows the download, but the log that would show who signed in and how is missing. With that gap the events cannot decide, so the verdict is indeterminate and the next move is to get the missing log or ask the user.",
+      "no": "List what the events prove and what is missing. Ask which log would show who signed in, and whether you have it."
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "verdict",
+    "pts": 5,
+    "critical": true,
+    "t": "Walk row 2 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "o": "Row 2 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
+    "help": {
+     "why": "Some sign-in paths never ask for a second factor. A sign-in there looks quiet and is easy to overlook.",
+     "h1": "Read the chain from the top and note each Result.",
+     "h3": "Walk the chain: how the login was made, what happened at the MFA step and why, what the session did. Compare the client and source with what this user normally uses. Place the source address in its population. Tick a technique only for something the chain shows produced the session."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on MFA-era extensions"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the client against the usual client"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the MFA row and the mailbox row"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4202",
+       "title": "Legacy protocol sign-in from a source that is also in the failure list",
+       "severity": "High",
+       "time": "2026-08-04T05:20:33Z",
+       "source": "Identity provider sign-in log",
+       "user": "l.tanaka",
+       "tenant": "globalconnect",
+       "fields": {
+        "source_ip": "198.51.100.44",
+        "client": "IMAP (basic auth)",
+        "usual_client": "Outlook desktop on registered laptop GC-LT-0214",
+        "tenant_setting": "Basic authentication for IMAP is still allowed here under a client exception"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Identity chain, l.tanaka (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Result",
+       "Detail"
+      ],
+      "r": [
+       [
+        "05:20:33",
+        "IMAP login",
+        "Success",
+        "198.51.100.44, basic authentication"
+       ],
+       [
+        "05:20:33",
+        "MFA",
+        "Not asked",
+        "The protocol cannot show a prompt, so none was sent"
+       ],
+       [
+        "05:20:34",
+        "Session",
+        "Issued",
+        "No device information available for IMAP"
+       ],
+       [
+        "05:20:41",
+        "Mailbox",
+        "Read",
+        "311 messages listed and fetched in 2 minutes"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1110.001 Password Guessing",
+     "T1110.003 Password Spraying",
+     "T1110.004 Credential Stuffing",
+     "T1621 Multi-Factor Authentication Request Generation",
+     "T1550.004 Web Session Cookie",
+     "T1078 Valid Accounts"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1110.003",
+      "T1078"
+     ]
+    },
+    "why": "The source is a spray address and the client is IMAP with basic authentication, a path that never asks for MFA. The session read 311 messages in two minutes, while l.tanaka normally uses Outlook on a registered laptop. This is a compromise that MFA never had a chance to stop. It would change if IMAP were the user's normal client from a known address. Techniques: password spraying and valid accounts. MFA request generation does not apply, because no prompt was ever sent. The tenant still allows IMAP basic authentication under a client exception, which is why this sign-in was possible at all.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a sign-in shows no second-factor result at all: checks which client made it and whether that client could have been challenged.",
+     "job": "Record a verdict, an escalation decision and the techniques for the sign-in in the second row.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge the second successful sign-in the same way: verdict, escalation and techniques.\nAt the end the sign-in is judged on its events."
+      },
+      {
+       "k": "where",
+       "x": "Read every field of the alert card.\nThen compare the alert card with the chain, row by row.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read every row of the chain, in order.\nRead `Result` and `Detail` on each.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a user normally signs in from the Cebu office on a laptop. An alert shows a sign-in from the Cebu office on a tablet.\nThe place matches the usual one and the device does not.\nEach is its own fact from the chain, and each goes into your reasoning before you pick a verdict."
+      },
+      {
+       "k": "you",
+       "x": "Read the alert, then the chain, and note every fact in the chain that bears on the verdict.\nAsk whether what the alert suspects happened and whether the user would have meant it.\nTick only the techniques that explain how this session came to exist."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: z.macaraeg signed in from Vietnam (203.0.113.140). The code from her registered mobile was entered in 8 seconds, the device is not registered, 3 messages were read and no mail rules made. Her leave calendar shows annual leave and no travel request is on file. Nobody has asked her. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-8802",
+        "title": "Sign-in from a country the user has never used",
+        "severity": "High",
+        "time": "2026-08-09T07:41:12Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "IND",
+       "escalate": true
+      },
+      "yes": "A holiday abroad and a stolen password both fit these events, and nothing here separates them. When the evidence cannot decide, the verdict is indeterminate and the next move is a question to the person who can answer.",
+      "no": "List what the events prove and what they leave open. Ask whether anything in the fields tells you who typed the code, then ask who could answer that."
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "verdict",
+    "pts": 5,
+    "critical": true,
+    "t": "Walk row 4 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "o": "Row 4 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
+    "help": {
+     "why": "A correct password at the first attempt, from an unknown place, raises the question of where the attacker got it. The chain shows what they did with it.",
+     "h1": "Read the chain from the top and note each Result.",
+     "h3": "Walk the chain: the password row and its note on earlier attempts, the MFA row, the device, then what the session did. Place the source address in its population and recall that population's shape. Compare location and device with the user's usual ones. Tick a technique only for something the chain shows produced the session."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the shapes table, Tell column"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the source address and the usual location"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the note in the top row, and the last row"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4204",
+       "title": "Password-only sign-in from an unregistered device",
+       "severity": "High",
+       "time": "2026-08-04T05:47:02Z",
+       "source": "Identity provider sign-in log",
+       "user": "r.castellano",
+       "tenant": "globalconnect",
+       "fields": {
+        "source_ip": "203.0.113.19",
+        "client": "Chrome on Windows",
+        "usual_location": "Cebu, registered laptop GC-LT-0512"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Identity chain, r.castellano (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Result",
+       "Detail"
+      ],
+      "r": [
+       [
+        "05:47:02",
+        "Password",
+        "Correct",
+        "203.0.113.19, Chrome on Windows, location Germany; no earlier attempt on this account in the window"
+       ],
+       [
+        "05:47:02",
+        "MFA",
+        "Not enrolled",
+        "Contractor group has a policy exception"
+       ],
+       [
+        "05:47:03",
+        "Session",
+        "Issued",
+        "Device not registered"
+       ],
+       [
+        "05:48:30",
+        "SharePoint",
+        "Download",
+        "62 files downloaded from the Customer Contracts library in 4 minutes"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1110.001 Password Guessing",
+     "T1110.003 Password Spraying",
+     "T1110.004 Credential Stuffing",
+     "T1621 Multi-Factor Authentication Request Generation",
+     "T1550.004 Web Session Cookie",
+     "T1078 Valid Accounts"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1110.004",
+      "T1078"
+     ]
+    },
+    "why": "The first and only attempt on this account came from a stuffing address and was correct, so the password was reused from a breach. The account has no MFA, the device is unregistered, and 62 contract files were downloaded straight afterwards. It would change if the download were the contractor's usual work from a known device, which the usual location and device rule out. Techniques: credential stuffing and valid accounts. It is not password spraying: the address is in population C's range, not A's.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a password works first time from an unknown place: asks where the attacker got it, and reads what the session touched to size the damage.",
+     "job": "Record a verdict, an escalation decision and the techniques for the sign-in in the fourth row.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge the fourth row's sign-in: verdict, escalation and techniques.\nRead every row of the chain, from the first to the last.\nAt the end the sign-in is judged on its events."
+      },
+      {
+       "k": "where",
+       "x": "Read every field of the alert card.\nThen compare the alert card with the chain.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read every row of the chain, first to last.\nRead `Result` and `Detail` on each.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: four VPN rows for a finance clerk. 14:02 login correct, 14:02 token accepted, 14:03 tunnel up, 14:03 one share opened.\nWrite one line per row on what it tells you, in time order.\nThen read your four lines as one story and test the alert's suspicion against it."
+      },
+      {
+       "k": "you",
+       "x": "Read every row of the chain, then the alert card.\nPick the verdict that fits all of it.\nTick only the techniques that explain how this session came to exist."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: svc-ledgerbot signed in from a cloud provider's address range (198.51.100.140) on registered automation host GC-AUTO-12, with no second step under the service-account policy. Change record CHG-6140: the monthly ledger export runs as this account from the cloud scheduler at 05:20 on the 9th. One 2.1 MB file was written. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-8803",
+        "title": "Sign-in from a hosting provider's address range",
+        "severity": "Medium",
+        "time": "2026-08-09T05:20:09Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The sign-in is what the rule describes, but a change record covers the account, the time, the address range and the device. The rule was right about what happened and the activity was expected, so nobody higher needs to act.",
+      "no": "Hold each event against the change record: the account, the time, the address range and the device. Then ask what was written afterwards."
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "verdict",
+    "pts": 5,
+    "t": "Walk row 5 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "o": "Row 5 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
+    "help": {
+     "why": "A targeted account that later signs in is not automatically a victim. The chain shows whose sign-in it was.",
+     "h1": "Read the chain from the top and note each Result, then the alert card.",
+     "h3": "Read the chain row by row and note the source, result and device of each. Then check each row against the user's usual location, registered device and MFA method. Decide what the chain shows took place. Tick a technique only for something the chain shows produced the session."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the pivot paragraph: the identity chain questions"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the source address against the usual location"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "Result and Detail for each row"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-4205",
+       "title": "Possible account takeover: sign-in succeeded after failures from a spray source",
+       "severity": "Medium",
+       "time": "2026-08-04T05:52:12Z",
+       "source": "Identity provider sign-in log",
+       "user": "j.ferreira",
+       "tenant": "globalconnect",
+       "fields": {
+        "source_ip": "192.0.2.150",
+        "client": "Chrome on Windows",
+        "usual_location": "Manila, registered laptop GC-LT-0291"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Identity chain, j.ferreira (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Result",
+       "Detail"
+      ],
+      "r": [
+       [
+        "05:15:02",
+        "Password",
+        "Wrong",
+        "198.51.100.50, Chrome on Windows"
+       ],
+       [
+        "05:46:18",
+        "Password",
+        "Wrong",
+        "198.51.100.50, Chrome on Windows"
+       ],
+       [
+        "05:52:10",
+        "Password",
+        "Correct",
+        "192.0.2.150, Chrome on Windows, location Manila (her 90-day usual)"
+       ],
+       [
+        "05:52:11",
+        "MFA push",
+        "Approved",
+        "Sent to her registered phone, approved within 2 seconds"
+       ],
+       [
+        "05:52:12",
+        "Session",
+        "Issued",
+        "Registered laptop GC-LT-0291"
+       ]
+      ]
+     }
+    ],
+    "tech_opt": [
+     "T1110.001 Password Guessing",
+     "T1110.003 Password Spraying",
+     "T1110.004 Credential Stuffing",
+     "T1621 Multi-Factor Authentication Request Generation",
+     "T1550.004 Web Session Cookie",
+     "T1078 Valid Accounts"
+    ],
+    "ans": {
+     "verdict": "FP",
+     "escalate": false,
+     "techniques": []
+    },
+    "why": "The two failures from the spray address were wrong passwords, so the spray did not get her password. The session came from her usual location on her registered laptop, with a push approved on her enrolled phone in two seconds. The takeover the alert suspects did not happen, so this is a false positive. It is not a benign true positive: that would mean the rule was right about what happened. The two wrong attempts belong to the spray and are already counted in population A; they did not produce this session, so no technique is ticked. It would change if the success came from a spray address or an unregistered device.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a rule joins two events on one account: reads every event around the sign-in and decides whether the sign-in is what the alert suspects.",
+     "job": "Record a verdict, an escalation decision and the techniques for the sign-in in the fifth row.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge the last successful sign-in: verdict, escalation and techniques.\nRead every row of the chain, from the first to the last.\nAt the end the sign-in is judged on its events."
+      },
+      {
+       "k": "where",
+       "x": "Read every field of the alert card.\nThen compare the alert card with the chain.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Read every row of the chain, first to last.\nRead `Result` and `Detail` on each.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a chain of seven rows for one account.\nRead all seven from top to bottom and write one line per row: time, address, result.\nThen set the alert card beside your lines and note what agrees with it and what does not."
+      },
+      {
+       "k": "you",
+       "x": "Read every row of the chain, then the alert card.\nNote every address, place and device in either, and which of them agree.\nChoose the verdict the events support and decide on escalation.\nTick only the techniques that explain how this session came to exist."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: d.espiritu signed in at 02:58 from Manila on registered laptop GC-LT-0601. At 03:06 the same session token was used from 203.0.113.217 in Brazil, with no password or second step in the log, while that laptop is online in Manila. Her recovery phone number was then changed. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-8804",
+        "title": "Session used from a second location",
+        "severity": "High",
+        "time": "2026-08-09T03:06:41Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "The token is being used from a place the laptop is not, with no password or second step to explain it, and her recovery phone number was changed at once. Someone has copied the session, so it is a true positive that must go up.",
+      "no": "Compare where the token was issued with where it is being used. Then check what log entries exist for the second use, and what was changed in the mailbox."
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "write",
+    "pts": 6,
+    "min_words": 50,
+    "t": "Write the escalation. For each confirmed compromise give the account, the attack shape it came from and how the attacker got in. Add any account whose password the attacker has even though no session was issued. End with your containment ask.",
+    "o": "The escalation lists every affected account by name, says how each was reached and asks for specific containment.",
+    "help": {
+     "why": "Every credential triage ends with names. The people who contain it need the list and the ask in one message.",
+     "h1": "Read every row of both tables before you write anything.",
+     "h3": "Start with the count of confirmed compromises and the attack shapes behind them. Give one line per account: how the attacker got in and what they did. Then end with one ask for responders, modelled on the chapter's escalation."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the ESCALATION lines"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "all five rows, including the one where nothing was issued"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "which population each source belongs to"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Completed password checks in the window where the source IP is in a population above, or the account was a target (UTC)",
+      "h": [
+       "Row",
+       "Time of result",
+       "Account",
+       "Source IP",
+       "Client",
+       "Password",
+       "MFA",
+       "Session"
+      ],
+      "r": [
+       [
+        "1",
+        "05:12:07",
+        "p.donovan",
+        "198.51.100.41",
+        "Browser",
+        "Correct",
+        "Push approved after 4 denied",
+        "Issued"
+       ],
+       [
+        "2",
+        "05:20:33",
+        "l.tanaka",
+        "198.51.100.44",
+        "IMAP (basic auth)",
+        "Correct",
+        "Not asked",
+        "Issued"
+       ],
+       [
+        "3",
+        "05:31:50",
+        "a.hossain",
+        "198.51.100.46",
+        "Browser",
+        "Correct",
+        "Push denied by user",
+        "Not issued"
+       ],
+       [
+        "4",
+        "05:47:02",
+        "r.castellano",
+        "203.0.113.19",
+        "Browser",
+        "Correct",
+        "Not enrolled",
+        "Issued"
+       ],
+       [
+        "5",
+        "05:52:12",
+        "j.ferreira",
+        "192.0.2.150",
+        "Browser",
+        "Correct",
+        "Push approved on registered phone",
+        "Issued"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Sources from the failure table",
+      "md": "Population A: 198.51.100.40-51. Population B: 10.30.4.14. Population C: 203.0.113.10-57. Population D: 192.0.2.77. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
+     }
+    ],
+    "must": [
+     [
+      "p.donovan"
+     ],
+     [
+      "l.tanaka"
+     ],
+     [
+      "r.castellano"
+     ],
+     [
+      "a.hossain"
+     ],
+     [
+      "revoke",
+      "sessions",
+      "sign out",
+      "sign-out",
+      "invalidate",
+      "terminate",
+      "kill"
+     ],
+     [
+      "reset",
+      "change the password",
+      "password change",
+      "new password",
+      "rotate"
+     ],
+     [
+      "legacy",
+      "IMAP",
+      "basic auth"
+     ],
+     [
+      "spray"
+     ]
+    ],
+    "model": "Escalation: three confirmed compromises from a password spray (population A) and a credential-stuffing run (population C). p.donovan: correct password, four denied pushes, then an approved push at 05:12:07 (MFA fatigue), unregistered device, forwarding rule created. l.tanaka: IMAP basic-auth login from 198.51.100.44 at 05:20:33, no MFA possible, 311 messages read. r.castellano: password-only sign-in from 203.0.113.19, no MFA enrolled, 62 contract files downloaded. Precaution: a.hossain's password was correct from a spray address, the push was denied and no session was issued. Ask: revoke sessions and reset passwords for all four, remove the forwarding rule, disable legacy authentication for l.tanaka, enrol the contractor group in MFA, and block the source ranges.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a credential triage finds a session in the wrong hands: sends L2 one message with the names, how each was reached and what to do now.",
+     "job": "Write the escalation: every affected account, how each was reached, and your containment ask.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the escalation message for the sign-ins that were real.\nIt names every affected account, says how each was reached, and ends on what you ask others to do.\nAt the end a responder could act on it without opening a table."
+      },
+      {
+       "k": "where",
+       "x": "Read all five rows of the success table, including the ones you judged earlier.\n`Session` shows what each source got, and `MFA` and `Client` show how it got there.\nRead every row before you decide which accounts to name.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "This block tells you which population each source address belongs to.\nThat gives the attack shape for each account you name.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Find the worked example in the reading.\nIt ends with an escalation written for another incident of this kind.\nRead how it is laid out, line by line.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "example",
+       "x": "A line has a fixed shape, shown here with its slots left empty.\nOne line for each account: its name, then how it was reached.\nA last line begins with the word Ask and says what you want done, and by whom.\nThe facts for every slot are in your two tables."
+      },
+      {
+       "k": "you",
+       "x": "List every account the table says needs a mention, and say why for each.\nFor each one write the name, the attack shape from its source address and the way in.\nEnd with one ask that says what responders should do and to which accounts."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for the accounts, the way in and the ask, and it needs 50 words. It cannot judge your reasoning, so compare yours with the model answer."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A different incident: a VPN token was copied from a shared laptop. Facts from the log are in the block below. Which sentence for an escalation says only what the log supports?",
+      "data": {
+       "type": "text",
+       "title": "Practice: the copied token",
+       "md": "```\nLive logins on the copied token:\n  d.lopez, v.tan\nFirst use: 14:10, from Lagos\nWho copied it: not known\n```"
+      },
+      "opt": [
+       "d.lopez and v.tan hold live logins on a copied VPN token, first used at 14:10 from Lagos, and this is almost certainly the group behind last month's phishing.",
+       "d.lopez and v.tan hold live logins on a copied VPN token, first used at 14:10 from Lagos. We do not yet know who copied it.",
+       "d.lopez and v.tan hold live logins on a copied VPN token, first used at 14:10 from Lagos, so the laptop's owner must have been careless with it.",
+       "d.lopez and v.tan hold live logins on a copied VPN token, first used at 14:10 from Lagos, which means the person behind it is based in Nigeria."
+      ],
+      "key": 1,
+      "yes": "It says what the log shows and says what is not known. The others add a conclusion, about a group, a person or a country, that the log does not support.",
+      "no": "Hold each sentence against the facts block, part by part, and ask which part the facts do not show."
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "write",
+    "pts": 4,
+    "min_words": 40,
+    "t": "Write the tuning note for population B. Name the account and the host it fails from, say who has to fix what, and describe the narrowest way to quiet the alert so that nothing else in the window is hidden.",
+    "o": "The note stops population B's noise at its cause and keeps the rule able to see everything else.",
+    "help": {
+     "why": "Most of the window is one broken thing. Fixing it properly is what lets the next analyst see the rest.",
+     "h1": "Two things are needed: someone to fix the cause, and a narrow way to quiet the alert until they do.",
+     "h3": "State what is failing, from where, at what rate and for how long. Say who owns the fix and what they need to change. Then describe the narrowest condition under which the alert should stay quiet, and say what a broader condition would hide in this same window."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "query 1 and the two things it produces"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "item 2"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "row B, every column"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Failed sign-ins by population, 2026-08-04 00:10-06:10 UTC (40,000 failures in total, grouped for you)",
+      "h": [
+       "Population",
+       "Failures",
+       "Accounts targeted",
+       "Distinct passwords tried",
+       "Attempts per account",
+       "Source IPs",
+       "Cadence and window",
+       "Notes"
+      ],
+      "r": [
+       [
+        "A",
+        "1,208",
+        "604",
+        "1",
+        "2",
+        "12 (198.51.100.40 to 198.51.100.51)",
+        "About 20 a minute from 05:00 to 06:00; the two attempts on one account are 30 minutes or more apart",
+        "Every failure is a wrong password"
+       ],
+       [
+        "B",
+        "38,102",
+        "1 (svc-reporting)",
+        "1",
+        "38,102",
+        "1 (10.30.4.14, GC-APP-04)",
+        "About 2 a second, steady in every hour of the window; the same in every hour for the past 9 days",
+        "Account is exempt from lockout"
+       ],
+       [
+        "C",
+        "300",
+        "300",
+        "300",
+        "1",
+        "48 (203.0.113.10 to 203.0.113.57)",
+        "Spread over 04:40 to 06:10; no address used twice in a minute",
+        "All 300 usernames exist in the directory"
+       ],
+       [
+        "D",
+        "390",
+        "1 (d.whitfield)",
+        "390",
+        "390",
+        "1 (192.0.2.77)",
+        "Bursts between 05:35 and 05:51",
+        "Account locked after 5 attempts; the other 385 were rejected as locked"
+       ]
+      ]
+     }
+    ],
+    "must": [
+     [
+      "svc-reporting"
+     ],
+     [
+      "GC-APP-04",
+      "10.30.4.14"
+     ],
+     [
+      "defect",
+      "ticket",
+      "app team",
+      "team",
+      "application",
+      "owner",
+      "developers"
+     ],
+     [
+      "suppress",
+      "exclude",
+      "context",
+      "exclusion",
+      "quiet",
+      "silence",
+      "mute",
+      "tune",
+      "filter",
+      "allowlist",
+      "whitelist"
+     ],
+     [
+      "password",
+      "credential",
+      "secret"
+     ]
+    ],
+    "model": "Tuning note: svc-reporting has failed about 2 times a second from GC-APP-04 (10.30.4.14) with the same wrong password for 9 days, 38,102 failures in this window. Open a defect ticket with the app team to update the stored password. Suppress by context: this account, from this source address only, and review the suppression when the ticket closes. Do not suppress by volume or by the rule as a whole, because the spray in the same window sits under the same rule.",
+    "how": {
+     "work": "At work, an L1 analyst does this when one known-broken thing floods a rule every day: writes up the cause for the team that can repair it and proposes a narrow way to keep the rule readable meanwhile.",
+     "job": "Write the tuning note for the steady population: who fixes the cause, and the narrowest change to the alert.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the tuning note for one noisy population.\nIt says who has to fix the cause, and how the noise stops without hiding anything else.\nAt the end the cause is handled and the alert can still see everything else."
+      },
+      {
+       "k": "where",
+       "x": "Row `B` is the population the note is about.\nRead every column of it, including `Notes`.\nCopy names and addresses exactly as the table prints them.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Find query 1 in the worked example.\nRead all of it, including how it ends.\nSet the way it is laid out beside what this step asks for.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a different noisy job, written with the labels of a tuning note only.\n`Account and host`, then `Who fixes what`, then `The change to the alert`.\nWrite one short line under each label for that job before you start yours."
+      },
+      {
+       "k": "you",
+       "x": "Write who has to fix what in your own words, and name the account and the host it comes from.\nThen describe the change to the alert: what is left out, and what still triggers it.\nCheck your change against the other three rows: would any of them stop alerting too?"
+      },
+      {
+       "k": "check",
+       "x": "The check looks for the facts a repair team needs and for a way to keep the alert quiet, and it needs 40 words. It cannot tell a narrow condition from a broad one, so compare yours with the model answer."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A different job: the account svc-export runs a nightly job on host GC-BATCH-02. It fails to sign in every 5 minutes, and began on 11 November, 6 days ago. Which sentence for whoever must fix it lets another analyst check the claim?",
+      "opt": [
+       "svc-export has failed about 12 times an hour from GC-BATCH-01 since 11 November, 6 days, with the same error each time.",
+       "svc-export has failed about 12 times an hour from GC-BATCH-02 since 11 November, 6 days, with the same error each time.",
+       "svc-export has failed about 120 times an hour from GC-BATCH-02 since 11 November, 6 days, with the same error each time.",
+       "svc-export has failed about 12 times an hour from GC-BATCH-02 since 5 November, 12 days, with the same error each time."
+      ],
+      "key": 1,
+      "yes": "It gives the account, the host, the rate and the start date, and each one matches the facts. The others give the wrong host, the wrong rate or the wrong start date.",
+      "no": "A claim is checkable when each fact in it matches the facts you were given: the account, the host, the rate and the start date. Check each sentence against all four."
+     }
+    }
+   },
+   {
+    "n": 10,
+    "kind": "write",
+    "pts": 5,
+    "min_words": 40,
+    "t": "Write the note to the detection team about the gap that let l.tanaka's session through. Say what kind of sign-in it was and why neither rule fired, propose one new rule, and propose one change to the tenant that closes the path.",
+    "o": "The note explains why nothing alerted on that sign-in and proposes what would catch or prevent the next one.",
+    "help": {
+     "why": "An incident that exposes a blind spot is only half handled until the right team knows about the blind spot.",
+     "h1": "Ask what each existing alert needs to see, and whether this sign-in ever produced it.",
+     "h3": "Read what the two existing alerts look for. Read the identity chain and note what this sign-in did and did not generate. Name the gap between the two. Then propose one new thing to alert on and one change to the tenant that would close the path."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Detection corner",
+      "find": "the four file names"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on MFA-era extensions"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what each one looks at, and the last sentence"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Identity chain, l.tanaka (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Result",
+       "Detail"
+      ],
+      "r": [
+       [
+        "05:20:33",
+        "IMAP login",
+        "Success",
+        "198.51.100.44, basic authentication"
+       ],
+       [
+        "05:20:33",
+        "MFA",
+        "Not asked",
+        "The protocol cannot show a prompt, so none was sent"
+       ],
+       [
+        "05:20:34",
+        "Session",
+        "Issued",
+        "No device information available for IMAP"
+       ],
+       [
+        "05:20:41",
+        "Mailbox",
+        "Read",
+        "311 messages listed and fetched in 2 minutes"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Detection rules in place",
+      "md": "spray_low_and_slow_many_accounts alerts on many accounts failing from one source. mfa_fatigue_multiple_denies_then_approve alerts on repeated denied pushes. The client keeps basic authentication for IMAP switched on under a documented exception."
+     }
+    ],
+    "must": [
+     [
+      "legacy",
+      "basic auth"
+     ],
+     [
+      "IMAP"
+     ],
+     [
+      "success",
+      "succeed"
+     ],
+     [
+      "rule",
+      "detection"
+     ],
+     [
+      "disable",
+      "block",
+      "turn off",
+      "switch off",
+      "remove",
+      "retire",
+      "deny",
+      "stop",
+      "conditional access"
+     ]
+    ],
+    "model": "Detection gap: the spray rules count failures and the fatigue rule needs an MFA prompt, so a sign-in over legacy IMAP with basic authentication, which never prompts, produced a success with no alert. Add a rule for a legacy-protocol success from an address that failed against other accounts, and block basic authentication in the tenant where no mailbox needs it.",
+    "how": {
+     "work": "At work, an L1 analyst does this after an incident that no rule announced: tells the detection engineers exactly what the existing rules could not see, so the same route alerts next time.",
+     "job": "Write the note to the detection team: what kind of sign-in it was, why nothing fired, and two proposals.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write a note to the detection team about a gap.\nIt says what kind of sign-in it was, why the rules did not fire, and makes two proposals.\nAt the end the team could act without asking you anything."
+      },
+      {
+       "k": "where",
+       "x": "This text lists the detection rules in place.\nRead each description word by word.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The chain shows every event of the sign-in in time order, with `Result` and `Detail`.\nRead every row of it, top to bottom.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Find `Detection corner` in the reading.\nLook only at how a rule's name is built.\nYour proposed rule needs a name of the same kind.",
+       "on": "reading:Detection corner"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert on large downloads never fired because it was paused for maintenance and never resumed.\nThe note gives that cause in one sentence, proposes one new rule and proposes one change to the tenant.\nTwo proposals, one sentence each."
+      },
+      {
+       "k": "you",
+       "x": "Write one sentence on what kind of sign-in it was and one on why neither rule noticed.\nPropose one new rule in a sentence: what it looks at and when it would fire.\nPropose one change to the tenant that closes the path, and say what it would change for users."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for what kind of sign-in it was, why it passed unseen, and the two proposals, and it needs 40 words. It does not judge whether your rule would work, so compare it with the model answer."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "A different gap: a rule on downloads from the document store no longer matches after the store was renamed. Which proposed rule says what it reads and when it fires?",
+      "opt": [
+       "Add a rule that matches the old store name in the proxy log and fires when one account fetches over 50 files in ten minutes.",
+       "Add a rule on the store's access log that fires when one account fetches over 50 files in ten minutes, any hour",
+       "Add a rule on the store's access log that fires on every single file fetched, about 4,000 alerts a day across staff.",
+       "Ask users to tell the helpdesk about any download that takes over 10 seconds longer than usual, which they notice in about 1 in 20."
+      ],
+      "key": 1,
+      "yes": "It says what the rule reads, the store's access log, and when it fires, over 50 files in ten minutes. The others read a log that no longer matches, fire on every fetch, or are not a rule at all.",
+      "no": "A rule can only be built when it says what it reads and what makes it fire. Check each option for both, and for whether what it reads still exists."
+     }
+    }
+   },
+   {
+    "n": 11,
+    "kind": "pick",
+    "pts": 5,
+    "t": "The client also wants a precautionary forced reset of the other sprayed and stuffed accounts at 09:00 Manila time. What do you predict, and what do you do first?",
+    "o": "You can say what the forced resets will cause at the start of the shift and what you do ahead of sending them.",
+    "help": {
+     "why": "Containment has side effects. Predicting them is the difference between a clean response and a second incident of your own making.",
+     "h1": "Read the environment note line by line.",
+     "h3": "Work out roughly how many accounts are in the plan from the environment note. Think about what each of those users meets and when. Then read the chapter's `Concepts` section."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on lockout collateral"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the shift start, the helpdesk size and the two account counts"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "Environment",
+      "md": "The four accounts you named in your escalation are being signed out and reset straight away, outside this plan. The Manila day shift signs in from 09:00 Manila time (01:00 UTC). The helpdesk has 12 agents. Population A targeted 604 accounts and population C 300; the precaution covers those that never got a session."
+     }
+    ],
+    "opt": [
+     "Very little: a forced reset only takes effect at a person's next sign-in, and people arrive a few at a time. Send every reset at 09:00 and carry on with the queue",
+     "Hundreds of people hit a sign-in problem at the start of the shift, so lockouts and helpdesk calls spike and the spike itself looks like a spray. Warn the helpdesk and stagger the resets",
+     "Hundreds of people hit a sign-in problem at the start of the shift and the helpdesk takes the calls. The reset is part of containment, so send every one at 09:00 and brief the helpdesk once the calls begin",
+     "A burst of failed sign-ins and lockouts from Manila just after 09:00, which the spray rule will fire on. Treat it as a second wave of the attack and escalate it as soon as it starts"
+    ],
+    "ans": 1,
+    "why": "The four accounts with a session or an exposed password are signed out and reset at once, so they are not what waits. The precaution covers several hundred more accounts, and a reset takes hold when people sign in, so expect a wave of lockouts and calls from users who do not know their password changed. That wave is shaped like a spray in the logs. Coordinate with the helpdesk and spread the resets out. Sending everything and briefing the helpdesk afterwards is containment without coordination, which the chapter warns against. Escalating the wave as a second attack means chasing a storm you caused yourself. Accounts whose password the attacker never had right do not need a reset to be safe, so the precaution is the client's choice, not a need.",
+    "how": {
+     "work": "At work, an L1 analyst does this before any containment that touches hundreds of users: works out what those users and the support desk will see, and when, before the action goes out.",
+     "job": "Choose what you expect the forced resets to cause, and the first thing you do about it.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose what you expect to happen once the resets go out, and what you do first.\nRead the environment before you read the options.\nAt the end you have a prediction and a first move that fits it."
+      },
+      {
+       "k": "where",
+       "x": "Read every line of `Environment`.\nIt is the only block that holds the facts for this step.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` and read it through to the end.\nIt is the part of the reading that bears on acting on many accounts.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: you plan to switch off an old shared scanner login tonight.\nWrite three lines: what changes, for whom, and when each of them next meets it."
+      },
+      {
+       "k": "you",
+       "x": "Read every line of the environment.\nList who is touched by the resets and when each of them next meets it.\nChoose the option that matches your list and gives a first action that fits it."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "You will disable 90 accounts that a script of yours lists as inactive for 120 days, tonight at 22:00. Nobody has checked the list. You can act alone. What do you do first?",
+      "opt": [
+       "Disable all 90 at 22:00 as planned and re-enable any account whose owner complains later",
+       "Check a sample of the 90 against the leave list and the service accounts before disabling any",
+       "Disable all 90 at 22:00 and give the helpdesk the list so they can undo any mistake quickly",
+       "Ask the managers of all 90 to confirm in writing, and do nothing until every one has answered"
+      ],
+      "key": 1,
+      "yes": "The list came from an unchecked script, so some accounts may belong to people on leave or to quiet service accounts. A sample check finds out before anything is switched off. The others act on the list unchecked, or stall behind full sign-off.",
+      "no": "Ask what could be wrong with the list you hold, and which option finds that out before anything is switched off."
+     }
+    }
+   }
+  ]
+ },
+ "task": {
+  "title": "Break down 40,000 failed sign-ins and find the successes",
+  "obj": "The 40,000 failures are split into populations by shape, every sign-in an attacker completed is found and judged, and the triage ends with named accounts, a containment ask and notes that stop the noise.",
+  "owner": "L2 Analyst",
+  "hrs": 1.75,
+  "skill": "Classifying sign-in attacks by their distribution and pivoting from the failures to what got through.",
+  "card": {
+   "do": "You classify four populations of failed sign-ins by their shape. You find the successes that belong to attackers and walk each one down the identity chain. You write the escalation and two notes, and predict what the forced resets will cause.",
+   "read": "Chapter sections Concepts and Worked example. In the lab: the failure table by population, the table of completed sign-in checks and the identity chain for each one an attacker completed.",
+   "deliver": "A decomposition: four classifications, a table of attacker sign-ins with verdicts, an escalation and two notes."
+  },
+  "subs": [
+   {
+    "code": "DECOMP",
+    "name": "Decomposition and table of attacker sign-ins",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "ESC-NOTE",
+    "name": "Escalation with containment ask",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "TUNE-GAP",
+    "name": "Tuning note and detection gap note",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "Each failure population is classified by its shape, with the facts that prove it",
+    "steps": [
+     1,
+     2
+    ]
+   },
+   {
+    "t": "Every sign-in an attacker completed is found and judged down the identity chain",
+    "steps": [
+     3,
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "t": "The escalation, the tuning note and the detection gap note are written",
+    "steps": [
+     8,
+     9,
+     10
+    ]
+   },
+   {
+    "t": "The knock-on effect of the forced resets is predicted and planned for",
+    "steps": [
+     11
+    ]
+   }
+  ],
+  "msg": {
+   "at": 3,
+   "role": "Client IT Manager",
+   "text": "Our dashboard shows 40,000 failed sign-ins overnight and my director wants to know if we are under attack. I am told nearly all of it is one reporting account on an app server, stuck retrying the same sign-in. Can I tell her it was a broken app and nothing more, and that you are closing it?",
+   "opt": [
+    "Yes. That one account is about 95% of the failures. We will raise it with the app owners and close the window.",
+    "No. Tell her it is an attack: 40,000 failures in six hours is brute force, and we are escalating all of it now.",
+    "Not yet. That account explains most of the count, not all of it. I still have to check the rest for successes."
+   ],
+   "ans": 2,
+   "why": "Closing the whole window as the broken account because it is 95% of the events is a named failure mode: the attack hides in the other 5%. Every credential triage ends with 'no successes' or with names, and that needs the success pivot.",
+   "reasons": [
+    "The other populations are closed unread along with the noise. Any sign-in an attacker completed stays live.",
+    "You have triaged the volume, not the shape. The director hears 'attack' about what is mostly a broken app, and still has no names.",
+    "The client gets an honest interim answer, and soon after either 'no successes' or the list of accounts to contain."
+   ],
+   "ref": "Common failure modes"
+  }
+ },
+ "written": [
+  "Sign-in populations A to D for Lab 1.8: the chapter names the dataset (a 40k sign-in export) but supplies none, and the platform has no query tool, so the 40,000 failures are given as a table of four populations with counts, distinct passwords, attempts per account, sources and cadence. The service account is svc-reporting from GC-APP-04 with 38,102 failures, as in the worked example; the rest are written for the platform.",
+  "Successes table (5 rows) and the identity chain for four of them: names, addresses, devices and times are written for the platform on the chapter's pattern (fatigue after four denials, a legacy IMAP success, a stuffing success on an account with no MFA). Row 5 is a decoy: an account that was a spray target but whose success is the real user. Row 3 is an MFA-blocked sign-in with no session. The chapter's 2 to 4 successes became three real compromises plus two decoys. Addresses use documentation ranges.",
+  "Task 1 (classify with evidence) is a fill step plus a pick of the facts that separate a spray; the chapter's notebook cannot be run on the platform. Task 2 became a tick-the-rows step plus four verdict steps. Lockout policy (5 failures, 30 minutes, service accounts exempt) is invented for the lab.",
+  "Task 3 (escalation and two tuning notes) became three write steps; task 4 (lockout collateral) became a pick. Points: shape 30, successes 30, identity-chain verdicts 20 (5 each), escalation and tuning 15, collateral 5. Rows 1, 2 and 4 are marked critical for the automatic fail on an unexamined attack success. The no-technique FP verdict (step 7) has an empty technique list.",
+  "Desk build (15 Dec 2026): no read-and-tick step, so nothing converted and no points moved. Step 7: the alert title now names what the rule suspects ('Possible account takeover: ...'), because the old title described something that did happen and so supported benign true positive as well as the keyed false positive; the second spray attempt in its chain moved from 05:21:44 to 05:46:18 to agree with the failure table (two attempts on one account are 30 minutes or more apart). Steps 4 to 7: the instruction now asks for 'the techniques that got this session issued' and allows none, so step 7's empty list is fair. Step 2: the option 'Every attempt on one account came from the same address' (not checkable for A) replaced by 'Every failure came from one outside address' (true of D). Step 11: three throwaway options replaced by mistakes a junior makes, each a prediction with a first action. Steps 8 to 10: the instructions now ask for everything the check looks for (step 8 for the exposed account as well as the compromises), with wider accepted phrases; wider accepted spellings on step 1. 'Why' notes on steps 2 to 7 and 11 now say what is wrong with the tempting answer. A 'Show me how' guide on every step.",
+  "22 Dec 2026, batch 5: the guide of every step was written as points with chips, a one-line job and a practice item (how.try) on other material (a two-population export, a three-row export, a five-row sign-in table, four invented identity alerts, three note sentences about other accounts and a gap, a blocklist question). No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Guide fixes, batch 5 round 1 (22 Dec 2026): steps 1, 3, 4, 7, 9 and 10 example and practice text reworked after the verifier; step 4's practice is now a benign true positive on a travel record, step 9's practice asks who gets the request, step 10's practice is a log-source gap.",
+  "Guide fixes, batch 5 round 2 (22 Dec 2026): steps 1 to 6 and 8 to 11 reworked after the verifier. Step 1's practice now reads a pair of counts as one or many (no sum, no shape name) and the 'biggest number' line is gone. Step 2's practice is a different spray shape (two passwords over four hours). Step 3's cards state only the two conditions and its practice is an address range to match. Step 4's practice is now a false positive (a stale list), step 6 keeps its change-record case, so each of steps 4 to 7 has its own verdict and reason. Steps 5 and 6 no longer name the client or the way in, nor earlier attempts. Steps 8 to 11 examples show format or method only and their practices judge one quality each (every account named, cause against symptom, a rule that can move now, who an action touches). No question, option, key or points changed.",
+  "Review pass (23 Dec 2026), AI-written, not reviewed by a practising SOC analyst. Two errors from the specialist review fixed: step 5 and step 10 now say the client still allows IMAP basic authentication under an exception (the old text implied it was a normal live path), and step 11 now treats the four affected accounts as signed out and reset at once, with the 09:00 reset a client precaution for the other accounts (the old text made a wide reset at the next shift the containment). No step id, order, kind, points, option order or answer key changed. Guides reworked: the cards of steps 1 to 11 no longer point at the deciding column, option or paragraph, and the verdict steps use the same wording; practices of steps 1 to 4, 7 to 11 were rebuilt on other traps (step 4 is now an indeterminate case with a missing log), the keyword lists were removed from the check cards of the three write steps, and the hints of steps 1, 4, 5, 6, 7 and 11 were softened. Step 2's old card said a column where every row differs is no help, which was wrong, and was removed.",
+  "Repair round (23 Dec 2026): the help text of steps 3 to 8 no longer says which techniques, reasons or account groups the key holds; steps 4 to 7 use one neutral line about techniques and step 7 now has the same job line and done-when as the others. Step 10's card and help no longer point at the model's rule name, and the sentence in the detection-rules text that names the protocol gap is removed. Step 11's example card no longer ends on the first move, its help names the reading by section, and its practice now turns on checking an untested list, not on telling people first. The practices of steps 9 and 10 give figures to every option and the wrong ones differ by a wrong fact."
+ ]
+}

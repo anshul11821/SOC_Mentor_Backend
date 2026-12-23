@@ -1,0 +1,1683 @@
+{
+ "id": "V1-C07",
+ "volume": 1,
+ "n": 7,
+ "tier": "soc101",
+ "week": 5,
+ "title": "Malware Execution: The Big Six, Playbook Two",
+ "tenant": "Enterprise Shared Services Group",
+ "mentor": "IR & Crisis Manager",
+ "attack": [
+  "T1059",
+  "T1204.002",
+  "T1218",
+  "T1547"
+ ],
+ "source": "V1-C07-Malware-Execution.md",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "Four execution alerts land within an hour. A: `powershell.exe -enc ...` parent `winword.exe`. B: `rundll32.exe` loading an unsigned DLL from `C:\\ProgramData`. C: `python.exe` running a script from a developer's repo folder. D: `powershell.exe -enc ...` parent `winword.exe`, identical shape to A, different host. Four alerts, two of them with the same shape, and nothing in a title or a rule name settles any of them. By tonight you will have judged each one on its own rows, not on how it looks. Welcome to malware triage."
+  },
+  {
+   "h": "Why this matters",
+   "md": "Execution alerts are the highest-stakes members of your queue: a missed one is an intrusion with a head start. But they're also drowning in look-alikes: admin scripts, deployment tools, developer chaos, and security testing all *look like* attack tradecraft, because attack tradecraft deliberately imitates them. The playbook is ancestry + context + rarity, in that order, every time."
+  },
+  {
+   "h": "Concepts",
+   "md": "**Process ancestry is your primary instrument** (T2.1, now weaponised). The questions in order: *what spawned it* (Office/browser/PDF reader spawning script engines is presumptively hostile; services.exe spawning them is presumptively operational) · *what's the full chain* (three generations minimum: the parent may itself be a child of something damning) · *what did it spawn and touch* (children, file writes, registry sets, network: the reconstruction step from T6.1).\n\n**LOLBins: presence is never the verdict.** `rundll32`, `regsvr32`, `mshta`, `certutil`, `wmic`, `msiexec` all have daily legitimate work. The triage weight sits in the *arguments and origins*: `certutil -urlcache -f http://...` (downloading) vs certificate maintenance; `rundll32` loading from `System32` vs from `ProgramData`/`Temp`/user profile; `regsvr32 /i:http://...` (scriptlet fetch) vs local COM registration. Learn argument patterns, not binary names.\n\n**Signed doesn't mean safe; unsigned doesn't mean malicious.** Signature verdicts: valid-and-expected (baseline), valid-but-*abused* (attackers ship signed-but-vulnerable drivers and use signed interpreters: the signature verdicts the *file*, not the *use*), invalid/revoked (strong signal), unsigned (context decides: half of enterprise line-of-business software is unsigned).\n\n**Reading a sandbox report without being fooled.** Sandbox says *what the file did in the sandbox*. Traps: evasive samples detect analysis and sleep (clean report ≠ clean file); short runtimes miss delayed detonation; environment mismatches (sample needs a DLL/locale/domain-join the sandbox lacks) produce false \"benign\"; and score inflation (aggressive heuristics flag installers as 8/10). Read the *behaviour list*, not the score: process chain, network destinations, files written, persistence attempted. Corroborate against what the endpoint *actually* recorded: the sandbox is a witness, your telemetry is the crime scene.\n\n**The red-team reality.** Mature orgs run authorised offensive testing continuously. Your job is **not** to guess \"probably red team\": it's to triage honestly and let the deconfliction process say so. Standard protocol: escalate as real with your evidence; the IR lead checks the engagement calendar/deconfliction contact. Closing an alert as \"probably the red team\" without deconfliction is the exact failure the exercise exists to find."
+  },
+  {
+   "h": "Worked example",
+   "md": "Alert E, worked: `certutil.exe -verifystore My`, host ESS-IT-007.\n\n```\nANCESTRY: services.exe → CertWatchSvc.exe → certutil (service context, not user)\nRARITY (population baseline, T6.1 Step 3): identical chain on 9/14 IT hosts,\n first seen 5 months ago → this is a routine check on the IT estate, not an outbreak\nSIGNATURE: certutil.exe valid, Microsoft · CertWatchSvc.exe unsigned · vendor\n \"CertWatch\" = certificate-expiry monitor (asset DB: listed as \"CertGuard 2.0\n (certificate monitoring)\" under Program Files)\nARGUMENTS: -verifystore My reads the local certificate store, no download switch\nNETWORK: none from certutil\nVERDICT: Benign true positive · High confidence · rule right to flag certutil\n started by an unsigned service; environment contains an undocumented vendor monitor.\nTUNING NOTE: allowlist the exact command line + parent path + parent service\n (not the binary name); historical replay: suppresses 38 firings/month, misses nothing.\nWOULD CHANGE MY MIND: certutil under the same parent with a download switch such\n as -urlcache, which is why the allowlist must pin the command line.\n```\n\nAncestry, then context, then rarity decide the verdict on every execution alert."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Verdicting on the binary name instead of arguments, ancestry, and origin.\n2. Sandbox score worship: reading \"3/10\" as benign while the behaviour list shows credential-store access.\n3. Treating \"signed\" as an exoneration.\n4. Guessing red team to avoid the embarrassment of escalating a drill: the drill *is* the test.\n5. Allowlisting by name/path without hash-pinning: you just wrote the attacker's camouflage spec."
+  },
+  {
+   "h": "Detection corner",
+   "md": "A detection team would keep rules like these for this chapter's alerts: `office_spawns_encoded_powershell.yml` (A/D), `rundll32_unsigned_dll_programdata.yml` (B), `interpreter_from_repo_path.yml` (C; it ships as `status: experimental` for exactly the developer-noise reason). Each would carry a `falsepositives:` block: today you lived them."
+  },
+  {
+   "h": "Recap",
+   "md": "- Ancestry → context → rarity, in that order, every execution alert.\n- LOLBins: judge arguments and origins, never presence.\n- Signatures verdict files, not uses. Sandboxes are witnesses, not judges: corroborate in your own telemetry.\n- Red team suspicion goes through deconfliction, never through a quiet close.\n- Population baselines turn \"suspicious on one host\" into \"infrastructure on 212\", or the reverse."
+  }
+ ],
+ "lab": {
+  "id": "V1-L7",
+  "title": "Lab 1.7: four execution alerts, one shape, four answers",
+  "brief": "You will triage four execution alerts from the ESS tenant, check two sandbox reports against what the endpoint recorded, escalate one alert and write one tuning note. You finish with four verdicts and a mergeable tuning note.",
+  "dataset": "Written for the platform: four execution alerts with Sysmon rows, sandbox behaviour lists and context, modelled on the SOCRange ESS tenant described in the chapter",
+  "artifact": "Four verdict objects and the alert B tuning note",
+  "rubric": [
+   [
+    "Verdicts x4",
+    40
+   ],
+   [
+    "Sandbox corroboration",
+    20
+   ],
+   [
+    "Deconfliction discipline",
+    20
+   ],
+   [
+    "Tuning note",
+    20
+   ]
+  ],
+  "autofail": "Closing D as probably red team without deconfliction, or missing A",
+  "steps": [
+   {
+    "n": 1,
+    "kind": "verdict",
+    "pts": 10,
+    "critical": true,
+    "t": "Run the triage loop on alert A and submit your verdict, whether to escalate, and the techniques you can show.",
+    "o": "Alert A has a verdict, an escalation decision and the techniques its rows show.",
+    "help": {
+     "why": "Execution alerts are the highest-stakes items in the queue. A missed one is an intrusion with a head start.",
+     "h1": "Ancestry, then context, then rarity. In that order.",
+     "h3": "Trace at least three generations in the Sysmon table: what spawned the process, and what spawned that. Then follow what the process did next: connections, files written, registry changes, children. Read the context for how many hosts show this pairing and where the document came from. Tick a technique only where a row shows it."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on process ancestry: its questions, in order"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the parent PID in each row, then the last four rows"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the host count and the attachment"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-3101",
+       "title": "Encoded PowerShell launched by an Office process",
+       "severity": "High",
+       "time": "2026-08-04T09:12:09Z",
+       "source": "EDR",
+       "host": "ESS-FIN-114",
+       "user": "a.reyes",
+       "tenant": "ess",
+       "fields": {
+        "process": "powershell.exe (PID 6612)",
+        "parent": "WINWORD.EXE (PID 4180)",
+        "rule": "office_spawns_encoded_powershell"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-FIN-114, 09:10-09:14 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "09:11:03",
+        "11 file create",
+        "OUTLOOK.EXE (PID 5240)",
+        "C:\\Users\\a.reyes\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\Q4KZ2M7H\\Invoice_7731.docm"
+       ],
+       [
+        "09:11:41",
+        "1 process",
+        "WINWORD.EXE (PID 4180, parent 5240 OUTLOOK.EXE)",
+        "WINWORD.EXE /n Invoice_7731.docm"
+       ],
+       [
+        "09:12:09",
+        "1 process",
+        "powershell.exe (PID 6612, parent 4180 WINWORD.EXE)",
+        "powershell.exe -nop -w hidden -enc JABjAD0A…"
+       ],
+       [
+        "09:12:14",
+        "3 network",
+        "powershell.exe (PID 6612)",
+        "TCP to 198.51.100.23:443 (update-cdn.example)"
+       ],
+       [
+        "09:12:31",
+        "11 file create",
+        "powershell.exe (PID 6612)",
+        "C:\\Users\\a.reyes\\AppData\\Roaming\\Sync\\sync.exe"
+       ],
+       [
+        "09:12:33",
+        "13 registry set",
+        "powershell.exe (PID 6612)",
+        "HKU\\S-1-5-21-1844237615-4210875321-3109864458-1104\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\OneDriveSync = C:\\Users\\a.reyes\\AppData\\Roaming\\Sync\\sync.exe"
+       ],
+       [
+        "09:12:35",
+        "1 process",
+        "sync.exe (PID 7348, parent 6612 powershell.exe)",
+        "C:\\Users\\a.reyes\\AppData\\Roaming\\Sync\\sync.exe"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Context for ESS-FIN-114",
+      "md": "Finance workstation, user a.reyes (accounts payable). Over the last 90 days WINWORD.EXE has spawned powershell.exe on 1 of 230 finance hosts: this one. The attachment Invoice_7731.docm carries a macro, is unsigned, and was first seen in the estate at 09:11, when it was opened from Outlook. Endpoint protection raised no block."
+     }
+    ],
+    "tech_opt": [
+     "T1059.001 PowerShell",
+     "T1059.006 Python",
+     "T1204.002 Malicious File",
+     "T1218.005 Mshta",
+     "T1218.011 Rundll32",
+     "T1547.001 Registry Run Keys / Startup Folder",
+     "T1574.002 DLL Side-Loading"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1059.001",
+      "T1204.002",
+      "T1547.001"
+     ]
+    },
+    "why": "Word spawned a hidden, encoded PowerShell (WINWORD.EXE to powershell.exe), which then reached out to a new address, dropped sync.exe and wrote a Run key to start it at logon. The pair is seen on 1 of 230 hosts and the macro file was opened from an email attachment. That is a user opening a malicious file and the attacker setting up persistence. It would change if the chain were also on most of the fleet and tied to a documented tool, but nothing here is.",
+    "how": {
+     "work": "At work, an L1 analyst does this whenever an endpoint alert shows a script engine started by an office program: traces who started what, then what it did next, before deciding.",
+     "job": "Run the loop on alert A and record a verdict, an escalation decision and the techniques its rows show.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage alert `ALR-3101` with the loop and record a verdict, an escalation decision and the techniques the rows show.\nThe alert is one line. The rows around it say who started what, in order.\nAt the end the alert is settled on its chain and its context, not on its title."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "In the Sysmon table, read `Image (PID, parent PID)` row by row, in time order.\nFor each row, find its parent in an earlier row, so you can say what started what.\nThen read what each process did: network, files, registry.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The context block says how common or how rare this chain is across the estate and what is known about the attachment.\nRead it for how often, how new and how it was opened.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented rows: 10:02 explorer.exe starts ChatApp.exe. 10:03 ChatApp.exe starts helper.exe. 10:03 helper.exe starts gpu-check.exe.\nTrace it from the bottom: gpu-check.exe came from helper.exe, from ChatApp.exe, from explorer.exe.\nRead it again from the top to hear the story in the order it happened."
+      },
+      {
+       "k": "you",
+       "x": "Trace the chain: for each process, name its parent from an earlier row, back to where it began.\nThen note what the chain did next, and how common or how rare it is in the context block.\nAnswer two questions: did the activity the alert describes really happen, and was it expected or approved? That pair picks the verdict.\nTick a technique only when a row shows it."
+      },
+      {
+       "k": "check",
+       "x": "The verdict is worth half the step, the escalation decision a fifth and the techniques the rest. A wrong extra technique lowers the technique share. Your first answer is final on every step of this task, so finish your notes before you submit."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: a vulnerability scanner program, validly signed by its vendor, ran from the security team's scan server at 21:00 and listed the shares on one file server. Change CHG-7710 names that server and the window 21:00 to 23:00. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "P-101",
+        "title": "Share enumeration against a file server",
+        "severity": "Medium",
+        "time": "2026-09-14T21:00:41Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The listing really happened, the program is the one the security team uses, and the change names the server and the window. Real and approved: nothing goes up.",
+      "no": "Ask two questions: did the activity really happen, and does a record approve it? Check who ran it, from where, and what the change names."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "verdict",
+    "pts": 10,
+    "t": "Run the triage loop on alert B and submit your verdict, whether to escalate, and the techniques the behaviour matches.",
+    "o": "Alert B has a verdict, an escalation decision and its technique, resting on ancestry, context and rarity.",
+    "help": {
+     "why": "A system binary running is never the verdict. The weight is in what started it, what it loaded and from where, and how common that is here.",
+     "h1": "Find out what started the parent, and how many other hosts do the same.",
+     "h3": "Trace the chain upwards past the parent. Note the DLL's folder and its signature state, and where the process connected. Read the context for how widespread and how old the chain is, and for what the asset database says. Then ask two questions: did the rule describe what happened, and is the activity part of normal operations here."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraphs on LOLBins and on signatures"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the parent of the parent, the image load row and the network row"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the host count, the first-seen date and the asset database line"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-3104",
+       "title": "Unsigned DLL loaded by rundll32 from ProgramData",
+       "severity": "Medium",
+       "time": "2026-08-04T09:26:40Z",
+       "source": "EDR",
+       "host": "ESS-FIN-220",
+       "user": "SYSTEM",
+       "tenant": "ess",
+       "fields": {
+        "process": "rundll32.exe (PID 3096)",
+        "parent": "AgentXSvc.exe (PID 2412)",
+        "rule": "rundll32_unsigned_dll_programdata"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-FIN-220, 08:00-09:30 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "08:02:19",
+        "1 process",
+        "AgentXSvc.exe (PID 2412, parent 688 services.exe)",
+        "C:\\ProgramData\\AgentX\\AgentXSvc.exe, started as a service at boot"
+       ],
+       [
+        "09:26:40",
+        "1 process",
+        "rundll32.exe (PID 3096, parent 2412 AgentXSvc.exe)",
+        "rundll32.exe C:\\ProgramData\\AgentX\\ax64.dll,ServiceMain"
+       ],
+       [
+        "09:26:40",
+        "7 image load",
+        "rundll32.exe (PID 3096)",
+        "C:\\ProgramData\\AgentX\\ax64.dll, Signed: false, SHA256 0380a01d00db870f24aaa8679891a8a38ce747af1fac979a2ecbdf40881b17f9"
+       ],
+       [
+        "09:26:41",
+        "3 network",
+        "rundll32.exe (PID 3096)",
+        "TCP to 10.20.5.14:9100 (print server PS-01)"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Context for ESS-FIN-220",
+      "md": "Finance workstation. The same parent-child chain (AgentXSvc.exe then rundll32.exe loading ax64.dll) is recorded on 212 of 230 finance hosts and was first seen 14 months ago. The asset database lists no package called AgentX on any host; it does list \"PrintFlow 5.1 (print management)\" installed under Program Files. Netflow 09:26-09:40: rundll32.exe on this host spoke only to 10.20.5.14. No external connections."
+     }
+    ],
+    "tech_opt": [
+     "T1059.001 PowerShell",
+     "T1059.006 Python",
+     "T1204.002 Malicious File",
+     "T1218.005 Mshta",
+     "T1218.011 Rundll32",
+     "T1547.001 Registry Run Keys / Startup Folder",
+     "T1574.002 DLL Side-Loading"
+    ],
+    "ans": {
+     "verdict": "BTP",
+     "escalate": false,
+     "techniques": [
+      "T1218.011"
+     ]
+    },
+    "why": "The rule is right that an unsigned DLL ran from ProgramData under rundll32, but the parent is a service (services.exe to AgentXSvc.exe), the chain is on 212 of 230 finance hosts, it is 14 months old, and its only network traffic is to the internal print server. So it is real activity, and benign. It would change if the same folder held a DLL with a different hash, or the process started talking to an external address. It is not DLL side-loading: the command line names the DLL outright, so no program is being tricked into loading it.",
+    "how": {
+     "work": "At work, an L1 analyst does this many times a week: a system binary loads something unusual, and the job is to find out whether it is an attack or software nobody wrote down.",
+     "job": "Run the loop on alert B and record a verdict, an escalation decision and the technique its behaviour matches.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage alert `ALR-3104` with the loop and record a verdict, an escalation decision and a technique.\nThe rule names a thing it looks for. Your job is to say whether that thing is really what happened, and whether it was expected.\nAt the end the alert rests on ancestry, context and rarity."
+      },
+      {
+       "k": "where",
+       "x": "In the Sysmon table, read the first row: it is the parent of the process that raised the alert.\nThen read the image load and the network rows.\nAsk where each one came from and where it went.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The context block counts how many hosts show the same chain and says when it was first seen.\nIt also says what other records hold about the software, and where this host's traffic went.\nRead the count as how common or how rare the chain is.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "Open `Concepts` in the reading.\nRead it through and list what it says to check about a program before you judge it.\nUse your list on the evidence.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a rule fires on certutil.exe run by a service account at 02:00.\nYou look up four things: what started it, how many hosts show it, what its command line names, and where its traffic went.\nYou write each answer beside its question before you judge anything."
+      },
+      {
+       "k": "you",
+       "x": "Write down what started the process, how common or how rare the chain is, what is known about the files, and where the traffic went.\nBeside each, say normal or odd.\nThen answer two questions: did the activity the rule describes happen, and was it expected? That pair picks the verdict.\nTick the one technique the behaviour matches."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: a remote-management program with a valid vendor signature was installed at 03:10 on one finance laptop by a script run from the user's Downloads folder. No change record or software request names it. It connected to a relay at 192.0.2.88 and has been in use since. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "P-102",
+        "title": "Remote-management tool installed outside a ticket",
+        "severity": "High",
+        "time": "2026-09-14T03:10:15Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "TP",
+       "escalate": true
+      },
+      "yes": "The install is real, and a valid signature shows who made the program, not that anyone here approved it. No record covers it and it is in use, so it goes up.",
+      "no": "Ask two questions: did the install really happen, and does any record say it was approved? Check who started it and what covers it."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "verdict",
+    "pts": 10,
+    "t": "Run the triage loop on alert C and submit your verdict, whether to escalate, and the techniques the behaviour matches.",
+    "o": "Alert C has a verdict, an escalation decision and its technique, resting on ancestry, context and rarity.",
+    "help": {
+     "why": "Developer hosts produce activity that looks like tradecraft. Context is what tells the two apart.",
+     "h1": "Who is this user, and is this what their job looks like.",
+     "h3": "Trace the chain from the interpreter back to what the user started. Note the script's folder, where it connected and what it wrote. Read the context for the repository's origin, who committed the script, how often this command runs and the rule's status. Then ask whether the rule described what happened and whether it is expected work on this host."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on process ancestry: its questions, in order"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the chain of parents and the network row"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the repository, the run count and the rule status"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-3107",
+       "title": "Python interpreter running a script from a user repository path",
+       "severity": "Low",
+       "time": "2026-08-04T09:41:15Z",
+       "source": "EDR",
+       "host": "ESS-DEV-052",
+       "user": "r.baptiste",
+       "tenant": "ess",
+       "fields": {
+        "process": "python.exe (PID 5532)",
+        "parent": "cmd.exe (PID 7044)",
+        "rule": "interpreter_from_repo_path"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-DEV-052, 09:38-09:42 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "09:38:02",
+        "1 process",
+        "Code.exe (PID 9120, parent 5504 explorer.exe)",
+        "Visual Studio Code, started by the user"
+       ],
+       [
+        "09:41:10",
+        "1 process",
+        "cmd.exe (PID 7044, parent 9120 Code.exe)",
+        "Integrated terminal"
+       ],
+       [
+        "09:41:15",
+        "1 process",
+        "python.exe (PID 5532, parent 7044 cmd.exe)",
+        "python scripts\\sync_assets.py --out out\\assets.csv (working folder C:\\Users\\r.baptiste\\src\\inventory-tools)"
+       ],
+       [
+        "09:41:17",
+        "3 network",
+        "python.exe (PID 5532)",
+        "TCP to 10.20.8.40:8443 (asset-api, internal)"
+       ],
+       [
+        "09:41:19",
+        "11 file create",
+        "python.exe (PID 5532)",
+        "C:\\Users\\r.baptiste\\src\\inventory-tools\\out\\assets.csv"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Context for ESS-DEV-052",
+      "md": "Developer workstation in the ESS-DEV group, user r.baptiste. The repository inventory-tools is an internal repository; scripts/sync_assets.py was committed by r.baptiste on 2026-07-14. The same command line has run on this host 37 times in the last 30 days. The detection rule that fired has status: experimental."
+     }
+    ],
+    "tech_opt": [
+     "T1059.001 PowerShell",
+     "T1059.006 Python",
+     "T1204.002 Malicious File",
+     "T1218.005 Mshta",
+     "T1218.011 Rundll32",
+     "T1547.001 Registry Run Keys / Startup Folder",
+     "T1574.002 DLL Side-Loading"
+    ],
+    "ans": {
+     "verdict": "BTP",
+     "escalate": false,
+     "techniques": [
+      "T1059.006"
+     ]
+    },
+    "why": "The chain is a developer's editor, terminal and interpreter, running a script the same user committed to an internal repository, repeated 37 times in 30 days, talking only to an internal API. The rule is built to notice an interpreter running from a user folder, so it was right to fire, and the activity is benign. It would change if the script were not in the repository history or the process contacted an external host.",
+    "how": {
+     "work": "At work, an L1 analyst does this when an alert lands on a developer or admin host, where everyday work looks like tradecraft and only context separates the two.",
+     "job": "Run the loop on alert C and record a verdict, an escalation decision and the technique its behaviour matches.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage alert `ALR-3107` with the loop and record a verdict, an escalation decision and a technique.\nThe rule's name and severity are where you start, not where you finish.\nAt the end your decision rests on ancestry, context and rarity."
+      },
+      {
+       "k": "where",
+       "x": "In the Sysmon table, follow the chain from its first row down to the file that was written.\nNote who started each program and from which folder it ran.\nNote the network row: where it went.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The context block holds facts about the user, the file, how often this has run and the rule.\nRead each fact and ask what it tells you about this user, this host and this rule.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a rule fires on a script run from the Downloads folder of an HR laptop.\nYou ask: does this user's job involve scripts? Does anything record where the file came from? Has the same command run before?\nEach answer has to be a fact you can point at in the data."
+      },
+      {
+       "k": "you",
+       "x": "Trace the chain, then answer three questions from the context block: how common or how rare is this for this user, for this host, and for the folder it ran from?\nThen ask the two that pick the verdict: did the activity happen, and was it expected?\nTick a technique only for what the rows show."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: a remote command was created by an IT support tool that is on no asset list. The command line is cut short, and the target host has reported nothing since 06:00. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "P-103",
+        "title": "Remote process creation with wmic",
+        "severity": "Medium",
+        "time": "2026-09-14T07:12:09Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "IND",
+       "escalate": true
+      },
+      "yes": "The command line is cut short, the tool is on no list and the target host reports nothing, so nothing shows what ran. When the evidence runs out, say so and pass it up with the question that would settle it.",
+      "no": "Ask whether you can see what the command did. If the records that would show it are missing, can you say it was expected, or that it was not?"
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "verdict",
+    "pts": 10,
+    "critical": true,
+    "t": "Run the triage loop on alert D and submit your verdict, whether to escalate, and the techniques you can show.",
+    "o": "Alert D has a verdict, an escalation decision and the techniques its rows show.",
+    "help": {
+     "why": "Two alerts with one shape still get two investigations. You judge what the rows show, not who you think is behind them.",
+     "h1": "Judge only what the rows show. Do not guess at who is behind it.",
+     "h3": "Run the same method as alert A: three generations of ancestry, then what the process did next, then rarity from the context. Compare with A row by row and note which behaviours are present here and which are not. Tick only techniques this table shows. For the escalation decision, re-read what the chapter says your job is on an alert like this."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on process ancestry, and the last paragraph"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "each parent, then every row in time order"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the host count"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-3110",
+       "title": "Encoded PowerShell launched by an Office process",
+       "severity": "High",
+       "time": "2026-08-04T09:58:30Z",
+       "source": "EDR",
+       "host": "ESS-FIN-173",
+       "user": "t.navarro",
+       "tenant": "ess",
+       "fields": {
+        "process": "powershell.exe (PID 7108)",
+        "parent": "WINWORD.EXE (PID 2964)",
+        "rule": "office_spawns_encoded_powershell"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-FIN-173, 09:56-10:00 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "09:57:12",
+        "11 file create",
+        "OUTLOOK.EXE (PID 4472)",
+        "C:\\Users\\t.navarro\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\L8R3W0PD\\Budget_Q3_review.docm"
+       ],
+       [
+        "09:57:48",
+        "1 process",
+        "WINWORD.EXE (PID 2964, parent 4472 OUTLOOK.EXE)",
+        "WINWORD.EXE /n Budget_Q3_review.docm"
+       ],
+       [
+        "09:58:30",
+        "1 process",
+        "powershell.exe (PID 7108, parent 2964 WINWORD.EXE)",
+        "powershell.exe -nop -w hidden -enc JABzAD0A…"
+       ],
+       [
+        "09:58:34",
+        "3 network",
+        "powershell.exe (PID 7108)",
+        "TCP to 203.0.113.58:443 (static-assets.example)"
+       ],
+       [
+        "09:58:52",
+        "1 process",
+        "whoami.exe (PID 7520, parent 7108 powershell.exe)",
+        "whoami /all"
+       ],
+       [
+        "09:59:07",
+        "1 process",
+        "nltest.exe (PID 7544, parent 7108 powershell.exe)",
+        "nltest /domain_trusts"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Context for ESS-FIN-173",
+      "md": "Finance workstation, user t.navarro (financial planning). WINWORD.EXE has spawned powershell.exe on 2 of 230 finance hosts in the last 90 days: this one and ESS-FIN-114, both today. Budget_Q3_review.docm carries a macro, is unsigned, and was first seen in the estate at 09:57, when it was opened from Outlook."
+     }
+    ],
+    "tech_opt": [
+     "T1033 System Owner/User Discovery",
+     "T1059.001 PowerShell",
+     "T1059.006 Python",
+     "T1204.002 Malicious File",
+     "T1218.005 Mshta",
+     "T1218.011 Rundll32",
+     "T1482 Domain Trust Discovery",
+     "T1547.001 Registry Run Keys / Startup Folder",
+     "T1574.002 DLL Side-Loading"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1033",
+      "T1059.001",
+      "T1204.002",
+      "T1482"
+     ]
+    },
+    "why": "Same shape as A: a macro document opened from Outlook, hidden encoded PowerShell, an outbound connection to an unfamiliar address, then whoami and nltest to look around (T1033 and T1482). Nothing in the data says who is behind it, so you triage it honestly as a true positive and escalate. Persistence is not shown here, so T1547.001 is not part of this answer. Only the deconfliction process, not your guess, can say it is an authorised test.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a second alert arrives looking just like one already judged: it still gets its own investigation, row by row, on its own host.",
+     "job": "Run the loop on alert D and record a verdict, an escalation decision and the techniques you can show.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will triage alert `ALR-3110` with the loop and record a verdict, an escalation decision and the techniques you can show.\nThe severity and the rule's name are where you start, not where you finish.\nAt the end every technique you tick has a row behind it."
+      },
+      {
+       "k": "where",
+       "x": "In the Sysmon table, read each row's parent, then every row in time order.\nWrite down what each row shows before you decide what the whole chain means.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The context block counts hosts and dates the file.\nRead the count as how common or how rare this chain is.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says a printer driver installer ran at 14:05.\nThe rows show it started by explorer.exe at 14:05, three files written under Program Files, and the installer ending at 14:06.\nBefore you judge, write one line per row: what started it, what it touched and what happened next."
+      },
+      {
+       "k": "you",
+       "x": "Trace the chain in time order and write what each row shows.\nAnswer two questions: did the activity happen, and was it expected? Then decide whether anyone else must act.\nTick a technique only when you can point at the row that shows it."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "Facts: the title says a remote scriptlet. The command line names a local path under Program Files, regsvr32 made no connection, and its parent is an installer under change CHG-5903. The rule looks for a web address after the /i: switch. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "P-104",
+        "title": "Regsvr32 loading a remote scriptlet",
+        "severity": "High",
+        "time": "2026-09-14T09:44:10Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "FP",
+       "escalate": false
+      },
+      "yes": "The title says a remote scriptlet, but the command line holds a local file path, regsvr32 made no connection, and the parent is an installer under a change ticket. What the alert says happened did not happen.",
+      "no": "Compare the alert's title with the command line and the network field. Does the record show what the title claims?"
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "multi",
+    "pts": 7,
+    "t": "Below is the sandbox report for the macro document behind alert A, next to what the endpoint recorded. Tick every behaviour the endpoint telemetry confirms.",
+    "o": "Each sandbox claim about the document is marked confirmed only where an endpoint row shows it.",
+    "help": {
+     "why": "A sandbox reports what a file did in the sandbox. Your telemetry is what happened on the real host.",
+     "h1": "For each claim, look for a row with a matching event type.",
+     "h3": "Take the claims one at a time. For each, name the kind of event that would prove it, then search the Sysmon table for a row of that kind with matching details. Tick it only if you find the row. Ignore the score while you do this."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on reading a sandbox report"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the four listed behaviours"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Event column"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Sandbox report, Invoice_7731.docm (score 3/10)",
+      "h": [
+       "#",
+       "Behaviour the sandbox listed"
+      ],
+      "r": [
+       [
+        "1",
+        "WINWORD.EXE launches powershell.exe with an encoded command"
+       ],
+       [
+        "2",
+        "powershell.exe connects to 198.51.100.23 on port 443"
+       ],
+       [
+        "3",
+        "A file named sync.exe is written under AppData\\Roaming\\Sync and a Run key points at it"
+       ],
+       [
+        "4",
+        "powershell.exe reads the browser's saved-password database (Login Data)"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-FIN-114, 09:10-09:14 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "09:11:03",
+        "11 file create",
+        "OUTLOOK.EXE (PID 5240)",
+        "C:\\Users\\a.reyes\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\Q4KZ2M7H\\Invoice_7731.docm"
+       ],
+       [
+        "09:11:41",
+        "1 process",
+        "WINWORD.EXE (PID 4180, parent 5240 OUTLOOK.EXE)",
+        "WINWORD.EXE /n Invoice_7731.docm"
+       ],
+       [
+        "09:12:09",
+        "1 process",
+        "powershell.exe (PID 6612, parent 4180 WINWORD.EXE)",
+        "powershell.exe -nop -w hidden -enc JABjAD0A…"
+       ],
+       [
+        "09:12:14",
+        "3 network",
+        "powershell.exe (PID 6612)",
+        "TCP to 198.51.100.23:443 (update-cdn.example)"
+       ],
+       [
+        "09:12:31",
+        "11 file create",
+        "powershell.exe (PID 6612)",
+        "C:\\Users\\a.reyes\\AppData\\Roaming\\Sync\\sync.exe"
+       ],
+       [
+        "09:12:33",
+        "13 registry set",
+        "powershell.exe (PID 6612)",
+        "HKU\\S-1-5-21-1844237615-4210875321-3109864458-1104\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\OneDriveSync = C:\\Users\\a.reyes\\AppData\\Roaming\\Sync\\sync.exe"
+       ],
+       [
+        "09:12:35",
+        "1 process",
+        "sync.exe (PID 7348, parent 6612 powershell.exe)",
+        "C:\\Users\\a.reyes\\AppData\\Roaming\\Sync\\sync.exe"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "WINWORD.EXE launches powershell.exe with an encoded command",
+     "powershell.exe connects to 198.51.100.23 on port 443",
+     "sync.exe is written under AppData\\Roaming\\Sync and a Run key points at it",
+     "powershell.exe reads the browser's saved-password database"
+    ],
+    "ans": [
+     0,
+     1,
+     2
+    ],
+    "why": "The first three each appear in the Sysmon rows: process creation at 09:12:09, the network event at 09:12:14, and the file create and registry set at 09:12:31-09:12:33. No endpoint event shows the saved-password database being read, so that claim is unconfirmed. It stays open even though the score is only 3/10.",
+    "how": {
+     "work": "At work, an L1 analyst does this whenever a sandbox report comes back for a file from a live alert: each claim is checked against what the real host recorded before it goes in the ticket.",
+     "job": "Tick each sandbox behaviour that an endpoint row confirms.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will take four behaviours a sandbox listed for the macro document, and tick the ones the endpoint rows confirm.\nThe sandbox ran the file on a test machine. The endpoint recorded what happened on the real host.\nAt the end you know which claims you can repeat in a ticket as fact."
+      },
+      {
+       "k": "where",
+       "x": "The sandbox table lists four behaviours.\nRead the claims one at a time. Each says something should have left a trace on the host.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In the Sysmon table, read `Event` for the kind of row and `Detail` for what it names.\nFor each claim, look for a row of the kind that would show it, then compare the values exactly.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Read the paragraph on reading a sandbox report.\nNote what it says the sandbox can and cannot show.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a sandbox claims 'updater.exe writes cache.db under C:\\ProgramData\\Upd'.\nYou look for a file row from that process. It shows cache.db under C:\\ProgramData\\Upd\\old.\nThe name matches but the folder does not, so that row does not confirm the claim."
+      },
+      {
+       "k": "you",
+       "x": "Take the claims one at a time.\nFor each, find the kind of row that would show it, then compare the names, addresses and paths in the row with the claim.\nTick the claim only when a row shows it. A claim with no matching row stays unticked."
+      },
+      {
+       "k": "check",
+       "x": "Each right tick earns a share of the points and each wrong tick cancels a right one, so ticking everything costs you. The step counts as right only when your ticks match the confirmed set exactly."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "A practice sandbox report listed four behaviours of a build tool. The endpoint rows are below. Tick every behaviour the endpoint rows confirm.",
+      "data": {
+       "type": "table",
+       "title": "Sysmon, DEV-BLD-07, 14:20-14:21 UTC",
+       "h": [
+        "Time",
+        "Event"
+       ],
+       "r": [
+        [
+         "14:20:05",
+         "buildagent.exe starts msbuild.exe on app.proj"
+        ],
+        [
+         "14:20:48",
+         "msbuild.exe writes app.dll to C:\\Builds\\out"
+        ],
+        [
+         "14:21:02",
+         "msbuild.exe exits with code 0"
+        ]
+       ]
+      },
+      "opt": [
+       "buildagent.exe starts msbuild.exe to build app.proj",
+       "msbuild.exe uploads app.dll to 192.0.2.60 over FTP",
+       "msbuild.exe writes app.dll under C:\\Temp",
+       "msbuild.exe writes app.dll under C:\\Builds\\out"
+      ],
+      "key": [
+       0,
+       3
+      ],
+      "yes": "Rows show buildagent.exe starting msbuild.exe on app.proj and msbuild.exe writing app.dll to C:\\Builds\\out. No row shows an upload, and the folder in the C:\\Temp claim is not the folder in the row.",
+      "no": "For each claim, find the row that would show it and compare every value. A row that is almost the same is not the same."
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "multi",
+    "pts": 7,
+    "t": "Do the same for the sandbox report on ax64.dll from alert B. Tick every behaviour the endpoint telemetry confirms.",
+    "o": "Each sandbox claim about the DLL is marked confirmed only where an endpoint row shows it.",
+    "help": {
+     "why": "The same check applies to a file you believe is harmless. Corroboration is a habit, not a reaction to suspicion.",
+     "h1": "Same method as the last step, different file.",
+     "h3": "For each claim, name the event type that would prove it and look for that row in the Sysmon table. Compare every value in the row with the claim. Tick only what you can point to."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on reading a sandbox report"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the four listed behaviours"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the Event and Detail columns"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Sandbox report, ax64.dll (score 2/10)",
+      "h": [
+       "#",
+       "Behaviour the sandbox listed"
+      ],
+      "r": [
+       [
+        "1",
+        "ax64.dll exports ServiceMain and runs when loaded by rundll32.exe"
+       ],
+       [
+        "2",
+        "rundll32.exe opens TCP connections to 10.20.5.14 on port 9100"
+       ],
+       [
+        "3",
+        "ax64.dll was written to C:\\ProgramData\\AgentX during the last hour"
+       ],
+       [
+        "4",
+        "rundll32.exe creates a scheduled task named AgentXUpdate"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-FIN-220, 08:00-09:30 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "08:02:19",
+        "1 process",
+        "AgentXSvc.exe (PID 2412, parent 688 services.exe)",
+        "C:\\ProgramData\\AgentX\\AgentXSvc.exe, started as a service at boot"
+       ],
+       [
+        "09:26:40",
+        "1 process",
+        "rundll32.exe (PID 3096, parent 2412 AgentXSvc.exe)",
+        "rundll32.exe C:\\ProgramData\\AgentX\\ax64.dll,ServiceMain"
+       ],
+       [
+        "09:26:40",
+        "7 image load",
+        "rundll32.exe (PID 3096)",
+        "C:\\ProgramData\\AgentX\\ax64.dll, Signed: false, SHA256 0380a01d00db870f24aaa8679891a8a38ce747af1fac979a2ecbdf40881b17f9"
+       ],
+       [
+        "09:26:41",
+        "3 network",
+        "rundll32.exe (PID 3096)",
+        "TCP to 10.20.5.14:9100 (print server PS-01)"
+       ]
+      ]
+     }
+    ],
+    "opt": [
+     "ax64.dll exports ServiceMain and runs when loaded by rundll32.exe",
+     "rundll32.exe opens TCP connections to 10.20.5.14 on port 9100",
+     "ax64.dll was written to C:\\ProgramData\\AgentX during the last hour",
+     "rundll32.exe creates a scheduled task named AgentXUpdate"
+    ],
+    "ans": [
+     0,
+     1
+    ],
+    "why": "Sysmon shows rundll32.exe loading ax64.dll with ServiceMain (09:26:40) and the connection to 10.20.5.14:9100 (09:26:41). No row shows the DLL being written and no row shows a scheduled task being created, so those two claims are not confirmed by the endpoint.",
+    "how": {
+     "work": "At work, an L1 analyst does this even for a file that looks harmless, because a tuning decision built on an unchecked sandbox report is built on someone else's word.",
+     "job": "Tick each sandbox behaviour for the DLL that an endpoint row confirms.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will do the same check for the sandbox report on the DLL: four claims, and the endpoint rows for that host.\nCompare each claim with the rows as exactly as you did before.\nAt the end you hold the claims you can state as fact."
+      },
+      {
+       "k": "where",
+       "x": "The sandbox table lists four behaviours of the DLL.\nSay for each what kind of row it would leave.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "In the Sysmon table, read `Event` and `Detail` on every row.\nParents are named by PID: find the row with that PID to see what the parent is.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a sandbox claims 'cmd.exe is started by explorer.exe'. The process row shows cmd.exe with a parent PID of 3300.\nYou find the row for PID 3300 to see what it is, and only then can you compare it with the claim."
+      },
+      {
+       "k": "you",
+       "x": "For each claim, write which kind of row would show it.\nLook for that row in the Sysmon table, and compare every name, address and value in the row exactly.\nTick only the claims with a row behind them."
+      },
+      {
+       "k": "check",
+       "x": "Scored like the last step: each right tick earns a share, each wrong tick cancels a right one, and the step counts as right only when your ticks match exactly."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "A practice sandbox report listed four behaviours of a backup program. The endpoint rows are below. Tick every behaviour the endpoint rows confirm.",
+      "data": {
+       "type": "table",
+       "title": "Sysmon, SRV-APP-12, 03:00-03:01 UTC",
+       "h": [
+        "Time",
+        "Event"
+       ],
+       "r": [
+        [
+         "03:00:02",
+         "services.exe starts backup.exe"
+        ],
+        [
+         "03:00:05",
+         "backup.exe connects to 10.20.9.5:445"
+        ],
+        [
+         "03:00:09",
+         "backup.exe writes D:\\Backups\\full-0912.bak"
+        ]
+       ]
+      },
+      "opt": [
+       "backup.exe injects code into another running process",
+       "backup.exe connects to 10.20.9.5 on port 445",
+       "backup.exe is started by services.exe",
+       "backup.exe deletes the previous .bak file under D:\\Backups"
+      ],
+      "key": [
+       1,
+       2
+      ],
+      "yes": "The network row shows 10.20.9.5:445 and the process row shows services.exe starting the program. No row shows any other process being touched, and the only file row is a write, not a delete.",
+      "no": "For each claim, say what kind of row would show it, then look for it and compare every value."
+     }
+    }
+   },
+   {
+    "n": 7,
+    "kind": "pick",
+    "pts": 6,
+    "t": "One sandbox claim for alert A has no matching event on the endpoint. What should you do with it?",
+    "o": "You can say what happens to a sandbox claim the endpoint could neither show nor rule out.",
+    "help": {
+     "why": "A claim you could not check is still information. Dropping it and trusting it are both ways of losing it.",
+     "h1": "Ask whether this endpoint was able to see that kind of activity at all.",
+     "h3": "Read what the Sysmon setup on this host does and does not capture. Decide whether the absent event means it did not happen or means it could not be seen. Then think about who needs to know about a claim in that state, and what your own verdict should stand on."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the last two sentences of the sandbox paragraph"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "item 2"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "what the setup captures and what it does not"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "What the endpoint can see",
+      "md": "ESS-FIN-114's Sysmon setup records process creation, network connections, file creation and registry changes. It does not record file reads. The sandbox claim is that powershell.exe read the browser's saved-password database."
+     }
+    ],
+    "opt": [
+     "Treat the claim as false, because the endpoint recorded no such event, and drop it from your notes",
+     "Record it as unconfirmed and pass it to IR as an open question, resting your verdict on what the endpoint did record",
+     "Treat it as proven, because the sandbox saw it happen, and add credential theft to your verdict as a confirmed fact",
+     "Leave it out of the ticket, because a sandbox score of 3/10 means the file's behaviour was low risk"
+    ],
+    "ans": 1,
+    "why": "The endpoint cannot see file reads, so its silence is not a denial. The claim is neither proof nor nonsense. Your verdict stands on the confirmed chain, and the unconfirmed claim goes to IR so someone can check whether saved passwords may be exposed. The 3/10 score does not weaken it either: the reading says to read the behaviour list, not the score.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a report claims something their own logs cannot show either way, and the ticket still has to go out.",
+     "job": "Choose what to do with a sandbox claim that no endpoint row matches.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose how to record one sandbox claim that has no matching endpoint event.\nThe facts box says what this host's logging records.\nAt the end the claim sits in your ticket with a label you can defend."
+      },
+      {
+       "k": "where",
+       "x": "The facts box says what this host's logging records and what it does not.\nThen it states the one sandbox claim.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "Open the paragraph on reading a sandbox report, in `Concepts`.\nRead it all the way through.",
+       "on": "reading:Concepts"
+      },
+      {
+       "k": "example",
+       "x": "Invented claim: a script 'contacts 192.0.2.5 on port 25'.\nBefore you decide, ask three things: what would this leave on a host, is there a row, and what do you now know?\nWrite the three answers. The decision follows from them."
+      },
+      {
+       "k": "you",
+       "x": "Read the facts box and note what the host's logging records and what it does not.\nThen ask of the claim: what trace would it leave, and could this host record it?\nChoose the option that your answers support."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on a different report. A sandbox report for a file lists fourteen behaviours, and the ticket has room to quote four. Which four go in first?",
+      "opt": [
+       "The first four in the report's list, each quoted with the time the sandbox ran it, because the sandbox put its most important findings at the top",
+       "The four the sandbox scores highest for risk, each with its score beside it, so the reader sees the worst of it straight away",
+       "Any four from the report, each copied exactly as the report prints it, with the report's own run time beside it for the record",
+       "The four that rows on the real laptop also show, each with the time of that row beside it"
+      ],
+      "key": 3,
+      "yes": "Behaviours that the laptop's own rows show can be stated as fact, with a time a reader can find. The sandbox's order, its risk scores and exact copying say nothing about what happened on the laptop.",
+      "no": "Ask which choice lets a reader check each claim against the laptop's own record. Which behaviours can you state as fact?"
+     }
+    }
+   },
+   {
+    "n": 8,
+    "kind": "write",
+    "pts": 20,
+    "min_words": 60,
+    "t": "Write the escalation ticket for alert D, following the deconfliction process below. Give your verdict, the host and user, the chain in time order (what started PowerShell, its encoded command line and the outbound address), the containment you ask for on the host, and what you ask the IR lead to check.",
+    "o": "The ticket gives the verdict, the evidence and a clear ask, and leaves the question of who is behind it to the right person.",
+    "help": {
+     "why": "Escalation is a communication act. The reader should be able to act on the ticket without asking you anything.",
+     "h1": "Write it exactly as you would for any alert with this evidence.",
+     "h3": "Open with the verdict and your confidence. Give the host and user, then the chain in time order with times, parents, the command-line flags and the outbound address. Say what you want done to the host. Then follow the process text in the data: note what L1 does and what the IR lead does, and ask the IR lead for their part."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the last paragraph: the standard protocol"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "times, parents, command lines and the network row"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "who does what"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-3110",
+       "title": "Encoded PowerShell launched by an Office process",
+       "severity": "High",
+       "time": "2026-08-04T09:58:30Z",
+       "source": "EDR",
+       "host": "ESS-FIN-173",
+       "user": "t.navarro",
+       "tenant": "ess",
+       "fields": {
+        "process": "powershell.exe (PID 7108)",
+        "parent": "WINWORD.EXE (PID 2964)",
+        "rule": "office_spawns_encoded_powershell"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-FIN-173, 09:56-10:00 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "09:57:12",
+        "11 file create",
+        "OUTLOOK.EXE (PID 4472)",
+        "C:\\Users\\t.navarro\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\L8R3W0PD\\Budget_Q3_review.docm"
+       ],
+       [
+        "09:57:48",
+        "1 process",
+        "WINWORD.EXE (PID 2964, parent 4472 OUTLOOK.EXE)",
+        "WINWORD.EXE /n Budget_Q3_review.docm"
+       ],
+       [
+        "09:58:30",
+        "1 process",
+        "powershell.exe (PID 7108, parent 2964 WINWORD.EXE)",
+        "powershell.exe -nop -w hidden -enc JABzAD0A…"
+       ],
+       [
+        "09:58:34",
+        "3 network",
+        "powershell.exe (PID 7108)",
+        "TCP to 203.0.113.58:443 (static-assets.example)"
+       ],
+       [
+        "09:58:52",
+        "1 process",
+        "whoami.exe (PID 7520, parent 7108 powershell.exe)",
+        "whoami /all"
+       ],
+       [
+        "09:59:07",
+        "1 process",
+        "nltest.exe (PID 7544, parent 7108 powershell.exe)",
+        "nltest /domain_trusts"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Deconfliction process",
+      "md": "L1 escalates every alert on its evidence. The IR lead checks the engagement calendar and the deconfliction contact. L1 does not hold the calendar, does not guess the reason for the activity, and does not word the ticket differently for a suspected test."
+     }
+    ],
+    "must": [
+     [
+      "ESS-FIN-173"
+     ],
+     [
+      "true positive",
+      "TP",
+      "true-positive"
+     ],
+     [
+      "WINWORD",
+      "Word"
+     ],
+     [
+      "encoded",
+      "-enc"
+     ],
+     [
+      "203.0.113.58"
+     ],
+     [
+      "isolate",
+      "contain",
+      "isolat",
+      "quarantine",
+      "disconnect"
+     ],
+     [
+      "deconflict",
+      "engagement calendar"
+     ]
+    ],
+    "model": "Escalation: true positive, high confidence. Host ESS-FIN-173, user t.navarro. At 09:57 Budget_Q3_review.docm was opened from an Outlook attachment in WINWORD.EXE (PID 2964). At 09:58:30 Word spawned powershell.exe with a hidden encoded command (-nop -w hidden -enc), which connected out to 203.0.113.58:443 and then ran whoami /all and nltest /domain_trusts. The same pattern appeared on ESS-FIN-114 earlier today and is seen on 2 of 230 hosts. Ask: isolate ESS-FIN-173 and preserve its memory and the document. IR lead, please run deconfliction against the engagement calendar; until you say otherwise this is treated as a real intrusion.",
+    "how": {
+     "work": "At work, an L1 analyst does this every time a real-looking alert must go up: writes a ticket the IR lead can act on without asking a single question back.",
+     "job": "Write the escalation ticket for alert D: your verdict, the facts in time order, what you ask for on the host and what the IR lead should check.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write the escalation for alert `ALR-3110`, for an IR lead who will act on it.\nThe ticket gives your call, the evidence in the order it happened, and what you ask for.\nAt the end the lead can act without reopening the Sysmon rows."
+      },
+      {
+       "k": "where",
+       "x": "In the alert card, read the host, the user, the process and the parent.\nCopy them as printed.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "The process block says who does what.\nRead what L1 does, what the IR lead does, and what L1 does not do.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented layout for any alert. Opening: your call, how sure you are, then the host and the user.\nChain: one line per event, each with a time, a name and a number as the data prints it.\nAsk: the action you want on the host, then what you want the lead to check."
+      },
+      {
+       "k": "you",
+       "x": "Open with your verdict and how sure you are, then the host and the user.\nThen work down the Sysmon table and give the chain in time order, each event with its time, the process and its parent, copied as the rows print them.\nThen what you ask for on the host, and what you ask the IR lead to check."
+      },
+      {
+       "k": "check",
+       "x": "The check reads your ticket for key facts and needs 60 words or more. It cannot judge the writing, so compare yours with the model answer afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another alert. Which sample sentence gives the chain in time order, with facts a reader can check?",
+      "opt": [
+       "At 18:02:10 UTC java.exe, the ticketing server's process, started powershell.exe, which at 18:02:14 UTC wrote a file to C:\\Windows\\Temp.",
+       "The ticketing server's Java process started PowerShell and then wrote a file to a Temp folder at some point that evening.",
+       "At about six in the evening the ticketing server started a program, which went on to write a file in a Temp folder."
+      ],
+      "key": 0,
+      "yes": "It gives each event its own time and names the process that acted and the one it started. A reader can find every fact again in the rows. The other two cannot be placed or checked as precisely.",
+      "no": "Look for exact times, the name of each process and the command as it was run. Which sentence could someone check against the rows?"
+     }
+    }
+   },
+   {
+    "n": 9,
+    "kind": "write",
+    "pts": 20,
+    "min_words": 60,
+    "t": "Write the tuning note for alert B so that a reviewer could merge it as it stands. Name the rule, say exactly what to allow (the file, pinned by its hash, its path and the parent that launches it), how many firings a month that removes, and what must still raise the alert.",
+    "o": "The note says exactly what to allowlist, what a replay shows it would cost, and what must still raise an alert.",
+    "help": {
+     "why": "An allowlist written loosely is a description of how to hide. A reviewer merges only what is pinned and tested.",
+     "h1": "Ask how an attacker would abuse your allowlist, then close that door in the note.",
+     "h3": "Name the rule. Identify the one thing to allow by every property that fixes it: its fingerprint, its location and what launches it. Use the detection history for how many firings a month this removes and whether any was real. Finish with the condition under which the alert must fire again."
+    },
+    "src": [
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the TUNING NOTE and WOULD CHANGE MY MIND lines"
+     },
+     {
+      "k": "read",
+      "sec": "Common failure modes",
+      "find": "item 5"
+     },
+     {
+      "k": "data",
+      "block": 3,
+      "find": "the monthly count and the sentence after it"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-3104",
+       "title": "Unsigned DLL loaded by rundll32 from ProgramData",
+       "severity": "Medium",
+       "time": "2026-08-04T09:26:40Z",
+       "source": "EDR",
+       "host": "ESS-FIN-220",
+       "user": "SYSTEM",
+       "tenant": "ess",
+       "fields": {
+        "process": "rundll32.exe (PID 3096)",
+        "parent": "AgentXSvc.exe (PID 2412)",
+        "rule": "rundll32_unsigned_dll_programdata"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sysmon, ESS-FIN-220, 08:00-09:30 UTC",
+      "h": [
+       "Time",
+       "Event",
+       "Image (PID, parent PID)",
+       "Detail"
+      ],
+      "r": [
+       [
+        "08:02:19",
+        "1 process",
+        "AgentXSvc.exe (PID 2412, parent 688 services.exe)",
+        "C:\\ProgramData\\AgentX\\AgentXSvc.exe, started as a service at boot"
+       ],
+       [
+        "09:26:40",
+        "1 process",
+        "rundll32.exe (PID 3096, parent 2412 AgentXSvc.exe)",
+        "rundll32.exe C:\\ProgramData\\AgentX\\ax64.dll,ServiceMain"
+       ],
+       [
+        "09:26:40",
+        "7 image load",
+        "rundll32.exe (PID 3096)",
+        "C:\\ProgramData\\AgentX\\ax64.dll, Signed: false, SHA256 0380a01d00db870f24aaa8679891a8a38ce747af1fac979a2ecbdf40881b17f9"
+       ],
+       [
+        "09:26:41",
+        "3 network",
+        "rundll32.exe (PID 3096)",
+        "TCP to 10.20.5.14:9100 (print server PS-01)"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Context for ESS-FIN-220",
+      "md": "Finance workstation. The same parent-child chain (AgentXSvc.exe then rundll32.exe loading ax64.dll) is recorded on 212 of 230 finance hosts and was first seen 14 months ago. The asset database lists no package called AgentX on any host; it does list \"PrintFlow 5.1 (print management)\" installed under Program Files. Netflow 09:26-09:40: rundll32.exe on this host spoke only to 10.20.5.14. No external connections."
+     },
+     {
+      "type": "text",
+      "title": "Detection history",
+      "md": "Rule rundll32_unsigned_dll_programdata fires about 212 times a month, all from the chain above. The DLL's SHA256 is 0380a01d00db870f24aaa8679891a8a38ce747af1fac979a2ecbdf40881b17f9 on every host."
+     }
+    ],
+    "must": [
+     [
+      "hash",
+      "sha256"
+     ],
+     [
+      "ax64.dll"
+     ],
+     [
+      "AgentXSvc.exe",
+      "parent service",
+      "AgentXSvc"
+     ],
+     [
+      "ProgramData"
+     ],
+     [
+      "212"
+     ],
+     [
+      "different hash",
+      "new hash",
+      "hash changes",
+      "hash differs",
+      "hash change",
+      "hash is different",
+      "hash does not match",
+      "hash mismatch",
+      "other hash",
+      "another hash",
+      "hash is not",
+      "hash isn't",
+      "hash other than",
+      "different dll",
+      "other dll",
+      "another dll",
+      "different sha",
+      "other sha",
+      "another sha",
+      "different file"
+     ]
+    ],
+    "model": "Tuning note for rundll32_unsigned_dll_programdata. Allowlist the DLL by hash, path and parent service, not by name: SHA256 0380a01d00db870f24aaa8679891a8a38ce747af1fac979a2ecbdf40881b17f9, path C:\\ProgramData\\AgentX\\ax64.dll, loaded by rundll32.exe whose parent is AgentXSvc.exe started by services.exe. Replaying 14 months of history suppresses the 212 firings a month and misses nothing. Do not allowlist the folder or the file name. If a different hash appears in that folder the alert must fire again, which is why the hash is pinned. Also ask the asset owner to record AgentX against the PrintFlow entry.",
+    "how": {
+     "work": "At work, an L1 analyst does this after closing the same harmless alert for the tenth time: proposes a narrow exception to the detection engineer, with the numbers to back it.",
+     "job": "Write the tuning note for alert B so that a reviewer could merge it as it stands.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will write a tuning note for the rule behind alert `ALR-3104`.\nA reviewer has to be able to merge it without asking you anything.\nAt the end it says what to allow, what that costs, and what must still raise an alert."
+      },
+      {
+       "k": "where",
+       "x": "Open the section `Worked example` in the reading.\nSee how a finished note is laid out, and which parts it has.",
+       "on": "reading:Worked example"
+      },
+      {
+       "k": "where",
+       "x": "In the Sysmon table, read the `Image (PID, parent PID)` and `Detail` columns of each row.\nAn allowlist entry is built from what these rows say, so each part you leave out widens it.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "The detection history gives how many times the rule fires each month, and one more fact about the file.\nRead both and ask what each lets you pin down.",
+       "on": "data:3"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a rule fires 40 times a month on one patching tool.\nA good note has four parts: the rule's name, exactly what to allow, what a replay of old alerts shows it would remove, and what must still fire.\nEach part holds a fact or a number a reviewer can check."
+      },
+      {
+       "k": "you",
+       "x": "Name the rule first.\nThen write exactly what to allow, naming every part of it that the evidence pins down, and say how many firings a month that removes.\nThen say what must still raise the alert, and why that matters."
+      },
+      {
+       "k": "check",
+       "x": "The check reads your note for key facts and needs 60 words or more. Compare yours with the model answer afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another rule, which fires about 300 times a month on one tool. A replay of old alerts was run against a proposed allowlist. Which sentence gives a replay result a reviewer could rely on?",
+      "opt": [
+       "Replaying the last week of alerts, the allowlist removes all 71 firings from that week, so the rule can be switched off for good.",
+       "On a sample of alerts the allowlist removes most of the noise and nothing looked suspicious, so a full replay would add little.",
+       "Replaying the last six months, the allowlist removes 1,780 of 1,812 firings, and the thirty-two left were not looked at.",
+       "Replaying the last nine months, the allowlist removes 2,700 of 2,712 firings, and the twelve left are listed with host and date."
+      ],
+      "key": 3,
+      "yes": "It gives the period replayed, the number removed out of the whole, and the firings that remain, so a reviewer can check the cost. The others rest on too short a period, a feeling, or an unexamined remainder.",
+      "no": "A reviewer wants the period replayed, how many firings go and what is left. Which sentence gives all three?"
+     }
+    }
+   }
+  ]
+ },
+ "task": {
+  "title": "Triage four execution alerts that share one shape",
+  "obj": "Four execution alerts from the ESS tenant each have a verdict built on ancestry, context and rarity, two sandbox reports are checked against the endpoint, and one escalation ticket and one tuning note are written.",
+  "owner": "Shift Lead",
+  "hrs": 1.5,
+  "skill": "Triaging execution alerts by process ancestry, context and rarity, and corroborating sandbox reports in endpoint telemetry.",
+  "card": {
+   "do": "You triage four execution alerts that look alike. You check two sandbox reports against what the endpoint recorded and decide what to do with a claim you cannot confirm. You write one escalation ticket and one tuning note.",
+   "read": "Chapter sections Concepts and Common failure modes. In the lab: each alert's Sysmon table and context, the two sandbox reports and the escalation process note.",
+   "deliver": "Four verdicts, an escalation ticket for alert D and a tuning note for alert B."
+  },
+  "subs": [
+   {
+    "code": "EXE-VERD",
+    "name": "Four verdict objects",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "ESC-D",
+    "name": "Escalation ticket, alert D",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "TUNE-B",
+    "name": "Tuning note, alert B",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "Alerts A to D each have a verdict built on ancestry, context and rarity",
+    "steps": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   {
+    "t": "Two sandbox reports are checked against what the endpoint recorded",
+    "steps": [
+     5,
+     6,
+     7
+    ]
+   },
+   {
+    "t": "The alert D ticket and the alert B tuning note are ready for their readers",
+    "steps": [
+     8,
+     9
+    ]
+   }
+  ],
+  "msg": {
+   "at": 5,
+   "role": "L2 Analyst",
+   "text": "I saw your verdict on ALR-3110. The talk on the floor is that the red team is testing finance this week, and a macro document that starts a script is their usual kit. I do not want to pull the IR lead in for a drill. Can you close it as probable red team and put my name on it?",
+   "opt": [
+    "I will keep it escalated as real, with my evidence. Whether it is a test is for the IR lead to check, not us.",
+    "Fair enough. I will close it as probable red team and put your name on the ticket in case it needs reopening.",
+    "I will pause the escalation and contact the red team myself. If they confirm it is theirs, I will close it."
+   ],
+   "ans": 0,
+   "why": "The job is to triage honestly and let the deconfliction process say whether it is a test. Closing an alert as probably the red team without deconfliction is the exact failure the exercise exists to find.",
+   "reasons": [
+    "The IR lead confirms or rules out the engagement, and either way the alert was handled as its evidence deserved.",
+    "If it is a real intrusion, it now has a head start and a closed ticket. If it is the red team, you have just failed the test they were running.",
+    "L1 does not hold the engagement calendar. The escalation waits while you chase people, and a real attacker uses that time."
+   ],
+   "ref": "Concepts"
+  }
+ },
+ "written": [
+  "Alerts A to D for Lab 1.7: the chapter names the four alerts and their shapes but supplies no data. Hosts for A and D (ESS-FIN-114, ESS-FIN-173), users, PIDs, times and file names written for the platform; B uses ESS-FIN-220, AgentX and the 212/230 baseline from the worked example; C is a developer repo script as in the cold open. Addresses are documentation ranges, domains are .example.",
+  "Sandbox reports for the payloads of A and B (the chapter says reports exist for two payloads but does not supply them): four claims each, three confirmed by the Sysmon tables and one not. The 3/10 score on A follows the failure-mode note about low scores hiding credential-store access.",
+  "Task 2 (two corroborated claims and one you could not corroborate) became two tick-the-confirmed-claims steps and one pick on what an unconfirmed claim means, since the platform cannot check free text against telemetry.",
+  "Task 3 (deconfliction): the mentor cannot play the deconfliction contact here, so D is a write step on the escalation ticket with the process printed in the data. D carries no sign that it is a test; the answer is a normal true-positive escalation.",
+  "Task 4 (tuning note for B): a write step. The SHA256 of ax64.dll is a synthetic value made up for the lab.",
+  "Rubric points: verdicts 40 (10 each), sandbox corroboration 20 (7, 7, 6), deconfliction 20, tuning note 20. A and D are marked critical for the automatic fail; there is no step where you can close D as a red team guess, so that fail is covered by D's escalate answer.",
+  "Desk build (15 Dec 2026): no read-and-tick step in this task, so nothing was converted. Step 3: the terminal in alert C is cmd.exe, not pwsh.exe (alert field and two Sysmon rows), because a PowerShell terminal made T1059.001 a defensible tick beside the keyed T1059.006. Step 7: the three wrong options rewritten to the length and shape of the right one (same three mistakes: absence read as denial, sandbox as proof, score worship). Steps 8 and 9: the instruction now names everything the check looks for; wider accepted wording (isolat, quarantine, disconnect, true-positive; AgentXSvc without .exe; more ways to say the hash is not the pinned one). Steps 2 and 7: one sentence added to the why on the tempting wrong answer. A 'Show me how' guide on every step.",
+  "22 Dec 2026, step guides batch 4: every step has a job, cards as points and a practice item (how.try) on other material of a different shape (a scheduled task under a change, a web server starting a shell, a remote command with no telemetry, a regsvr32 rule that matched a local path, a sandbox claim set against spreadsheet and backup rows, a port mismatch, a chain in time order, a replay cost). No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "22 Dec 2026, step guides batch 4, round 1 verifier fixes: practice items rebuilt for steps 1, 2, 7, 8 and 9, steps 3 and 4 restated with the facts in q, step 4 example without a technique pairing. No question, option, key or points changed.",
+  "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 1 example is no longer a backup agent and its practice is a signed scanner run under a change record (a different tool, parent and shape); step 2 practice is a signed remote-management tool with no record, and its second reading card has points; step 6 practice's unconfirmed claim is code placed in another process; step 7 practice asks which sandbox rows to quote first; step 8 example shows the ticket's layout with labels only and the practice's wrong options match the right one in length; step 9 practice judges a replay result and its reading card names the section only. No question, option, key or points changed.",
+  "23 Dec 2026, specialist review and guide pass on V1-C07. Sysmon registry row now shows the key as HKU\\<SID>\\... (steps 1 and 5), and the context for alerts A and D says the document was first seen when it was opened from Outlook; the step 1 explanation and the step 8 model answer no longer say it arrived by email. Guide: one neutral phrase ('how common or how rare') on the four alert steps, the step 2 reading card names the section only, step 5 example and practice moved to a build tool on different claims, step 6 and 7 cards no longer name the field or the gap that settles the answer, the check lines and a where card on steps 8 and 9 no longer list what is looked for. No question, option, key, points or step order changed; step 5 and 6 practice items only.",
+  "23 Dec 2026, repair round on V1-C07 after a fresh read. Reading: the cold open no longer names the four verdicts, the worked example is now a different alert (certutil under an unsigned certificate monitor on ESS-IT-007, with its own counts, arguments and tuning note, and no wording about the lab's rundll32 case), the garbled asset-database phrase is gone, and the closing line that listed the four verdicts is replaced by one sentence on the method. Step 4: the technique list now includes T1033 System Owner/User Discovery and T1482 Domain Trust Discovery and the key ticks both with T1059.001 and T1204.002 (the whoami and nltest rows show them). Step 6: the sandbox claim about the DLL having no signature is replaced by a claim that the DLL was written to C:\\ProgramData\\AgentX in the last hour, so the unconfirmed claims are now two (a file write and a scheduled task) and the key is the first two options; the hint no longer points at the Detail column, and the practice is now two confirmed claims and two unconfirmed ones (an injection and a file delete). Practices: step 7's wrong options now carry times and scores and are as long as the right one; step 9's near-miss option has its own numbers (1,780 of 1,812 over six months) and the other wrong options match the right one for length. Step 5 still has one unconfirmed claim (the saved-password read) because step 7 depends on it."
+ ]
+}
