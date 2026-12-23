@@ -67,6 +67,7 @@ ITEMS = [_item("TQ1", "practice", "Graded triage queue 1", 10, "week", None, Non
          _item("L1", "exam", "L1 triage exam", 16, "tier", 90, 3, [(None, ["L1A", "L1B"], False)])]
 KEY_FIELDS = ("verdict", "priority", "cause", "step", "reason", "evidence")
 HINTS = re.compile(r"training|simulated|scenario", re.I)
+MOJIBAKE = re.compile("[\u00c2-\u00c5][\u0080-\u00bf]|\u00e2\u20ac")  # UTF-8 read as cp1252
 CARD = {"name": "Name", "tenant": "Tenant label", "industry": "Industry", "about": "What it does", "regulator": "Regulator",
         "regulator_rules": "Regulator rules that set the clock", "standards": "Standards", "systems_on_site": "Key systems on site",
         "systems_cloud": "Key systems in the cloud", "data": "Data it holds"}
@@ -112,6 +113,8 @@ def validate(seed: dict) -> list[str]:
             e.append(f"{ref}: cause 'hostile' and verdict TP must go together")
         if any(not isinstance(k.get(f), str) or not k[f].strip() for f in ("reason", "evidence")):
             e.append(f"{ref}: reason and evidence must both be written")
+    if MOJIBAKE.search(json.dumps(seed, ensure_ascii=False)):
+        e.append("text was read in the wrong encoding (a letter such as ã shows as Ã£): open every file as UTF-8")
     if "—" in json.dumps([key, seed.get("handover")], ensure_ascii=False):
         e.append("the key holds an em dash")
     tps = [ref for ref, k in key.items() if k.get("verdict") == "TP"]
