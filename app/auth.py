@@ -16,7 +16,7 @@ import time
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app import core
+from app import core, db
 from app.config import settings
 from app.core import Db
 from app.programme import PROFILE_FIELDS, me_out
@@ -96,8 +96,8 @@ def _new_code(con: sqlite3.Connection, purpose: str, email: str, pw: str | None 
     """Make and store a code for (purpose, email), replacing any earlier one and its guess count."""
     code = f"{secrets.randbelow(10**6):06d}"
     con.execute("INSERT INTO email_codes (purpose, email, code_hash, pw, terms_version, expires_at, attempts) VALUES (?, ?, ?, ?, ?, ?, 0) "
-                "ON CONFLICT (purpose, email) DO UPDATE SET code_hash = excluded.code_hash, pw = coalesce(excluded.pw, pw), "
-                "terms_version = coalesce(excluded.terms_version, terms_version), expires_at = excluded.expires_at, attempts = 0",
+                "ON CONFLICT (purpose, email) DO UPDATE SET code_hash = excluded.code_hash, pw = coalesce(excluded.pw, email_codes.pw), "
+                "terms_version = coalesce(excluded.terms_version, email_codes.terms_version), expires_at = excluded.expires_at, attempts = 0",
                 (purpose, email, core.keyed_hash("code", purpose, email, code), pw, terms, time.time() + core.CODE_MINUTES * 60))
     con.commit()  # the code must exist even if sending then fails, so "resend" has something to resend
     return code
@@ -130,9 +130,9 @@ def _exists(con: sqlite3.Connection, email: str) -> bool:
 
 def _create(con: sqlite3.Connection, email: str, name: str, pw_hash: str, verified: bool, terms: str | None) -> int:
     try:
-        return con.execute("INSERT INTO users (email, name, pw, created_at, email_verified, terms_version, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                           (email, name, pw_hash, time.time(), verified, terms, time.time() if terms else None)).lastrowid
-    except sqlite3.IntegrityError as x:
+        return con.execute("INSERT INTO users (email, name, pw, created_at, email_verified, terms_version, terms_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                           (email, name, pw_hash, time.time(), verified, terms, time.time() if terms else None)).fetchone()[0]
+    except db.DUPLICATE as x:
         raise HTTPException(status_code=409, detail="An account with this email already exists. Sign in instead.") from x
 
 

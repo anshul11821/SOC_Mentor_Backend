@@ -103,7 +103,8 @@ def _commit() -> str:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "commit": _commit(), "chapters": len(soc.content()["order"])}
+    # "file" on a host without a disk of its own means every account is lost at the next restart: set DATABASE_URL.
+    return {"status": "ok", "commit": _commit(), "chapters": len(soc.content()["order"]), "database": "postgres" if db.pg else "file"}
 
 
 @app.get("/health/ready")
@@ -115,7 +116,7 @@ def health_ready():
             con.execute("SELECT count(*) FROM users").fetchone()
         finally:
             con.close()
-    except sqlite3.Error:
+    except db.ERRORS:
         return JSONResponse(status_code=503, content={"status": "database unavailable"})
     return health()
 

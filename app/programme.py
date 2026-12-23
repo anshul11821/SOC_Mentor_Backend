@@ -14,7 +14,7 @@ import sqlite3
 import time
 from datetime import datetime, timezone
 
-from app import orgs, soc
+from app import db, orgs, soc
 from app.config import settings
 
 VALIDITY_YEARS = 3  # what the profession's own credentials use (CISSP, CISM); as GRC Mentor
@@ -240,7 +240,7 @@ def reset_lab(con: sqlite3.Connection, uid: int, chapter: str, count: bool = Tru
     con.execute("DELETE FROM results WHERE user_id = ? AND ((kind = ? AND key LIKE ?) OR (kind = ? AND key = ?))",
                 (uid, soc.STEP, f"{chapter}-%", soc.SUBMIT, chapter))
     con.execute("INSERT INTO results (user_id, kind, key, passed, score, created_at) VALUES (?, ?, ?, 1, ?, ?) "
-                "ON CONFLICT (user_id, kind, key) DO UPDATE SET score = score + excluded.score", (uid, soc.TRY, chapter, int(count), time.time()))
+                "ON CONFLICT (user_id, kind, key) DO UPDATE SET score = results.score + excluded.score", (uid, soc.TRY, chapter, int(count), time.time()))
 
 
 # ── Certificates: one per tier, issued once and stored, verifiable by anyone with the link ───────────────────────────
@@ -422,8 +422,7 @@ def cv(con: sqlite3.Connection, u: dict) -> dict:
 def delete_account(con: sqlite3.Connection, uid: int, email: str) -> None:
     """The account and everything that hangs off it, at once. Every table with a user_id column is found rather than
     listed, so a table added later is swept without anyone remembering to add it here."""
-    for (table,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():
-        if any(col[1] == "user_id" for col in con.execute(f'PRAGMA table_info("{table}")')):
-            con.execute(f'DELETE FROM "{table}" WHERE user_id = ?', (uid,))
+    for table in db.user_tables(con):
+        con.execute(f'DELETE FROM "{table}" WHERE user_id = ?', (uid,))
     con.execute("DELETE FROM email_codes WHERE email = ?", (email,))
     con.execute("DELETE FROM users WHERE id = ?", (uid,))

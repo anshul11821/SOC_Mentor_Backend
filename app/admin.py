@@ -78,7 +78,7 @@ def overview(days: int = Query(default=30, ge=1, le=365), con: sqlite3.Connectio
         "open_issues": one("SELECT count(*) FROM feedback WHERE status = 'open'"),
         "tutor_questions": one("SELECT count(*) FROM tutor_usage"),
         "funnel": {"days": days,
-                   "visits": dict(con.execute("SELECT page, sum(visits) FROM visits WHERE day >= date('now', ?) GROUP BY page", (f"-{days} days",)).fetchall()),
+                   "visits": dict(con.execute("SELECT page, sum(visits) FROM visits WHERE day >= ? GROUP BY page", (time.strftime("%Y-%m-%d", time.gmtime(since)),)).fetchall()),
                    "signups": len(new), "started": len(new & labs.keys()),
                    "passed_a_lab": sum(any(lab["passed"] for lab in labs[u].values()) for u in new & labs.keys()),
                    "certified": one("SELECT count(DISTINCT c.user_id) FROM certificates c JOIN users u ON u.id = c.user_id "
@@ -86,7 +86,7 @@ def overview(days: int = Query(default=30, ge=1, le=365), con: sqlite3.Connectio
     }
 
 
-_SORTS = {"created_at": "u.created_at", "email": "u.email", "name": "u.name COLLATE NOCASE", "last_active": "last_active"}
+_SORTS = {"created_at": "u.created_at", "email": "u.email", "name": "lower(u.name)", "last_active": "last_active"}
 
 
 @router.get("/users")
@@ -101,7 +101,7 @@ def users(q: str = Query(default="", max_length=100), sort: Literal["created_at"
         "SELECT u.id, u.email, u.name, u.role, u.email_verified, u.is_profile_complete, u.country, u.created_at, "
         "(SELECT max(created_at) FROM results r WHERE r.user_id = u.id) AS last_active, "
         "(SELECT count(*) FROM certificates c WHERE c.user_id = u.id) AS certificates "
-        f"FROM users u {where} ORDER BY {_SORTS[sort]} {order.upper()}, u.id LIMIT ? OFFSET ?",
+        f"FROM users u {where} ORDER BY {_SORTS[sort]} {order.upper()} NULLS {'FIRST' if order == 'asc' else 'LAST'}, u.id LIMIT ? OFFSET ?",
         (like, like, page_size, (page - 1) * page_size))]
     labs = _labs(con, [r["id"] for r in rows]) if rows else {}
     for r in rows:

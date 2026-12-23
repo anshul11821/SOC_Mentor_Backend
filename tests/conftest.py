@@ -12,6 +12,11 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# The tests write and delete accounts. Set DATABASE_URL to run them on Postgres, but only ever one on this computer:
+#   DATABASE_URL=postgresql://postgres@127.0.0.1:5432/scratch python -m pytest tests/test_soc.py   (a new, empty database per file)
+_url = os.environ.get("DATABASE_URL", "")
+assert not _url or "@127.0.0.1" in _url or "@localhost" in _url, "DATABASE_URL is not on this computer: the tests refuse to run"
+
 from app import soc  # noqa: E402  (stdlib only, so nothing reads the environment before test_api.py sets it)
 
 REAL = soc.keys, soc.content

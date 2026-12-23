@@ -155,8 +155,8 @@ def post_feedback(body: FeedbackIn, background: BackgroundTasks, user: dict = De
     if shot and len(shot) > MAX_SCREENSHOT_CHARS:
         raise HTTPException(status_code=413, detail="That screenshot is too large. Crop it and try again.")
     note = body.note.strip()
-    rid = con.execute("INSERT INTO feedback (user_id, note, page, screenshot, created_at) VALUES (?, ?, ?, ?, ?)",
-                      (user["id"], note, body.page, shot, time.time())).lastrowid
+    rid = con.execute("INSERT INTO feedback (user_id, note, page, screenshot, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
+                      (user["id"], note, body.page, shot, time.time())).fetchone()[0]
     # After the response, and never with the picture: the row is the record whether or not the mail goes.
     background.add_task(core.email_report, user["email"], note, body.page, rid, bool(shot))
     return {"ok": True, "id": rid}
@@ -174,6 +174,6 @@ def post_visit(body: VisitIn, request: Request, con: sqlite3.Connection = Db) ->
     """A number per day and page. No cookie, no address and no id is stored, so there is nothing to consent to.
     ponytail: a script can inflate the count up to the rate limit; use a real analytics tool if it starts to matter."""
     core.hit(f"visit:{core.client_ip(request)}", 30, 60)
-    con.execute("INSERT INTO visits (day, page, visits) VALUES (date('now'), ?, 1) "
-                "ON CONFLICT (day, page) DO UPDATE SET visits = visits + 1", (body.page,))
+    con.execute("INSERT INTO visits (day, page, visits) VALUES (?, ?, 1) "
+                "ON CONFLICT (day, page) DO UPDATE SET visits = visits.visits + 1", (time.strftime("%Y-%m-%d", time.gmtime()), body.page))
     return Response(status_code=204)

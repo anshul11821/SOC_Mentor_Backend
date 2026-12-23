@@ -5,3 +5,4 @@ uvicorn[standard]==0.38.0
 PyJWT==2.11.0
 httpx==0.28.1             # email (SendGrid) and the study assistant (Groq) over HTTPS; also the test client
 PyYAML==6.0.2             # the detection library reads the Sigma rules
+psycopg[binary,pool]==3.2.13  # Postgres, when DATABASE_URL is set (app/pg.py)

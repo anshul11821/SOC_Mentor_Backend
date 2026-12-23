@@ -1,10 +1,12 @@
-"""The SQLite file: one connection per request, and the schema as an ordered list of steps.
+"""The database: one connection per request, and the schema as an ordered list of steps.
+
+SQLite, one file, unless DATABASE_URL is set in the environment: then Postgres, through app/pg.py.
 
 The version lives in the file itself (PRAGMA user_version). migrate() runs once at startup and applies the steps the
 file has not had yet, each in one transaction, after copying the file aside. To change the schema: append a step to
 MIGRATIONS; never edit one that has shipped.
 
-ponytail: SQLite, one file, one process. Move to Postgres + Alembic when there is more than one server instance.
+ponytail: one process either way (rate limits are counted in it), and two lists of steps instead of Alembic.
 """
 
 from __future__ import annotations
@@ -14,6 +16,16 @@ import sqlite3
 
 from app import soc
 from app.config import settings
+
+if settings.database_url:
+    import psycopg
+
+    from app import pg
+    ERRORS: tuple = (sqlite3.Error, psycopg.Error)
+    DUPLICATE: tuple = (psycopg.errors.UniqueViolation,)
+else:
+    pg = None
+    ERRORS, DUPLICATE = (sqlite3.Error,), (sqlite3.IntegrityError,)
 
 log = logging.getLogger("uvicorn.error")
 
@@ -92,6 +104,8 @@ MIGRATIONS = [_v1, _v2, _v3]
 
 
 def connect() -> sqlite3.Connection:
+    if pg:
+        return pg.Con()  # type: ignore[return-value]  # answers to the same calls
     # check_same_thread off: FastAPI runs the dependency and the route on different threads.
     con = sqlite3.connect(settings.db_path, check_same_thread=False)
     con.row_factory = sqlite3.Row
@@ -100,6 +114,8 @@ def connect() -> sqlite3.Connection:
 
 def migrate() -> int:
     """Bring the file to the newest schema. Returns the version it ends at."""
+    if pg:
+        return pg.migrate()
     settings.db_path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(settings.db_path, isolation_level=None)  # explicit transactions: DDL rolls back with the step
     try:
@@ -129,6 +145,14 @@ def migrate() -> int:
         return con.execute("PRAGMA user_version").fetchone()[0]
     finally:
         con.close()
+
+
+def user_tables(con: sqlite3.Connection) -> list[str]:
+    """Every table with a user_id column."""
+    if pg:
+        return pg.user_tables(con)
+    names = [t for (t,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall()]
+    return [t for t in names if any(c[1] == "user_id" for c in con.execute(f'PRAGMA table_info("{t}")'))]
 
 
 def get_db():

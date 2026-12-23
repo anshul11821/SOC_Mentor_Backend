@@ -37,6 +37,7 @@ class Settings:
     app_env: str = "development"
     secret: str = ""
     db_path: Path = ROOT / "data" / "soc.db"
+    database_url: str = ""
     rules_dir: Path = ROOT.parent / "detections" / "rules"
     cors_origins: list[str] = field(default_factory=lambda: ["http://localhost:3100"])
     public_site_url: str = "http://localhost:3100"
@@ -74,7 +75,9 @@ class Settings:
 
 def load(env: Mapping[str, str] | None = None) -> Settings:
     if env is None:
-        env = {**_dotenv(ROOT / ".env"), **os.environ}  # the real environment wins over the file
+        # The real environment wins over the file. DATABASE_URL counts only there: a laptop with the live address noted
+        # in backend/.env must never open the live database by starting the app or running the tests.
+        env = {k: v for k, v in _dotenv(ROOT / ".env").items() if k != "DATABASE_URL"} | dict(os.environ)
     get = lambda k: (env.get(k) or "").strip()  # noqa: E731
     prod = get("APP_ENV") == "production"
     flag = lambda k, default: get(k).lower() in _ON if get(k) else default  # noqa: E731
@@ -84,6 +87,7 @@ def load(env: Mapping[str, str] | None = None) -> Settings:
         app_env=get("APP_ENV") or "development",
         secret=get("SOC_SECRET"),
         db_path=Path(get("SOC_DB")) if get("SOC_DB") else d.db_path,
+        database_url=get("DATABASE_URL"),
         rules_dir=Path(get("SOC_RULES_DIR")) if get("SOC_RULES_DIR") else d.rules_dir,
         # Production has no default origin or address: it must name its own.
         cors_origins=[o.strip().rstrip("/") for o in get("CORS_ORIGINS").split(",") if o.strip()] or ([] if prod else d.cors_origins),
@@ -173,7 +177,7 @@ def check_production(s: Settings) -> None:
 
 settings = load()
 check_production(settings)
-if not settings.secret:
+if not settings.secret and not settings.database_url:  # with Postgres, app/pg.py keeps it in the database
     # Local testing: one generated secret kept beside the database, so a restart does not sign everyone out.
     _f = settings.db_path.parent / "secret.key"
     if not _f.exists():

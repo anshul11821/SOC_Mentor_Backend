@@ -13,6 +13,8 @@ import tempfile
 import time
 from types import SimpleNamespace
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -71,7 +73,7 @@ def fresh() -> None:
 
 
 def raw() -> sqlite3.Connection:
-    return sqlite3.connect(DB)
+    return db.connect() if db.pg else sqlite3.connect(DB)
 
 
 def account(name: str = "Asha Rao") -> tuple[dict, str]:
@@ -167,6 +169,7 @@ def test_a_real_production_start_refuses_bad_settings_and_hides_the_docs():
 
 # ── The schema ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
+@pytest.mark.skipif(bool(db.pg), reason="Postgres never held the first release")
 def test_a_first_release_database_is_upgraded_in_place_and_keeps_its_rows():
     con = raw()
     assert con.execute("PRAGMA user_version").fetchone()[0] == len(db.MIGRATIONS) == db.migrate()  # and a second run changes nothing
@@ -196,7 +199,7 @@ def test_a_first_release_database_is_upgraded_in_place_and_keeps_its_rows():
 def test_headers_health_and_a_422_that_never_echoes_what_was_sent():
     fresh()
     r = c.get("/health")
-    assert r.json() == {"status": "ok", "commit": r.json()["commit"], "chapters": 2}
+    assert r.json() == {"status": "ok", "commit": r.json()["commit"], "chapters": 2, "database": "postgres" if db.pg else "file"}
     assert r.headers["x-content-type-options"] == "nosniff" and r.headers["x-frame-options"] == "DENY" and r.headers["referrer-policy"] == "no-referrer"
     assert "strict-transport-security" not in r.headers and "cache-control" not in r.headers  # HSTS is production's; public reads stay cacheable
     assert c.get("/health/ready").json()["status"] == "ok"
@@ -594,7 +597,7 @@ def test_admin_reads_and_the_actions_on_a_learner():
         assert r.status_code == 204 and "set-cookie" not in r.headers
     assert c.post("/visit", json={"page": "anything"}).status_code == 422
     assert [tuple(r) for r in raw().execute("SELECT page, visits FROM visits ORDER BY page")] == [("landing", 2), ("signup", 1)]
-    assert {r[1] for r in raw().execute("PRAGMA table_info(visits)")} == {"day", "page", "visits"}  # nothing about the visitor
+    assert {d[0] for d in raw().execute("SELECT * FROM visits").description} == {"day", "page", "visits"}  # nothing about the visitor
     o = c.get("/admin/overview", headers=admin).json()
     assert o["funnel"]["visits"] == {"landing": 2, "signup": 1} and o["funnel"]["days"] == 30
     assert o["learners"] >= 2 and o["labs_passed"] >= 1 and o["labs_completed"] >= o["labs_passed"] and 0 < o["pass_rate"] <= 100
