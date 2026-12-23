@@ -1,1 +1,1809 @@
-{"id": "TQ1", "source": {"prompt": "01-cloudtech-solutions-enterprise.md", "alerts_sha256": "c44fdc41e43197fc919fe86d35baf64f627d9b4a4a2578dcb82b0a4ac4f89883"}, "client": {"name": "CloudTech Solutions Enterprise", "tenant": "cloudtech-solutions-enterprise", "industry": "Technology & IT Services, SaaS Companies", "about": "A global enterprise SaaS provider delivering cloud-based business management, CRM, HRM, and analytics platforms to mid-market and enterprise clients across 60+ countries. Operates a multi-tenant architecture with data residency options in EU, US, and APAC.", "regulator": "BfDI (Federal Commissioner for Data Protection and Freedom of Information) & BSI", "regulator_rules": "GDPR-compliant data processing agreements with all customers; Data breach notification within 72 hours to BfDI; BSI C5 Type 2 attestation for cloud services sold to German public sector; NIS2: incident reporting within 24h (initial) and 72h (detailed); Transfer Impact Assessments for non-EEA data transfers", "standards": "ISO 27001:2022 · GDPR · BSI C5 · SOC 2 · CIS Controls v8", "systems_on_site": "Source code repositories (air-gapped dev environments); HSM (Hardware Security Modules) for key management; Internal PKI infrastructure", "systems_cloud": "Multi-tenant SaaS application hosted on AWS/Azure; Customer data vaults (encrypted S3/Blob storage); CI/CD pipelines; SIEM & log aggregation (cloud-native); Backup and DR systems", "data": "Employee PII (names, contacts, payroll data); Customer contact and account data; Business transaction records; Authentication credentials (hashed); Usage analytics and behavioural logs; Contractual and financial records", "domains": {"internal": "corp.cloudtech.example", "public": "cloudtech.example"}, "sites": [{"site": "Berlin, Germany", "code": "ber", "role": "Head office", "utc_offset": "+01:00", "office_hours_utc": "07:00 to 17:00", "network": "10.1.0.0 to 10.1.49.255"}, {"site": "New York, United States", "code": "nyc", "role": "Regional office 1", "utc_offset": "-05:00", "office_hours_utc": "13:00 to 23:00", "network": "10.1.50.0 to 10.1.99.255"}, {"site": "Singapore, Singapore", "code": "sin", "role": "Regional office 2", "utc_offset": "+08:00", "office_hours_utc": "00:00 to 10:00", "network": "10.1.100.0 to 10.1.149.255"}, {"site": "São Paulo, Brazil", "code": "sao", "role": "Regional office 3", "utc_offset": "-03:00", "office_hours_utc": "11:00 to 21:00", "network": "10.1.150.0 to 10.1.199.255"}], "agents": [{"id": "001", "name": "ber-col-01", "ip": "10.1.0.10", "what": "Syslog collector, Berlin"}, {"id": "002", "name": "nyc-col-01", "ip": "10.1.50.10", "what": "Syslog collector, New York"}, {"id": "003", "name": "sin-col-01", "ip": "10.1.100.10", "what": "Syslog collector, Singapore"}, {"id": "004", "name": "sao-col-01", "ip": "10.1.150.10", "what": "Syslog collector, São Paulo"}, {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "what": "Cloud collector for API, stream and Wazuh module sources"}, {"id": "010", "name": "ber-dc-01", "ip": "10.1.30.10", "what": "Windows Server 2025, domain controller"}, {"id": "011", "name": "nyc-dc-01", "ip": "10.1.80.10", "what": "Windows Server 2025, domain controller"}, {"id": "012", "name": "ber-app-01", "ip": "10.1.30.21", "what": "Ubuntu Server LTS, application server"}, {"id": "013", "name": "ber-web-01", "ip": "10.1.30.22", "what": "Ubuntu Server LTS, public web server"}, {"id": "014", "name": "ber-fs-01", "ip": "10.1.30.31", "what": "Windows Server 2025, file server"}, {"id": "015", "name": "ber-jump-01", "ip": "10.1.30.41", "what": "Windows Server 2025, administrator jump host"}, {"id": "020", "name": "ber-hyp-01", "ip": "10.1.6.26", "what": "Microsoft Hyper-V and Azure Local, virtualisation"}, {"id": "021", "name": "ber-db-01", "ip": "10.1.6.28", "what": "PostgreSQL, database"}, {"id": "022", "name": "ber-db-02", "ip": "10.1.6.29", "what": "Microsoft SQL Server, database"}, {"id": "023", "name": "ber-db-03", "ip": "10.1.6.30", "what": "Redis, cache and session store"}, {"id": "101", "name": "ber-ws-01", "ip": "10.1.40.51", "what": "Windows 11 workstation"}, {"id": "102", "name": "ber-ws-02", "ip": "10.1.40.52", "what": "Windows 11 workstation"}, {"id": "103", "name": "nyc-ws-01", "ip": "10.1.90.51", "what": "Windows 11 workstation"}, {"id": "104", "name": "nyc-ws-02", "ip": "10.1.90.52", "what": "Windows 11 workstation"}, {"id": "105", "name": "sin-ws-01", "ip": "10.1.140.51", "what": "Windows 11 workstation"}, {"id": "106", "name": "sin-ws-02", "ip": "10.1.140.52", "what": "Windows 11 workstation"}, {"id": "107", "name": "sao-ws-01", "ip": "10.1.190.51", "what": "Windows 11 workstation"}, {"id": "108", "name": "sao-ws-02", "ip": "10.1.190.52", "what": "Windows 11 workstation"}, {"id": "109", "name": "ber-mac-01", "ip": "10.1.40.61", "what": "macOS laptop"}], "devices": [{"host": "ber-dcs-01", "ip": "10.1.1.20", "role": "Data centre switching fabric", "product": "HPE Juniper Networking QFX switches with Apstra"}, {"host": "ber-wan-01", "ip": "10.1.1.22", "role": "WAN and SD-WAN", "product": "HPE Aruba Networking EdgeConnect SD-WAN"}, {"host": "ber-ddi-01", "ip": "10.1.1.23", "role": "DNS, DHCP and IP management", "product": "Infoblox NIOS DDI with Threat Defense"}, {"host": "ber-nac-01", "ip": "10.1.1.25", "role": "Network access control", "product": "HPE Aruba Networking ClearPass Policy Manager"}, {"host": "ber-adc-01", "ip": "10.1.1.26", "role": "Load balancing and WAF", "product": "F5 BIG-IP LTM, APM and Advanced WAF"}, {"host": "ber-fw-02", "ip": "10.1.2.21", "role": "Next-generation firewall", "product": "HPE Juniper Networking SRX Series firewalls"}, {"host": "ber-pam-02", "ip": "10.1.3.23", "role": "Privileged access management", "product": "BeyondTrust Password Safe and Privileged Remote Access"}, {"host": "ber-hsm-01", "ip": "10.1.3.25", "role": "HSM and key management", "product": "Thales Luna HSM and CipherTrust Manager"}, {"host": "ber-hsm-02", "ip": "10.1.3.26", "role": "Secrets management", "product": "HashiCorp (IBM) Vault"}, {"host": "ber-bkp-01", "ip": "10.1.5.23", "role": "Backup and recovery", "product": "Veeam Data Platform"}, {"host": "ber-hyp-01", "ip": "10.1.6.26", "role": "Virtualisation", "product": "Microsoft Hyper-V and Azure Local"}, {"host": "ber-srv-01", "ip": "10.1.6.27", "role": "Servers and storage", "product": "Dell Technologies PowerEdge servers and PowerStore storage"}, {"host": "ber-db-01", "ip": "10.1.6.28", "role": "Database", "product": "PostgreSQL"}, {"host": "ber-db-02", "ip": "10.1.6.29", "role": "Database", "product": "Microsoft SQL Server"}, {"host": "ber-db-03", "ip": "10.1.6.30", "role": "Cache and session store", "product": "Redis"}, {"host": "ber-scm-03", "ip": "10.1.6.33", "role": "GitOps deployment", "product": "Argo CD"}, {"host": "ber-siem-01", "ip": "10.1.7.20", "role": "SIEM", "product": "Microsoft Sentinel"}, {"host": "ber-log-01", "ip": "10.1.7.21", "role": "Log pipeline and routing", "product": "Cribl Stream"}, {"host": "ber-soar-01", "ip": "10.1.7.22", "role": "Security orchestration and response", "product": "Microsoft Sentinel automation (playbooks on Logic Apps)"}, {"host": "ber-ndr-01", "ip": "10.1.7.23", "role": "Network detection and response", "product": "Vectra AI Platform"}, {"host": "ber-ti-01", "ip": "10.1.7.25", "role": "Threat intelligence", "product": "Recorded Future"}, {"host": "ber-case-01", "ip": "10.1.7.26", "role": "IT service management", "product": "Atlassian Jira Service Management"}, {"host": "ber-biz-01", "ip": "10.1.9.20", "role": "Sign-in for tenants of the CRM, HRM and ERP products", "product": "Okta Auth0"}, {"host": "ber-biz-02", "ip": "10.1.9.21", "role": "API gateway behind the integration marketplace", "product": "Kong Gateway and AI Gateway"}, {"host": "ber-biz-03", "ip": "10.1.9.22", "role": "Tenant event streaming between SaaS modules", "product": "Confluent Platform (Kafka)"}, {"host": "ber-biz-04", "ip": "10.1.9.23", "role": "Customer support and onboarding", "product": "Zendesk Suite"}, {"host": "ber-biz-05", "ip": "10.1.9.24", "role": "Subscription billing", "product": "Stripe"}, {"host": "ber-biz-06", "ip": "10.1.9.25", "role": "Customer notifications by SMS and email", "product": "Twilio and SendGrid"}, {"host": "ber-cctv-01", "ip": "10.1.12.20", "role": "Video and access control", "product": "Genetec Security Center"}, {"host": "qualys-cloud-scanner", "ip": "203.0.113.50", "role": "Approved vulnerability scanner (cloud)", "product": "Qualys VMDR"}]}, "alerts": [{"ref": "TQ1-01", "alert": {"timestamp": "2027-01-11T00:35:48.217+0000", "rule": {"level": 7, "description": "BeyondTrust Password Safe: Scheduled password change for managed account svc_backup on ber-dc-01 succeeded.", "id": "101026", "firedtimes": 1, "mail": false, "groups": ["beyondtrust-password-safe", "identity", "config_change"]}, "agent": {"id": "001", "name": "ber-col-01", "ip": "10.1.0.10", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799627748.412528", "full_log": "Jan 11 00:35:48 ber-pam-02 BeyondInsight: CEF:0|BeyondTrust|BeyondInsight|24.3.1|PMM-PasswordChange|Password Change|3|rt=Jan 11 2027 00:35:46 dvchost=ber-pam-02 dvc=10.1.3.23 cat=PMM duser=svc_backup dntdom=CORP dhost=ber-dc-01 outcome=Success reason=Scheduled msg=Scheduled password change completed for managed account CORP\\svc_backup", "predecoder": {"program_name": "BeyondInsight", "timestamp": "Jan 11 00:35:48", "hostname": "ber-pam-02"}, "decoder": {"name": "beyondtrust-password-safe"}, "data": {"dvc": "10.1.3.23", "cat": "PMM", "duser": "svc_backup", "dntdom": "CORP", "dhost": "ber-dc-01", "outcome": "Success", "reason": "Scheduled"}, "location": "/var/log/remote/ber-pam-02.log"}}, {"ref": "TQ1-02", "alert": {"timestamp": "2027-01-11T01:00:21.340+0000", "rule": {"level": 5, "description": "sshd: authentication failed.", "id": "5716", "mitre": {"id": ["T1110"], "tactic": ["Credential Access"], "technique": ["Brute Force"]}, "firedtimes": 6, "mail": false, "groups": ["syslog", "sshd", "authentication_failed"], "gdpr": ["IV_35.7.d", "IV_32.2"], "hipaa": ["164.312.b"], "nist_800_53": ["AU.14", "AC.7"], "pci_dss": ["10.2.4", "10.2.5"]}, "agent": {"id": "012", "name": "ber-app-01", "ip": "10.1.30.21", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799629221.412879", "full_log": "Jan 11 01:00:21 ber-app-01 sshd[28341]: Failed password for svc_backup from 10.1.5.23 port 49822 ssh2", "predecoder": {"program_name": "sshd", "timestamp": "Jan 11 01:00:21", "hostname": "ber-app-01"}, "decoder": {"parent": "sshd", "name": "sshd"}, "data": {"srcip": "10.1.5.23", "srcport": "49822", "dstuser": "svc_backup"}, "location": "/var/log/auth.log"}}, {"ref": "TQ1-03", "alert": {"timestamp": "2027-01-11T01:00:49.118+0000", "rule": {"level": 5, "description": "Veeam Data Platform: Job Nightly-ber-app-01 failed, unable to authenticate as svc_backup.", "id": "110074", "firedtimes": 2, "mail": false, "groups": ["veeam-data-platform", "data", "service_failure"]}, "agent": {"id": "001", "name": "ber-col-01", "ip": "10.1.0.10", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799629249.413742", "full_log": "Jan 11 01:00:49 ber-bkp-01 Veeam: Job \"Nightly-ber-app-01\" finished with status Failed. Reason: Unable to authenticate to 10.1.30.21 as svc_backup. Next retry 01:30:00", "predecoder": {"program_name": "Veeam", "timestamp": "Jan 11 01:00:49", "hostname": "ber-bkp-01"}, "decoder": {"name": "veeam-data-platform"}, "data": {"job": "Nightly-ber-app-01", "status": "Failed", "dstip": "10.1.30.21", "dstuser": "svc_backup"}, "location": "/var/log/remote/ber-bkp-01.log"}}, {"ref": "TQ1-04", "alert": {"timestamp": "2027-01-11T02:11:36.402+0000", "rule": {"level": 3, "description": "MS Graph message: Risk detection event.", "id": "99657", "firedtimes": 9, "mail": false, "groups": ["ms-graph"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799633496.414543", "full_log": "{\"integration\":\"ms-graph\",\"ms-graph\":{\"id\":\"b3e042d6-fde9-5e01-9275-e44db2fc60b3\",\"requestId\":\"c68be26e-835c-5cb1-adf8-f2fae566ab50\",\"correlationId\":\"6ee4a4b7-4db3-5f30-88bc-6c2a23f4d716\",\"riskType\":\"anonymizedIPAddress\",\"riskEventType\":\"anonymizedIPAddress\",\"riskState\":\"atRisk\",\"riskLevel\":\"medium\",\"riskDetail\":\"none\",\"source\":\"IdentityProtection\",\"detectionTimingType\":\"realtime\",\"activity\":\"signin\",\"ipAddress\":\"198.51.100.77\",\"activityDateTime\":\"2027-01-11T02:07:52Z\",\"detectedDateTime\":\"2027-01-11T02:07:52Z\",\"lastUpdatedDateTime\":\"2027-01-11T02:09:10Z\",\"userId\":\"13a878c8-2b1f-5f87-9e16-7442b0617c50\",\"userDisplayName\":\"Lena Vogt\",\"userPrincipalName\":\"lena.vogt@corp.cloudtech.example\",\"location\":{\"city\":\"Amsterdam\",\"state\":\"Noord-Holland\",\"countryOrRegion\":\"NL\",\"geoCoordinates\":{\"latitude\":52.3676,\"longitude\":4.9041}},\"tokenIssuerType\":\"AzureAD\"}}", "decoder": {"name": "json-msgraph"}, "data": {"integration": "ms-graph", "ms-graph": {"id": "b3e042d6-fde9-5e01-9275-e44db2fc60b3", "requestId": "c68be26e-835c-5cb1-adf8-f2fae566ab50", "correlationId": "6ee4a4b7-4db3-5f30-88bc-6c2a23f4d716", "riskType": "anonymizedIPAddress", "riskEventType": "anonymizedIPAddress", "riskState": "atRisk", "riskLevel": "medium", "riskDetail": "none", "source": "IdentityProtection", "detectionTimingType": "realtime", "activity": "signin", "ipAddress": "198.51.100.77", "activityDateTime": "2027-01-11T02:07:52Z", "detectedDateTime": "2027-01-11T02:07:52Z", "lastUpdatedDateTime": "2027-01-11T02:09:10Z", "userId": "13a878c8-2b1f-5f87-9e16-7442b0617c50", "userDisplayName": "Lena Vogt", "userPrincipalName": "lena.vogt@corp.cloudtech.example", "location": {"city": "Amsterdam", "state": "Noord-Holland", "countryOrRegion": "NL", "geoCoordinates": {"latitude": 52.3676, "longitude": 4.9041}}, "tokenIssuerType": "AzureAD"}}, "location": "ms-graph"}}, {"ref": "TQ1-05", "alert": {"timestamp": "2027-01-11T02:19:48.771+0000", "rule": {"level": 8, "description": "Microsoft Entra ID: User lena.vogt granted consent to application 'DocSync Helper'.", "id": "105952", "firedtimes": 3, "mail": false, "groups": ["microsoft-entra-id", "identity", "account_created"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799633988.415300", "full_log": "{\"id\":\"Directory_02a8bcae-afa9\",\"category\":\"ApplicationManagement\",\"correlationId\":\"b19f7786-8a93-5002-b99d-dd1bfda28af8\",\"result\":\"success\",\"resultReason\":\"\",\"activityDisplayName\":\"Consent to application\",\"activityDateTime\":\"2027-01-11T02:16:21.4Z\",\"loggedByService\":\"Core Directory\",\"operationType\":\"Assign\",\"initiatedBy\":{\"user\":{\"id\":\"13a878c8-2b1f-5f87-9e16-7442b0617c50\",\"displayName\":\"Lena Vogt\",\"userPrincipalName\":\"lena.vogt@corp.cloudtech.example\",\"ipAddress\":\"198.51.100.77\"}},\"targetResources\":[{\"id\":\"12a83e23-8dca-5d82-9973-179b7fcfa484\",\"displayName\":\"DocSync Helper\",\"type\":\"ServicePrincipal\",\"modifiedProperties\":[{\"displayName\":\"ConsentContext.IsAdminConsent\",\"oldValue\":null,\"newValue\":\"[false]\"},{\"displayName\":\"ConsentAction.Permissions\",\"oldValue\":\"[]\",\"newValue\":\"[ConsentType: Principal, Scope: Mail.Read Files.ReadWrite.All offline_access]\"}]}]}", "decoder": {"name": "json"}, "data": {"id": "Directory_02a8bcae-afa9", "category": "ApplicationManagement", "correlationId": "b19f7786-8a93-5002-b99d-dd1bfda28af8", "result": "success", "resultReason": "", "activityDisplayName": "Consent to application", "activityDateTime": "2027-01-11T02:16:21.4Z", "loggedByService": "Core Directory", "operationType": "Assign", "initiatedBy": {"user": {"id": "13a878c8-2b1f-5f87-9e16-7442b0617c50", "displayName": "Lena Vogt", "userPrincipalName": "lena.vogt@corp.cloudtech.example", "ipAddress": "198.51.100.77"}}, "targetResources": [{"id": "12a83e23-8dca-5d82-9973-179b7fcfa484", "displayName": "DocSync Helper", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "ConsentContext.IsAdminConsent", "oldValue": null, "newValue": "[false]"}, {"displayName": "ConsentAction.Permissions", "oldValue": "[]", "newValue": "[ConsentType: Principal, Scope: Mail.Read Files.ReadWrite.All offline_access]"}]}]}, "location": "Azure"}}, {"ref": "TQ1-06", "alert": {"timestamp": "2027-01-11T02:41:05.530+0000", "rule": {"level": 3, "description": "GitHub Git clone.", "id": "91158", "firedtimes": 31, "mail": false, "groups": ["github", "git", "git_git"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799635265.415885", "full_log": "{\"integration\":\"github\",\"github\":{\"@timestamp\":1799635120214,\"action\":\"git.clone\",\"actor\":\"lena-vogt\",\"actor_ip\":\"198.51.100.77\",\"actor_location\":{\"country_code\":\"NL\"},\"org\":\"cloudtech\",\"repo\":\"cloudtech/platform-core\",\"repository\":\"cloudtech/platform-core\",\"repository_public\":false,\"transport_protocol\":1,\"transport_protocol_name\":\"http\",\"user\":\"lena-vogt\",\"user_agent\":\"git/2.43.0\",\"operation_type\":\"access\",\"_document_id\":\"c4a297d3-a6df-5c40-9b3\"}}", "decoder": {"name": "json"}, "data": {"integration": "github", "github": {"@timestamp": 1799635120214, "action": "git.clone", "actor": "lena-vogt", "actor_ip": "198.51.100.77", "actor_location": {"country_code": "NL"}, "org": "cloudtech", "repo": "cloudtech/platform-core", "repository": "cloudtech/platform-core", "repository_public": false, "transport_protocol": 1, "transport_protocol_name": "http", "user": "lena-vogt", "user_agent": "git/2.43.0", "operation_type": "access", "_document_id": "c4a297d3-a6df-5c40-9b3"}}, "location": "github"}}, {"ref": "TQ1-07", "alert": {"timestamp": "2027-01-11T03:02:27.640+0000", "rule": {"level": 3, "description": "Qualys VMDR: Scan 'Weekly web application scan' launched from scanner 203.0.113.50 against 10.1.30.22.", "id": "107961", "firedtimes": 4, "mail": false, "groups": ["qualys-vmdr", "secops", "routine_activity"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799636547.416394", "full_log": "{\"integration\":\"qualys-vmdr\",\"qualys_vmdr\":{\"event\":\"scan_launched\",\"scan_title\":\"Weekly web application scan\",\"scan_ref\":\"scan/1799634003.51207\",\"launched_by\":\"svc_scanner\",\"scanner_appliance\":\"qualys-cloud-scanner\",\"scanner_ip\":\"203.0.113.50\",\"targets\":[\"10.1.30.22\"],\"scheduled\":\"true\",\"launch_datetime\":\"2027-01-11T03:00:03Z\"}}", "decoder": {"name": "json"}, "data": {"integration": "qualys-vmdr", "qualys_vmdr": {"event": "scan_launched", "scan_title": "Weekly web application scan", "scan_ref": "scan/1799634003.51207", "launched_by": "svc_scanner", "scanner_appliance": "qualys-cloud-scanner", "scanner_ip": "203.0.113.50", "targets": ["10.1.30.22"], "scheduled": "true", "launch_datetime": "2027-01-11T03:00:03Z"}}, "location": "/var/log/integrations/qualys-vmdr.json"}}, {"ref": "TQ1-08", "alert": {"timestamp": "2027-01-11T03:07:11.205+0000", "rule": {"level": 12, "description": "F5 BigIP ASM: Violation detected, attack_type is Predictable Resource Location", "id": "65296", "firedtimes": 17, "mail": true, "groups": ["f5-bigip"]}, "agent": {"id": "001", "name": "ber-col-01", "ip": "10.1.0.10", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799636831.417810", "full_log": "Jan 11 03:07:11 ber-adc-01 ASM:CEF:0|F5|ASM|16.1.4|ASM:Violation|ASM Violation|5|rt=Jan 11 2027 03:07:11 dvchost=ber-adc-01 dvc=10.1.1.26 src=203.0.113.50 spt=40122 dst=10.1.30.22 dpt=443 act=blocked cs1Label=policy_name cs1=tenant-web-policy cs2Label=request_status cs2=blocked cs3Label=support_id cs3=7421550183749210044 cs4Label=attack_type cs4=Predictable Resource Location requestMethod=GET request=/.git/config", "predecoder": {"program_name": "ASM", "timestamp": "Jan 11 03:07:11", "hostname": "ber-adc-01"}, "decoder": {"name": "f5-bigip-cef"}, "data": {"src": "203.0.113.50", "spt": "40122", "dst": "10.1.30.22", "dpt": "443", "act": "blocked", "cs4": "Predictable Resource Location", "requestMethod": "GET", "request": "/.git/config"}, "location": "/var/log/remote/ber-adc-01.log"}}, {"ref": "TQ1-09", "alert": {"timestamp": "2027-01-11T04:31:12.480+0000", "rule": {"level": 7, "description": "HashiCorp Terraform: Run run-8Qm3zK7yH2VdP4Ls applied in workspace prod-edge-network by svc_build.", "id": "104446", "firedtimes": 5, "mail": false, "groups": ["hashicorp-terraform", "cloud", "config_change"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799641872.418288", "full_log": "{\"integration\":\"hashicorp-terraform\",\"hashicorp_terraform\":{\"id\":\"90291f65-7e65-588f-921b-9edc438d47fc\",\"version\":\"0\",\"type\":\"Resource\",\"timestamp\":\"2027-01-11T04:30:44.000Z\",\"auth\":{\"accessor_id\":\"user-49bb0945-373\",\"description\":\"svc_build\",\"type\":\"Client\",\"organization_id\":\"cloudtech\"},\"request\":{\"id\":\"8f15deec-0dca-5f69-bcbe-9229ff9e49c9\"},\"resource\":{\"id\":\"run-8Qm3zK7yH2VdP4Ls\",\"type\":\"run\",\"action\":\"apply\",\"meta\":{\"workspace\":\"prod-edge-network\",\"message\":\"CHG-4871 add allow-https-ingress rule for tenant app tier\"}}}}", "decoder": {"name": "json"}, "data": {"integration": "hashicorp-terraform", "hashicorp_terraform": {"id": "90291f65-7e65-588f-921b-9edc438d47fc", "version": "0", "type": "Resource", "timestamp": "2027-01-11T04:30:44.000Z", "auth": {"accessor_id": "user-49bb0945-373", "description": "svc_build", "type": "Client", "organization_id": "cloudtech"}, "request": {"id": "8f15deec-0dca-5f69-bcbe-9229ff9e49c9"}, "resource": {"id": "run-8Qm3zK7yH2VdP4Ls", "type": "run", "action": "apply", "meta": {"workspace": "prod-edge-network", "message": "CHG-4871 add allow-https-ingress rule for tenant app tier"}}}}, "location": "/var/log/integrations/hashicorp-terraform.json"}}, {"ref": "TQ1-10", "alert": {"timestamp": "2027-01-11T04:35:08.356+0000", "rule": {"level": 7, "description": "Microsoft Azure: Security rule allow-https-ingress written in prod-edge-nsg by svc_build@corp.cloudtech.example.", "id": "105686", "firedtimes": 8, "mail": false, "groups": ["microsoft-azure", "cloud", "config_change"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799642108.419452", "full_log": "{\"time\":\"2027-01-11T04:30:21.0000000Z\",\"operationName\":\"MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE\",\"category\":\"Administrative\",\"resultType\":\"Success\",\"caller\":\"svc_build@corp.cloudtech.example\",\"callerIpAddress\":\"192.0.2.88\",\"resourceId\":\"/subscriptions/a2fffe10-1858-5c03-8cad-020a6e4f9acc/resourceGroups/prod-edge/providers/Microsoft.Network/networkSecurityGroups/prod-edge-nsg/securityRules/allow-https-ingress\",\"level\":\"Information\",\"properties\":{\"statusCode\":\"Created\",\"destinationPortRange\":\"443\",\"sourceAddressPrefix\":\"Internet\"}}", "decoder": {"name": "json"}, "data": {"time": "2027-01-11T04:30:21.0000000Z", "operationName": "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE", "category": "Administrative", "resultType": "Success", "caller": "svc_build@corp.cloudtech.example", "callerIpAddress": "192.0.2.88", "resourceId": "/subscriptions/a2fffe10-1858-5c03-8cad-020a6e4f9acc/resourceGroups/prod-edge/providers/Microsoft.Network/networkSecurityGroups/prod-edge-nsg/securityRules/allow-https-ingress", "level": "Information", "properties": {"statusCode": "Created", "destinationPortRange": "443", "sourceAddressPrefix": "Internet"}}, "location": "Azure"}}, {"ref": "TQ1-11", "alert": {"timestamp": "2027-01-11T05:49:33.512+0000", "rule": {"level": 5, "description": "PostgreSQL error message.", "id": "50504", "firedtimes": 412, "mail": false, "groups": ["postgresql_log"], "pci_dss": ["10.6.1"], "gdpr": ["IV_35.7.d"], "hipaa": ["164.312.b"], "nist_800_53": ["AU.6"]}, "agent": {"id": "021", "name": "ber-db-01", "ip": "10.1.6.28", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799646573.419817", "full_log": "2027-01-11 05:49:33.512 UTC [18422] app_rw@tenant_core ERROR:  duplicate key value violates unique constraint \"idx_session_token\"", "decoder": {"name": "postgresql_log"}, "location": "/var/log/postgresql/postgresql-16-main.log"}}, {"ref": "TQ1-12", "alert": {"timestamp": "2027-01-11T09:23:03.291+0000", "rule": {"level": 12, "description": "Windows Defender: Antimalware platform detected Low potentially unwanted software (C:\\Users\\tobias.brandt\\Downloads\\PDFConverterSetup.exe)", "id": "62123", "firedtimes": 5, "mail": true, "groups": ["windows", "windows_defender"], "pci_dss": ["5.1", "5.2", "10.6.1", "11.4"], "gdpr": ["IV_35.7.d"], "hipaa": ["164.312.b"], "nist_800_53": ["SI.3", "AU.6", "SI.4"]}, "agent": {"id": "102", "name": "ber-ws-02", "ip": "10.1.40.52", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799659383.420669", "decoder": {"name": "windows_eventchannel"}, "data": {"win": {"system": {"providerName": "Microsoft-Windows-Windows Defender", "eventID": "1116", "version": "0", "level": "3", "task": "0", "opcode": "0", "keywords": "0x8000000000000000", "systemTime": "2027-01-11T09:23:02.6113070Z", "eventRecordID": "40318", "channel": "Microsoft-Windows-Windows Defender/Operational", "computer": "ber-ws-02.corp.cloudtech.example", "severityValue": "WARNING"}, "eventdata": {"threatName": "PUA:Win32/InstallCore", "severityName": "Low", "categoryName": "Potentially Unwanted Software", "processName": "C:\\Users\\tobias.brandt\\Downloads\\PDFConverterSetup.exe", "detectionUser": "CORP\\tobias.brandt", "path": "file:_C:\\Users\\tobias.brandt\\Downloads\\PDFConverterSetup.exe", "originName": "Internet"}}}, "location": "EventChannel"}}, {"ref": "TQ1-13", "alert": {"timestamp": "2027-01-11T09:30:46.918+0000", "rule": {"level": 6, "description": "MS Graph message: Indicators suggesting potential security issues were detected, but they might not be actionable or harmful.", "id": "99516", "firedtimes": 2, "mail": false, "groups": ["ms-graph"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799659846.421416", "full_log": "{\"integration\":\"ms-graph\",\"ms-graph\":{\"id\":\"da7bab1b5e-1795-5c\",\"providerAlertId\":\"2981e748-890a-5038-8eb8-302f293c0f7c\",\"status\":\"resolved\",\"severity\":\"informational\",\"classification\":\"unknown\",\"determination\":\"unwantedSoftware\",\"serviceSource\":\"microsoftDefenderForEndpoint\",\"detectionSource\":\"antivirus\",\"title\":\"'InstallCore' unwanted software was prevented\",\"category\":\"Malware\",\"threatDisplayName\":\"PUA:Win32/InstallCore\",\"createdDateTime\":\"2027-01-11T09:23:09.1Z\",\"evidence\":[{\"@odata.type\":\"#microsoft.graph.security.deviceEvidence\",\"deviceDnsName\":\"ber-ws-02.corp.cloudtech.example\",\"remediationStatus\":\"prevented\"},{\"@odata.type\":\"#microsoft.graph.security.fileEvidence\",\"fileDetails\":{\"fileName\":\"PDFConverterSetup.exe\",\"filePath\":\"C:\\\\Users\\\\tobias.brandt\\\\Downloads\"}}]}}", "decoder": {"name": "json-msgraph"}, "data": {"integration": "ms-graph", "ms-graph": {"id": "da7bab1b5e-1795-5c", "providerAlertId": "2981e748-890a-5038-8eb8-302f293c0f7c", "status": "resolved", "severity": "informational", "classification": "unknown", "determination": "unwantedSoftware", "serviceSource": "microsoftDefenderForEndpoint", "detectionSource": "antivirus", "title": "'InstallCore' unwanted software was prevented", "category": "Malware", "threatDisplayName": "PUA:Win32/InstallCore", "createdDateTime": "2027-01-11T09:23:09.1Z", "evidence": [{"@odata.type": "#microsoft.graph.security.deviceEvidence", "deviceDnsName": "ber-ws-02.corp.cloudtech.example", "remediationStatus": "prevented"}, {"@odata.type": "#microsoft.graph.security.fileEvidence", "fileDetails": {"fileName": "PDFConverterSetup.exe", "filePath": "C:\\Users\\tobias.brandt\\Downloads"}}]}}, "location": "ms-graph"}}, {"ref": "TQ1-14", "alert": {"timestamp": "2027-01-11T10:09:41.000+0000", "rule": {"level": 3, "description": "Microsoft Entra Private Access: rafael.souza reached build-gw.corp.cloudtech.example from 203.0.113.118 on a compliant device.", "id": "105981", "firedtimes": 22, "mail": false, "groups": ["microsoft-entra-internet-access", "perimeter", "routine_activity"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799662181.422192", "full_log": "{\"integration\":\"microsoft-entra-internet-access\",\"microsoft_entra_internet_access\":{\"Timestamp\":\"2027-01-11T10:08:12Z\",\"UserPrincipalName\":\"rafael.souza@corp.cloudtech.example\",\"SourceIp\":\"203.0.113.118\",\"DestinationFqdn\":\"build-gw.corp.cloudtech.example\",\"DestinationPort\":\"443\",\"TrafficType\":\"private\",\"Action\":\"Allow\",\"PolicyName\":\"Engineering-Private-Apps\",\"DeviceId\":\"ccbd8b46-91cd-5ca3-bbcb-830d4389a4b0\",\"DeviceOperatingSystem\":\"Windows 11\",\"DeviceCompliant\":\"true\",\"ConditionalAccessStatus\":\"success\"}}", "decoder": {"name": "json"}, "data": {"integration": "microsoft-entra-internet-access", "microsoft_entra_internet_access": {"Timestamp": "2027-01-11T10:08:12Z", "UserPrincipalName": "rafael.souza@corp.cloudtech.example", "SourceIp": "203.0.113.118", "DestinationFqdn": "build-gw.corp.cloudtech.example", "DestinationPort": "443", "TrafficType": "private", "Action": "Allow", "PolicyName": "Engineering-Private-Apps", "DeviceId": "ccbd8b46-91cd-5ca3-bbcb-830d4389a4b0", "DeviceOperatingSystem": "Windows 11", "DeviceCompliant": "true", "ConditionalAccessStatus": "success"}}, "location": "/var/log/integrations/microsoft-entra-internet-access.json"}}, {"ref": "TQ1-15", "alert": {"timestamp": "2027-01-11T10:14:55.127+0000", "rule": {"level": 3, "description": "MS Graph message: Risk detection event.", "id": "99657", "firedtimes": 10, "mail": false, "groups": ["ms-graph"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799662495.423526", "full_log": "{\"integration\":\"ms-graph\",\"ms-graph\":{\"id\":\"ee843c99-1826-55e8-a060-589408ba8e22\",\"requestId\":\"43e299b7-3dbb-5db6-88aa-a3d644bf9540\",\"correlationId\":\"02038f56-f72c-54d8-9b36-b53d88a65e32\",\"riskType\":\"unfamiliarFeatures\",\"riskEventType\":\"unfamiliarFeatures\",\"riskState\":\"remediated\",\"riskLevel\":\"low\",\"riskDetail\":\"userPassedMFADrivenByRiskBasedPolicy\",\"source\":\"IdentityProtection\",\"detectionTimingType\":\"realtime\",\"activity\":\"signin\",\"ipAddress\":\"203.0.113.118\",\"activityDateTime\":\"2027-01-11T10:07:39Z\",\"detectedDateTime\":\"2027-01-11T10:07:39Z\",\"lastUpdatedDateTime\":\"2027-01-11T10:09:02Z\",\"userId\":\"f8e50b29-e7f6-5d17-958a-1500ca9d599f\",\"userDisplayName\":\"Rafael Souza\",\"userPrincipalName\":\"rafael.souza@corp.cloudtech.example\",\"location\":{\"city\":\"Lisbon\",\"state\":\"Lisboa\",\"countryOrRegion\":\"PT\",\"geoCoordinates\":{\"latitude\":38.7167,\"longitude\":-9.1333}},\"tokenIssuerType\":\"AzureAD\"}}", "decoder": {"name": "json-msgraph"}, "data": {"integration": "ms-graph", "ms-graph": {"id": "ee843c99-1826-55e8-a060-589408ba8e22", "requestId": "43e299b7-3dbb-5db6-88aa-a3d644bf9540", "correlationId": "02038f56-f72c-54d8-9b36-b53d88a65e32", "riskType": "unfamiliarFeatures", "riskEventType": "unfamiliarFeatures", "riskState": "remediated", "riskLevel": "low", "riskDetail": "userPassedMFADrivenByRiskBasedPolicy", "source": "IdentityProtection", "detectionTimingType": "realtime", "activity": "signin", "ipAddress": "203.0.113.118", "activityDateTime": "2027-01-11T10:07:39Z", "detectedDateTime": "2027-01-11T10:07:39Z", "lastUpdatedDateTime": "2027-01-11T10:09:02Z", "userId": "f8e50b29-e7f6-5d17-958a-1500ca9d599f", "userDisplayName": "Rafael Souza", "userPrincipalName": "rafael.souza@corp.cloudtech.example", "location": {"city": "Lisbon", "state": "Lisboa", "countryOrRegion": "PT", "geoCoordinates": {"latitude": 38.7167, "longitude": -9.1333}}, "tokenIssuerType": "AzureAD"}}, "location": "ms-graph"}}, {"ref": "TQ1-16", "alert": {"timestamp": "2027-01-11T12:12:44.390+0000", "rule": {"level": 5, "description": "Kong Gateway: Authentication failure for consumer tenant-t4471-integration from 192.0.2.171.", "id": "105403", "firedtimes": 2964, "mail": false, "groups": ["kong-gateway", "industry", "authentication_failed"]}, "agent": {"id": "001", "name": "ber-col-01", "ip": "10.1.0.10", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799669564.423880", "full_log": "Jan 11 12:12:44 ber-biz-02 kong: {\"client_ip\":\"192.0.2.171\",\"consumer\":{\"username\":\"tenant-t4471-integration\"},\"request\":{\"method\":\"GET\",\"uri\":\"/v1/contacts?page=12\",\"size\":412},\"response\":{\"status\":200,\"size\":18432},\"latencies\":{\"request\":84,\"kong\":2,\"proxy\":82},\"started_at\":1799669564123,\"route\":{\"name\":\"contacts-v1\"},\"service\":{\"name\":\"crm-contacts\"}}", "predecoder": {"program_name": "kong", "timestamp": "Jan 11 12:12:44", "hostname": "ber-biz-02"}, "decoder": {"name": "kong-gateway"}, "data": {"client_ip": "192.0.2.171", "consumer": "tenant-t4471-integration", "uri": "/v1/contacts?page=12", "status": "200"}, "location": "/var/log/remote/ber-biz-02.log"}}, {"ref": "TQ1-17", "alert": {"timestamp": "2027-01-11T13:47:20.114+0000", "rule": {"level": 5, "description": "Logon Failure - Unknown user or bad password", "id": "60122", "mitre": {"id": ["T1531"], "tactic": ["Impact"], "technique": ["Account Access Removal"]}, "firedtimes": 41, "mail": false, "groups": ["windows", "windows_security", "authentication_failed"], "pci_dss": ["10.2.4", "10.2.5"], "gdpr": ["IV_35.7.d", "IV_32.2"], "hipaa": ["164.312.b"], "nist_800_53": ["AU.14", "AC.7"]}, "agent": {"id": "104", "name": "nyc-ws-02", "ip": "10.1.90.52", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799675240.425329", "decoder": {"name": "windows_eventchannel"}, "data": {"win": {"system": {"providerName": "Microsoft-Windows-Security-Auditing", "eventID": "4625", "version": "0", "level": "0", "task": "12546", "opcode": "0", "keywords": "0x8010000000000000", "systemTime": "2027-01-11T13:47:19.8820040Z", "eventRecordID": "209114", "channel": "Security", "computer": "nyc-ws-02.corp.cloudtech.example", "severityValue": "AUDIT_FAILURE"}, "eventdata": {"subjectUserSid": "S-1-5-18", "subjectUserName": "NYC-WS-02$", "subjectDomainName": "CORP", "subjectLogonId": "0x3e7", "targetUserSid": "S-1-0-0", "targetUserName": "daniel.okafor", "targetDomainName": "CORP", "status": "0xc000006d", "failureReason": "%%2313", "subStatus": "0xc000006a", "logonType": "2", "logonProcessName": "User32", "authenticationPackageName": "Negotiate", "workstationName": "NYC-WS-02", "transmittedServices": "-", "lmPackageName": "-", "keyLength": "0", "processId": "0x4d0", "processName": "C:\\Windows\\System32\\svchost.exe", "ipAddress": "127.0.0.1", "ipPort": "0"}}}, "location": "EventChannel"}}, {"ref": "TQ1-18", "alert": {"timestamp": "2027-01-11T13:47:58.402+0000", "rule": {"level": 3, "description": "Windows Logon Success", "id": "60106", "mitre": {"id": ["T1078"], "tactic": ["Defense Evasion", "Persistence", "Privilege Escalation", "Initial Access"], "technique": ["Valid Accounts"]}, "firedtimes": 58, "mail": false, "groups": ["windows", "windows_security", "authentication_success"], "pci_dss": ["10.2.5"], "gdpr": ["IV_32.2"], "hipaa": ["164.312.b"], "nist_800_53": ["AU.14", "AC.9"]}, "agent": {"id": "104", "name": "nyc-ws-02", "ip": "10.1.90.52", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799675278.426036", "decoder": {"name": "windows_eventchannel"}, "data": {"win": {"system": {"providerName": "Microsoft-Windows-Security-Auditing", "eventID": "4624", "version": "0", "level": "0", "task": "12544", "opcode": "0", "keywords": "0x8020000000000000", "systemTime": "2027-01-11T13:47:57.9403310Z", "eventRecordID": "209131", "channel": "Security", "computer": "nyc-ws-02.corp.cloudtech.example", "severityValue": "AUDIT_SUCCESS"}, "eventdata": {"subjectUserSid": "S-1-5-18", "subjectUserName": "NYC-WS-02$", "subjectDomainName": "CORP", "subjectLogonId": "0x3e7", "targetUserSid": "S-1-5-21-1844237615-435250318-1417001333-1388", "targetUserName": "daniel.okafor", "targetDomainName": "CORP", "targetLogonId": "0x5a3e1c9", "logonType": "2", "logonProcessName": "User32", "authenticationPackageName": "Negotiate", "workstationName": "NYC-WS-02", "transmittedServices": "-", "lmPackageName": "-", "keyLength": "0", "processId": "0x4d0", "processName": "C:\\Windows\\System32\\svchost.exe", "ipAddress": "127.0.0.1", "ipPort": "0", "impersonationLevel": "%%1833", "virtualAccount": "%%1843", "elevatedToken": "%%1842"}}}, "location": "EventChannel"}}, {"ref": "TQ1-19", "alert": {"timestamp": "2027-01-11T14:21:18.733+0000", "rule": {"level": 10, "description": "Salesforce Sales Cloud: User maya.johnson exported 4812 rows from report Weekly Pipeline Review.", "id": "108391", "firedtimes": 3, "mail": false, "groups": ["salesforce-sales-cloud", "business", "data_export"]}, "agent": {"id": "005", "name": "ber-apicol-01", "ip": "10.1.0.11", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799677278.427452", "full_log": "{\"integration\":\"salesforce-sales-cloud\",\"salesforce_sales_cloud\":{\"EVENT_TYPE\":\"ReportExport\",\"TIMESTAMP\":\"20270111140847.512\",\"USER_NAME\":\"maya.johnson@cloudtech.example\",\"CLIENT_IP\":\"Salesforce.com IP\",\"REPORT_NAME\":\"Weekly Pipeline Review\",\"RUN_TYPE\":\"scheduled\",\"ROWS_PROCESSED\":\"4812\",\"FORMAT\":\"csv\"}}", "decoder": {"name": "json"}, "data": {"integration": "salesforce-sales-cloud", "salesforce_sales_cloud": {"EVENT_TYPE": "ReportExport", "TIMESTAMP": "20270111140847.512", "USER_NAME": "maya.johnson@cloudtech.example", "CLIENT_IP": "Salesforce.com IP", "REPORT_NAME": "Weekly Pipeline Review", "RUN_TYPE": "scheduled", "ROWS_PROCESSED": "4812", "FORMAT": "csv"}}, "location": "/var/log/integrations/salesforce-sales-cloud.json"}}, {"ref": "TQ1-20", "alert": {"timestamp": "2027-01-11T20:05:41.087+0000", "rule": {"level": 5, "description": "PostgreSQL error message.", "id": "50504", "firedtimes": 1877, "mail": false, "groups": ["postgresql_log"], "pci_dss": ["10.6.1"], "gdpr": ["IV_35.7.d"], "hipaa": ["164.312.b"], "nist_800_53": ["AU.6"]}, "agent": {"id": "021", "name": "ber-db-01", "ip": "10.1.6.28", "labels": {"tenant": "cloudtech-solutions-enterprise"}}, "manager": {"name": "wazuh-range-01"}, "id": "1799697941.428905", "full_log": "2027-01-11 20:05:41.087 UTC [29107] app_rw@tenant_core ERROR:  duplicate key value violates unique constraint \"idx_session_token\"", "decoder": {"name": "postgresql_log"}, "location": "/var/log/postgresql/postgresql-16-main.log"}}], "key": {"TQ1-01": {"id": "1799627748.412528", "verdict": "BTP", "priority": "P4", "cause": "service_password", "step": null, "reason": "Password Safe, the client's own privileged access system (ber-pam-02 on the card), changed the svc_backup password itself with reason=Scheduled, so this is a routine rotation of a service account password with no person or outside address involved and nothing to act on.", "evidence": "reason=Scheduled; duser=svc_backup; dvc=10.1.3.23; TQ1-02; TQ1-03"}, "TQ1-02": {"id": "1799629221.412879", "verdict": "BTP", "priority": "P3", "cause": "service_password", "step": null, "reason": "The failed log-in for svc_backup comes from 10.1.5.23, the backup server ber-bkp-01 on the card, 25 minutes after Password Safe rotated that account's password (TQ1-01), so the backup server is still using the old password; nothing is hostile, but it is P3 because backups fail until the stored password is updated.", "evidence": "srcip=10.1.5.23; dstuser=svc_backup; TQ1-01; TQ1-03"}, "TQ1-03": {"id": "1799629249.413742", "verdict": "BTP", "priority": "P3", "cause": "service_password", "step": null, "reason": "Veeam on ber-bkp-01 reports that job Nightly-ber-app-01 failed because it could not authenticate as svc_backup, 25 minutes after the scheduled rotation of that password (TQ1-01), so the saved credential is stale and must be updated this shift (P3) or the nightly backup keeps failing.", "evidence": "status=Failed; dstuser=svc_backup; dstip=10.1.30.21; TQ1-01; TQ1-02"}, "TQ1-04": {"id": "1799633496.414543", "verdict": "TP", "priority": "P2", "cause": "hostile", "step": "Chain step 1", "reason": "Entra flagged Lena Vogt's sign-in as riskEventType=anonymizedIPAddress with riskState=atRisk from 198.51.100.77, and the same address then consents to an app (TQ1-05) and clones a private repository (TQ1-06), so the sign-in is hostile; it is P2 because this alert alone is the early step, a sign-in with nothing yet taken.", "evidence": "ipAddress=198.51.100.77; riskEventType=anonymizedIPAddress; riskState=atRisk; TQ1-05; TQ1-06"}, "TQ1-05": {"id": "1799633988.415300", "verdict": "TP", "priority": "P2", "cause": "hostile", "step": "Chain step 2", "reason": "From the anonymised address of TQ1-04, Lena's account gave the app 'DocSync Helper' Mail.Read, Files.ReadWrite.All and offline_access, a hostile consent that succeeded; it is P2 rather than P1 because IsAdminConsent is false, so it reaches one user's mail and files and not a key system on the card, and no use of the permission is shown yet.", "evidence": "ipAddress=198.51.100.77; activityDisplayName=Consent to application; newValue=[ConsentType: Principal, Scope: Mail.Read Files.ReadWrite.All offline_access]; newValue=[false]; TQ1-04"}, "TQ1-06": {"id": "1799635265.415885", "verdict": "TP", "priority": "P1", "cause": "hostile", "step": "Chain step 3", "reason": "The outside address 198.51.100.77 from TQ1-04 and TQ1-05 cloned the private repository cloudtech/platform-core with Lena's GitHub account, so the attack is succeeding now on source code, which the card lists as a key system: P1.", "evidence": "actor_ip=198.51.100.77; action=git.clone; repo=cloudtech/platform-core; repository_public=false; TQ1-04; TQ1-05"}, "TQ1-07": {"id": "1799636547.416394", "verdict": "BTP", "priority": "P4", "cause": "scanner", "step": null, "reason": "Qualys logged its own 'Weekly web application scan' starting with scheduled=true from scanner_ip=203.0.113.50 against 10.1.30.22, so this is the vulnerability scanner starting its planned run.", "evidence": "scheduled=true; scanner_ip=203.0.113.50; launched_by=svc_scanner; TQ1-08"}, "TQ1-08": {"id": "1799636831.417810", "verdict": "BTP", "priority": "P4", "cause": "scanner", "step": null, "reason": "The blocked request for /.git/config came from 203.0.113.50 to 10.1.30.22 seven minutes after Qualys launched its scheduled scan from that scanner address against that target (TQ1-07), so it is the scanner's probe and the level 12 does not make it an attack.", "evidence": "src=203.0.113.50; dst=10.1.30.22; act=blocked; TQ1-07"}, "TQ1-09": {"id": "1799641872.418288", "verdict": "BTP", "priority": "P4", "cause": "authorised_change", "step": null, "reason": "The run was applied by the build service account svc_build and its message carries the change reference CHG-4871 for the allow-https-ingress rule, so it is planned change work.", "evidence": "message=CHG-4871 add allow-https-ingress rule for tenant app tier; description=svc_build; TQ1-10"}, "TQ1-10": {"id": "1799642108.419452", "verdict": "BTP", "priority": "P4", "cause": "authorised_change", "step": null, "reason": "Azure recorded svc_build writing the rule allow-https-ingress at 04:30:21, the same rule, account and minute as the Terraform run that carries change reference CHG-4871 (TQ1-09), so it is that authorised change seen from the cloud side.", "evidence": "caller=svc_build@corp.cloudtech.example; time=2027-01-11T04:30:21.0000000Z; TQ1-09"}, "TQ1-11": {"id": "1799646573.419817", "verdict": "BTP", "priority": "P4", "cause": "noisy_rule", "step": null, "reason": "The alert claims only a PostgreSQL error and the log shows one, a duplicate-key error on idx_session_token from the application account app_rw, so it happened (not FP) but it is an application fault with no security meaning, from a rule that has already fired 412 times today.", "evidence": "firedtimes=412; TQ1-20"}, "TQ1-12": {"id": "1799659383.420669", "verdict": "BTP", "priority": "P4", "cause": "user_error", "step": null, "reason": "Defender detected a Low-severity potentially unwanted installer (PUA:Win32/InstallCore) that tobias.brandt downloaded from the Internet into his own Downloads folder during Berlin office hours, and TQ1-13 shows it was prevented, so it is a user's mistaken download that was stopped, not an attack.", "evidence": "threatName=PUA:Win32/InstallCore; severityName=Low; originName=Internet; remediationStatus=prevented; TQ1-13"}, "TQ1-13": {"id": "1799659846.421416", "verdict": "BTP", "priority": "P4", "cause": "duplicate", "step": null, "reason": "Defender XDR reports the detection already raised in TQ1-12 seconds earlier, with the same threat PUA:Win32/InstallCore, file PDFConverterSetup.exe and device ber-ws-02, and marks it status=resolved and remediationStatus=prevented, so it is a second sensor's copy and no second event took place. It takes the verdict of the alert it copies, TQ1-12, benign true positive, and stays P4 because it adds nothing new to act on.", "evidence": "TQ1-12; deviceDnsName=ber-ws-02.corp.cloudtech.example; fileName=PDFConverterSetup.exe; status=resolved"}, "TQ1-14": {"id": "1799662181.422192", "verdict": "BTP", "priority": "P4", "cause": "travel_vpn", "step": null, "reason": "rafael.souza reached the internal build gateway through the company's private access (VPN) service from 203.0.113.118 with DeviceCompliant=true and ConditionalAccessStatus=success, so it is his managed company device working remotely from the Lisbon address of TQ1-15.", "evidence": "SourceIp=203.0.113.118; DeviceCompliant=true; ConditionalAccessStatus=success; TQ1-15"}, "TQ1-15": {"id": "1799662495.423526", "verdict": "BTP", "priority": "P4", "cause": "travel_vpn", "step": null, "reason": "Entra rated the Lisbon sign-in only riskLevel=low and closed it as riskState=remediated with riskDetail=userPassedMFADrivenByRiskBasedPolicy, and within a minute the same address is on the private access service with a compliant company device (TQ1-14), so this is the real user signing in away from his usual place.", "evidence": "ipAddress=203.0.113.118; riskState=remediated; riskDetail=userPassedMFADrivenByRiskBasedPolicy; riskLevel=low; TQ1-14"}, "TQ1-16": {"id": "1799669564.423880", "verdict": "FP", "priority": "P4", "cause": "broken_rule", "step": null, "reason": "The rule says authentication failure, but the logged request for consumer tenant-t4471-integration returned status 200 and the rule has fired 2964 times today, so the failure it claims did not happen and the rule is matching ordinary requests.", "evidence": "status=200; consumer=tenant-t4471-integration; firedtimes=2964"}, "TQ1-17": {"id": "1799675240.425329", "verdict": "BTP", "priority": "P4", "cause": "user_error", "step": null, "reason": "A single bad-password failure (subStatus=0xc000006a) at the keyboard of NYC-WS-02 (logonType=2, ipAddress=127.0.0.1) is followed 38 seconds later by a successful log-on of the same user on the same machine (TQ1-18), so it is a mistyped password.", "evidence": "targetUserName=daniel.okafor; subStatus=0xc000006a; logonType=2; TQ1-18"}, "TQ1-18": {"id": "1799675278.426036", "verdict": "BTP", "priority": "P4", "cause": "business_normal", "step": null, "reason": "This alert reports only a successful log-on at the keyboard (logonType=2) by daniel.okafor on the New York workstation NYC-WS-02 at 13:47 UTC, inside that site's office hours on the card, which is an ordinary start of the working day; the mistake was the failed attempt in TQ1-17, not this log-on.", "evidence": "targetUserName=daniel.okafor; logonType=2; workstationName=NYC-WS-02; TQ1-17"}, "TQ1-19": {"id": "1799677278.427452", "verdict": "BTP", "priority": "P4", "cause": "business_normal", "step": null, "reason": "The export is RUN_TYPE=scheduled of the report named Weekly Pipeline Review, run from Salesforce's own address (CLIENT_IP=Salesforce.com IP) and not from an outside client, at 14:08 UTC inside New York office hours, so it is a recurring business report whatever the level 10 suggests.", "evidence": "RUN_TYPE=scheduled; REPORT_NAME=Weekly Pipeline Review; CLIENT_IP=Salesforce.com IP; USER_NAME=maya.johnson@cloudtech.example"}, "TQ1-20": {"id": "1799697941.428905", "verdict": "BTP", "priority": "P4", "cause": "noisy_rule", "step": null, "reason": "The identical idx_session_token error from app_rw as TQ1-11, with the day's count up from 412 to 1877, so the rule is firing on the same harmless application error all day: it happened (not FP), is expected, and needs no action.", "evidence": "firedtimes=1877; TQ1-11"}}}
+{
+  "id": "TQ1",
+  "source": {
+    "prompt": "01-cloudtech-solutions-enterprise.md",
+    "alerts_sha256": "c44fdc41e43197fc919fe86d35baf64f627d9b4a4a2578dcb82b0a4ac4f89883"
+  },
+  "client": {
+    "name": "CloudTech Solutions Enterprise",
+    "tenant": "cloudtech-solutions-enterprise",
+    "industry": "Technology & IT Services, SaaS Companies",
+    "about": "A global enterprise SaaS provider delivering cloud-based business management, CRM, HRM, and analytics platforms to mid-market and enterprise clients across 60+ countries. Operates a multi-tenant architecture with data residency options in EU, US, and APAC.",
+    "regulator": "BfDI (Federal Commissioner for Data Protection and Freedom of Information) & BSI",
+    "regulator_rules": "GDPR-compliant data processing agreements with all customers; Data breach notification within 72 hours to BfDI; BSI C5 Type 2 attestation for cloud services sold to German public sector; NIS2: incident reporting within 24h (initial) and 72h (detailed); Transfer Impact Assessments for non-EEA data transfers",
+    "standards": "ISO 27001:2022 Â· GDPR Â· BSI C5 Â· SOC 2 Â· CIS Controls v8",
+    "systems_on_site": "Source code repositories (air-gapped dev environments); HSM (Hardware Security Modules) for key management; Internal PKI infrastructure",
+    "systems_cloud": "Multi-tenant SaaS application hosted on AWS/Azure; Customer data vaults (encrypted S3/Blob storage); CI/CD pipelines; SIEM & log aggregation (cloud-native); Backup and DR systems",
+    "data": "Employee PII (names, contacts, payroll data); Customer contact and account data; Business transaction records; Authentication credentials (hashed); Usage analytics and behavioural logs; Contractual and financial records",
+    "domains": {
+      "internal": "corp.cloudtech.example",
+      "public": "cloudtech.example"
+    },
+    "sites": [
+      {
+        "site": "Berlin, Germany",
+        "code": "ber",
+        "role": "Head office",
+        "utc_offset": "+01:00",
+        "office_hours_utc": "07:00 to 17:00",
+        "network": "10.1.0.0 to 10.1.49.255"
+      },
+      {
+        "site": "New York, United States",
+        "code": "nyc",
+        "role": "Regional office 1",
+        "utc_offset": "-05:00",
+        "office_hours_utc": "13:00 to 23:00",
+        "network": "10.1.50.0 to 10.1.99.255"
+      },
+      {
+        "site": "Singapore, Singapore",
+        "code": "sin",
+        "role": "Regional office 2",
+        "utc_offset": "+08:00",
+        "office_hours_utc": "00:00 to 10:00",
+        "network": "10.1.100.0 to 10.1.149.255"
+      },
+      {
+        "site": "SÃ£o Paulo, Brazil",
+        "code": "sao",
+        "role": "Regional office 3",
+        "utc_offset": "-03:00",
+        "office_hours_utc": "11:00 to 21:00",
+        "network": "10.1.150.0 to 10.1.199.255"
+      }
+    ],
+    "agents": [
+      {
+        "id": "001",
+        "name": "ber-col-01",
+        "ip": "10.1.0.10",
+        "what": "Syslog collector, Berlin"
+      },
+      {
+        "id": "002",
+        "name": "nyc-col-01",
+        "ip": "10.1.50.10",
+        "what": "Syslog collector, New York"
+      },
+      {
+        "id": "003",
+        "name": "sin-col-01",
+        "ip": "10.1.100.10",
+        "what": "Syslog collector, Singapore"
+      },
+      {
+        "id": "004",
+        "name": "sao-col-01",
+        "ip": "10.1.150.10",
+        "what": "Syslog collector, SÃ£o Paulo"
+      },
+      {
+        "id": "005",
+        "name": "ber-apicol-01",
+        "ip": "10.1.0.11",
+        "what": "Cloud collector for API, stream and Wazuh module sources"
+      },
+      {
+        "id": "010",
+        "name": "ber-dc-01",
+        "ip": "10.1.30.10",
+        "what": "Windows Server 2025, domain controller"
+      },
+      {
+        "id": "011",
+        "name": "nyc-dc-01",
+        "ip": "10.1.80.10",
+        "what": "Windows Server 2025, domain controller"
+      },
+      {
+        "id": "012",
+        "name": "ber-app-01",
+        "ip": "10.1.30.21",
+        "what": "Ubuntu Server LTS, application server"
+      },
+      {
+        "id": "013",
+        "name": "ber-web-01",
+        "ip": "10.1.30.22",
+        "what": "Ubuntu Server LTS, public web server"
+      },
+      {
+        "id": "014",
+        "name": "ber-fs-01",
+        "ip": "10.1.30.31",
+        "what": "Windows Server 2025, file server"
+      },
+      {
+        "id": "015",
+        "name": "ber-jump-01",
+        "ip": "10.1.30.41",
+        "what": "Windows Server 2025, administrator jump host"
+      },
+      {
+        "id": "020",
+        "name": "ber-hyp-01",
+        "ip": "10.1.6.26",
+        "what": "Microsoft Hyper-V and Azure Local, virtualisation"
+      },
+      {
+        "id": "021",
+        "name": "ber-db-01",
+        "ip": "10.1.6.28",
+        "what": "PostgreSQL, database"
+      },
+      {
+        "id": "022",
+        "name": "ber-db-02",
+        "ip": "10.1.6.29",
+        "what": "Microsoft SQL Server, database"
+      },
+      {
+        "id": "023",
+        "name": "ber-db-03",
+        "ip": "10.1.6.30",
+        "what": "Redis, cache and session store"
+      },
+      {
+        "id": "101",
+        "name": "ber-ws-01",
+        "ip": "10.1.40.51",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "102",
+        "name": "ber-ws-02",
+        "ip": "10.1.40.52",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "103",
+        "name": "nyc-ws-01",
+        "ip": "10.1.90.51",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "104",
+        "name": "nyc-ws-02",
+        "ip": "10.1.90.52",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "105",
+        "name": "sin-ws-01",
+        "ip": "10.1.140.51",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "106",
+        "name": "sin-ws-02",
+        "ip": "10.1.140.52",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "107",
+        "name": "sao-ws-01",
+        "ip": "10.1.190.51",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "108",
+        "name": "sao-ws-02",
+        "ip": "10.1.190.52",
+        "what": "Windows 11 workstation"
+      },
+      {
+        "id": "109",
+        "name": "ber-mac-01",
+        "ip": "10.1.40.61",
+        "what": "macOS laptop"
+      }
+    ],
+    "devices": [
+      {
+        "host": "ber-dcs-01",
+        "ip": "10.1.1.20",
+        "role": "Data centre switching fabric",
+        "product": "HPE Juniper Networking QFX switches with Apstra"
+      },
+      {
+        "host": "ber-wan-01",
+        "ip": "10.1.1.22",
+        "role": "WAN and SD-WAN",
+        "product": "HPE Aruba Networking EdgeConnect SD-WAN"
+      },
+      {
+        "host": "ber-ddi-01",
+        "ip": "10.1.1.23",
+        "role": "DNS, DHCP and IP management",
+        "product": "Infoblox NIOS DDI with Threat Defense"
+      },
+      {
+        "host": "ber-nac-01",
+        "ip": "10.1.1.25",
+        "role": "Network access control",
+        "product": "HPE Aruba Networking ClearPass Policy Manager"
+      },
+      {
+        "host": "ber-adc-01",
+        "ip": "10.1.1.26",
+        "role": "Load balancing and WAF",
+        "product": "F5 BIG-IP LTM, APM and Advanced WAF"
+      },
+      {
+        "host": "ber-fw-02",
+        "ip": "10.1.2.21",
+        "role": "Next-generation firewall",
+        "product": "HPE Juniper Networking SRX Series firewalls"
+      },
+      {
+        "host": "ber-pam-02",
+        "ip": "10.1.3.23",
+        "role": "Privileged access management",
+        "product": "BeyondTrust Password Safe and Privileged Remote Access"
+      },
+      {
+        "host": "ber-hsm-01",
+        "ip": "10.1.3.25",
+        "role": "HSM and key management",
+        "product": "Thales Luna HSM and CipherTrust Manager"
+      },
+      {
+        "host": "ber-hsm-02",
+        "ip": "10.1.3.26",
+        "role": "Secrets management",
+        "product": "HashiCorp (IBM) Vault"
+      },
+      {
+        "host": "ber-bkp-01",
+        "ip": "10.1.5.23",
+        "role": "Backup and recovery",
+        "product": "Veeam Data Platform"
+      },
+      {
+        "host": "ber-hyp-01",
+        "ip": "10.1.6.26",
+        "role": "Virtualisation",
+        "product": "Microsoft Hyper-V and Azure Local"
+      },
+      {
+        "host": "ber-srv-01",
+        "ip": "10.1.6.27",
+        "role": "Servers and storage",
+        "product": "Dell Technologies PowerEdge servers and PowerStore storage"
+      },
+      {
+        "host": "ber-db-01",
+        "ip": "10.1.6.28",
+        "role": "Database",
+        "product": "PostgreSQL"
+      },
+      {
+        "host": "ber-db-02",
+        "ip": "10.1.6.29",
+        "role": "Database",
+        "product": "Microsoft SQL Server"
+      },
+      {
+        "host": "ber-db-03",
+        "ip": "10.1.6.30",
+        "role": "Cache and session store",
+        "product": "Redis"
+      },
+      {
+        "host": "ber-scm-03",
+        "ip": "10.1.6.33",
+        "role": "GitOps deployment",
+        "product": "Argo CD"
+      },
+      {
+        "host": "ber-siem-01",
+        "ip": "10.1.7.20",
+        "role": "SIEM",
+        "product": "Microsoft Sentinel"
+      },
+      {
+        "host": "ber-log-01",
+        "ip": "10.1.7.21",
+        "role": "Log pipeline and routing",
+        "product": "Cribl Stream"
+      },
+      {
+        "host": "ber-soar-01",
+        "ip": "10.1.7.22",
+        "role": "Security orchestration and response",
+        "product": "Microsoft Sentinel automation (playbooks on Logic Apps)"
+      },
+      {
+        "host": "ber-ndr-01",
+        "ip": "10.1.7.23",
+        "role": "Network detection and response",
+        "product": "Vectra AI Platform"
+      },
+      {
+        "host": "ber-ti-01",
+        "ip": "10.1.7.25",
+        "role": "Threat intelligence",
+        "product": "Recorded Future"
+      },
+      {
+        "host": "ber-case-01",
+        "ip": "10.1.7.26",
+        "role": "IT service management",
+        "product": "Atlassian Jira Service Management"
+      },
+      {
+        "host": "ber-biz-01",
+        "ip": "10.1.9.20",
+        "role": "Sign-in for tenants of the CRM, HRM and ERP products",
+        "product": "Okta Auth0"
+      },
+      {
+        "host": "ber-biz-02",
+        "ip": "10.1.9.21",
+        "role": "API gateway behind the integration marketplace",
+        "product": "Kong Gateway and AI Gateway"
+      },
+      {
+        "host": "ber-biz-03",
+        "ip": "10.1.9.22",
+        "role": "Tenant event streaming between SaaS modules",
+        "product": "Confluent Platform (Kafka)"
+      },
+      {
+        "host": "ber-biz-04",
+        "ip": "10.1.9.23",
+        "role": "Customer support and onboarding",
+        "product": "Zendesk Suite"
+      },
+      {
+        "host": "ber-biz-05",
+        "ip": "10.1.9.24",
+        "role": "Subscription billing",
+        "product": "Stripe"
+      },
+      {
+        "host": "ber-biz-06",
+        "ip": "10.1.9.25",
+        "role": "Customer notifications by SMS and email",
+        "product": "Twilio and SendGrid"
+      },
+      {
+        "host": "ber-cctv-01",
+        "ip": "10.1.12.20",
+        "role": "Video and access control",
+        "product": "Genetec Security Center"
+      },
+      {
+        "host": "qualys-cloud-scanner",
+        "ip": "203.0.113.50",
+        "role": "Approved vulnerability scanner (cloud)",
+        "product": "Qualys VMDR"
+      }
+    ],
+    "ops": {
+      "change_windows": [
+        "Approved changes carry a CHG ticket in ServiceNow and name the implementer's .adm account",
+        "Infrastructure changes by svc_build use Terraform via GitHub Actions"
+      ],
+      "scanners": [
+        "Qualys VMDR runs a weekly external vulnerability scan from 203.0.113.50"
+      ],
+      "service_accounts": [
+        "svc_backup runs Veeam backups; its password is stored in Password Safe and rotated quarterly"
+      ],
+      "travel": [
+        "Remote access uses Entra Private Access; connections are accepted only from managed, compliant devices"
+      ],
+      "known_noise": [
+        "PostgreSQL replication on mnl-db-01 triggers rule 50504 several times a day",
+        "Kong API gateway returns HTTP 200 on health checks but Wazuh rule 2964 logs them as authentication failures"
+      ]
+    }
+  },
+  "alerts": [
+    {
+      "ref": "TQ1-01",
+      "alert": {
+        "timestamp": "2027-01-11T00:35:48.217+0000",
+        "rule": {
+          "level": 7,
+          "description": "BeyondTrust Password Safe: Scheduled password change for managed account svc_backup on ber-dc-01 succeeded.",
+          "id": "101026",
+          "firedtimes": 1,
+          "mail": false,
+          "groups": [
+            "beyondtrust-password-safe",
+            "identity",
+            "config_change"
+          ]
+        },
+        "agent": {
+          "id": "001",
+          "name": "ber-col-01",
+          "ip": "10.1.0.10",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799627748.412528",
+        "full_log": "Jan 11 00:35:48 ber-pam-02 BeyondInsight: CEF:0|BeyondTrust|BeyondInsight|24.3.1|PMM-PasswordChange|Password Change|3|rt=Jan 11 2027 00:35:46 dvchost=ber-pam-02 dvc=10.1.3.23 cat=PMM duser=svc_backup dntdom=CORP dhost=ber-dc-01 outcome=Success reason=Scheduled msg=Scheduled password change completed for managed account CORP\\svc_backup",
+        "predecoder": {
+          "program_name": "BeyondInsight",
+          "timestamp": "Jan 11 00:35:48",
+          "hostname": "ber-pam-02"
+        },
+        "decoder": {
+          "name": "beyondtrust-password-safe"
+        },
+        "data": {
+          "dvc": "10.1.3.23",
+          "cat": "PMM",
+          "duser": "svc_backup",
+          "dntdom": "CORP",
+          "dhost": "ber-dc-01",
+          "outcome": "Success",
+          "reason": "Scheduled"
+        },
+        "location": "/var/log/remote/ber-pam-02.log"
+      }
+    },
+    {
+      "ref": "TQ1-02",
+      "alert": {
+        "timestamp": "2027-01-11T01:00:21.340+0000",
+        "rule": {
+          "level": 5,
+          "description": "sshd: authentication failed.",
+          "id": "5716",
+          "mitre": {
+            "id": [
+              "T1110"
+            ],
+            "tactic": [
+              "Credential Access"
+            ],
+            "technique": [
+              "Brute Force"
+            ]
+          },
+          "firedtimes": 6,
+          "mail": false,
+          "groups": [
+            "syslog",
+            "sshd",
+            "authentication_failed"
+          ],
+          "gdpr": [
+            "IV_35.7.d",
+            "IV_32.2"
+          ],
+          "hipaa": [
+            "164.312.b"
+          ],
+          "nist_800_53": [
+            "AU.14",
+            "AC.7"
+          ],
+          "pci_dss": [
+            "10.2.4",
+            "10.2.5"
+          ]
+        },
+        "agent": {
+          "id": "012",
+          "name": "ber-app-01",
+          "ip": "10.1.30.21",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799629221.412879",
+        "full_log": "Jan 11 01:00:21 ber-app-01 sshd[28341]: Failed password for svc_backup from 10.1.5.23 port 49822 ssh2",
+        "predecoder": {
+          "program_name": "sshd",
+          "timestamp": "Jan 11 01:00:21",
+          "hostname": "ber-app-01"
+        },
+        "decoder": {
+          "parent": "sshd",
+          "name": "sshd"
+        },
+        "data": {
+          "srcip": "10.1.5.23",
+          "srcport": "49822",
+          "dstuser": "svc_backup"
+        },
+        "location": "/var/log/auth.log"
+      }
+    },
+    {
+      "ref": "TQ1-03",
+      "alert": {
+        "timestamp": "2027-01-11T01:00:49.118+0000",
+        "rule": {
+          "level": 5,
+          "description": "Veeam Data Platform: Job Nightly-ber-app-01 failed, unable to authenticate as svc_backup.",
+          "id": "110074",
+          "firedtimes": 2,
+          "mail": false,
+          "groups": [
+            "veeam-data-platform",
+            "data",
+            "service_failure"
+          ]
+        },
+        "agent": {
+          "id": "001",
+          "name": "ber-col-01",
+          "ip": "10.1.0.10",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799629249.413742",
+        "full_log": "Jan 11 01:00:49 ber-bkp-01 Veeam: Job \"Nightly-ber-app-01\" finished with status Failed. Reason: Unable to authenticate to 10.1.30.21 as svc_backup. Next retry 01:30:00",
+        "predecoder": {
+          "program_name": "Veeam",
+          "timestamp": "Jan 11 01:00:49",
+          "hostname": "ber-bkp-01"
+        },
+        "decoder": {
+          "name": "veeam-data-platform"
+        },
+        "data": {
+          "job": "Nightly-ber-app-01",
+          "status": "Failed",
+          "dstip": "10.1.30.21",
+          "dstuser": "svc_backup"
+        },
+        "location": "/var/log/remote/ber-bkp-01.log"
+      }
+    },
+    {
+      "ref": "TQ1-04",
+      "alert": {
+        "timestamp": "2027-01-11T02:11:36.402+0000",
+        "rule": {
+          "level": 3,
+          "description": "MS Graph message: Risk detection event.",
+          "id": "99657",
+          "firedtimes": 9,
+          "mail": false,
+          "groups": [
+            "ms-graph"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799633496.414543",
+        "full_log": "{\"integration\":\"ms-graph\",\"ms-graph\":{\"id\":\"b3e042d6-fde9-5e01-9275-e44db2fc60b3\",\"requestId\":\"c68be26e-835c-5cb1-adf8-f2fae566ab50\",\"correlationId\":\"6ee4a4b7-4db3-5f30-88bc-6c2a23f4d716\",\"riskType\":\"anonymizedIPAddress\",\"riskEventType\":\"anonymizedIPAddress\",\"riskState\":\"atRisk\",\"riskLevel\":\"medium\",\"riskDetail\":\"none\",\"source\":\"IdentityProtection\",\"detectionTimingType\":\"realtime\",\"activity\":\"signin\",\"ipAddress\":\"198.51.100.77\",\"activityDateTime\":\"2027-01-11T02:07:52Z\",\"detectedDateTime\":\"2027-01-11T02:07:52Z\",\"lastUpdatedDateTime\":\"2027-01-11T02:09:10Z\",\"userId\":\"13a878c8-2b1f-5f87-9e16-7442b0617c50\",\"userDisplayName\":\"Lena Vogt\",\"userPrincipalName\":\"lena.vogt@corp.cloudtech.example\",\"location\":{\"city\":\"Amsterdam\",\"state\":\"Noord-Holland\",\"countryOrRegion\":\"NL\",\"geoCoordinates\":{\"latitude\":52.3676,\"longitude\":4.9041}},\"tokenIssuerType\":\"AzureAD\"}}",
+        "decoder": {
+          "name": "json-msgraph"
+        },
+        "data": {
+          "integration": "ms-graph",
+          "ms-graph": {
+            "id": "b3e042d6-fde9-5e01-9275-e44db2fc60b3",
+            "requestId": "c68be26e-835c-5cb1-adf8-f2fae566ab50",
+            "correlationId": "6ee4a4b7-4db3-5f30-88bc-6c2a23f4d716",
+            "riskType": "anonymizedIPAddress",
+            "riskEventType": "anonymizedIPAddress",
+            "riskState": "atRisk",
+            "riskLevel": "medium",
+            "riskDetail": "none",
+            "source": "IdentityProtection",
+            "detectionTimingType": "realtime",
+            "activity": "signin",
+            "ipAddress": "198.51.100.77",
+            "activityDateTime": "2027-01-11T02:07:52Z",
+            "detectedDateTime": "2027-01-11T02:07:52Z",
+            "lastUpdatedDateTime": "2027-01-11T02:09:10Z",
+            "userId": "13a878c8-2b1f-5f87-9e16-7442b0617c50",
+            "userDisplayName": "Lena Vogt",
+            "userPrincipalName": "lena.vogt@corp.cloudtech.example",
+            "location": {
+              "city": "Amsterdam",
+              "state": "Noord-Holland",
+              "countryOrRegion": "NL",
+              "geoCoordinates": {
+                "latitude": 52.3676,
+                "longitude": 4.9041
+              }
+            },
+            "tokenIssuerType": "AzureAD"
+          }
+        },
+        "location": "ms-graph"
+      }
+    },
+    {
+      "ref": "TQ1-05",
+      "alert": {
+        "timestamp": "2027-01-11T02:19:48.771+0000",
+        "rule": {
+          "level": 8,
+          "description": "Microsoft Entra ID: User lena.vogt granted consent to application 'DocSync Helper'.",
+          "id": "105952",
+          "firedtimes": 3,
+          "mail": false,
+          "groups": [
+            "microsoft-entra-id",
+            "identity",
+            "account_created"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799633988.415300",
+        "full_log": "{\"id\":\"Directory_02a8bcae-afa9\",\"category\":\"ApplicationManagement\",\"correlationId\":\"b19f7786-8a93-5002-b99d-dd1bfda28af8\",\"result\":\"success\",\"resultReason\":\"\",\"activityDisplayName\":\"Consent to application\",\"activityDateTime\":\"2027-01-11T02:16:21.4Z\",\"loggedByService\":\"Core Directory\",\"operationType\":\"Assign\",\"initiatedBy\":{\"user\":{\"id\":\"13a878c8-2b1f-5f87-9e16-7442b0617c50\",\"displayName\":\"Lena Vogt\",\"userPrincipalName\":\"lena.vogt@corp.cloudtech.example\",\"ipAddress\":\"198.51.100.77\"}},\"targetResources\":[{\"id\":\"12a83e23-8dca-5d82-9973-179b7fcfa484\",\"displayName\":\"DocSync Helper\",\"type\":\"ServicePrincipal\",\"modifiedProperties\":[{\"displayName\":\"ConsentContext.IsAdminConsent\",\"oldValue\":null,\"newValue\":\"[false]\"},{\"displayName\":\"ConsentAction.Permissions\",\"oldValue\":\"[]\",\"newValue\":\"[ConsentType: Principal, Scope: Mail.Read Files.ReadWrite.All offline_access]\"}]}]}",
+        "decoder": {
+          "name": "json"
+        },
+        "data": {
+          "id": "Directory_02a8bcae-afa9",
+          "category": "ApplicationManagement",
+          "correlationId": "b19f7786-8a93-5002-b99d-dd1bfda28af8",
+          "result": "success",
+          "resultReason": "",
+          "activityDisplayName": "Consent to application",
+          "activityDateTime": "2027-01-11T02:16:21.4Z",
+          "loggedByService": "Core Directory",
+          "operationType": "Assign",
+          "initiatedBy": {
+            "user": {
+              "id": "13a878c8-2b1f-5f87-9e16-7442b0617c50",
+              "displayName": "Lena Vogt",
+              "userPrincipalName": "lena.vogt@corp.cloudtech.example",
+              "ipAddress": "198.51.100.77"
+            }
+          },
+          "targetResources": [
+            {
+              "id": "12a83e23-8dca-5d82-9973-179b7fcfa484",
+              "displayName": "DocSync Helper",
+              "type": "ServicePrincipal",
+              "modifiedProperties": [
+                {
+                  "displayName": "ConsentContext.IsAdminConsent",
+                  "oldValue": null,
+                  "newValue": "[false]"
+                },
+                {
+                  "displayName": "ConsentAction.Permissions",
+                  "oldValue": "[]",
+                  "newValue": "[ConsentType: Principal, Scope: Mail.Read Files.ReadWrite.All offline_access]"
+                }
+              ]
+            }
+          ]
+        },
+        "location": "Azure"
+      }
+    },
+    {
+      "ref": "TQ1-06",
+      "alert": {
+        "timestamp": "2027-01-11T02:41:05.530+0000",
+        "rule": {
+          "level": 3,
+          "description": "GitHub Git clone.",
+          "id": "91158",
+          "firedtimes": 31,
+          "mail": false,
+          "groups": [
+            "github",
+            "git",
+            "git_git"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799635265.415885",
+        "full_log": "{\"integration\":\"github\",\"github\":{\"@timestamp\":1799635120214,\"action\":\"git.clone\",\"actor\":\"lena-vogt\",\"actor_ip\":\"198.51.100.77\",\"actor_location\":{\"country_code\":\"NL\"},\"org\":\"cloudtech\",\"repo\":\"cloudtech/platform-core\",\"repository\":\"cloudtech/platform-core\",\"repository_public\":false,\"transport_protocol\":1,\"transport_protocol_name\":\"http\",\"user\":\"lena-vogt\",\"user_agent\":\"git/2.43.0\",\"operation_type\":\"access\",\"_document_id\":\"c4a297d3-a6df-5c40-9b3\"}}",
+        "decoder": {
+          "name": "json"
+        },
+        "data": {
+          "integration": "github",
+          "github": {
+            "@timestamp": 1799635120214,
+            "action": "git.clone",
+            "actor": "lena-vogt",
+            "actor_ip": "198.51.100.77",
+            "actor_location": {
+              "country_code": "NL"
+            },
+            "org": "cloudtech",
+            "repo": "cloudtech/platform-core",
+            "repository": "cloudtech/platform-core",
+            "repository_public": false,
+            "transport_protocol": 1,
+            "transport_protocol_name": "http",
+            "user": "lena-vogt",
+            "user_agent": "git/2.43.0",
+            "operation_type": "access",
+            "_document_id": "c4a297d3-a6df-5c40-9b3"
+          }
+        },
+        "location": "github"
+      }
+    },
+    {
+      "ref": "TQ1-07",
+      "alert": {
+        "timestamp": "2027-01-11T03:02:27.640+0000",
+        "rule": {
+          "level": 3,
+          "description": "Qualys VMDR: Scan 'Weekly web application scan' launched from scanner 203.0.113.50 against 10.1.30.22.",
+          "id": "107961",
+          "firedtimes": 4,
+          "mail": false,
+          "groups": [
+            "qualys-vmdr",
+            "secops",
+            "routine_activity"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799636547.416394",
+        "full_log": "{\"integration\":\"qualys-vmdr\",\"qualys_vmdr\":{\"event\":\"scan_launched\",\"scan_title\":\"Weekly web application scan\",\"scan_ref\":\"scan/1799634003.51207\",\"launched_by\":\"svc_scanner\",\"scanner_appliance\":\"qualys-cloud-scanner\",\"scanner_ip\":\"203.0.113.50\",\"targets\":[\"10.1.30.22\"],\"scheduled\":\"true\",\"launch_datetime\":\"2027-01-11T03:00:03Z\"}}",
+        "decoder": {
+          "name": "json"
+        },
+        "data": {
+          "integration": "qualys-vmdr",
+          "qualys_vmdr": {
+            "event": "scan_launched",
+            "scan_title": "Weekly web application scan",
+            "scan_ref": "scan/1799634003.51207",
+            "launched_by": "svc_scanner",
+            "scanner_appliance": "qualys-cloud-scanner",
+            "scanner_ip": "203.0.113.50",
+            "targets": [
+              "10.1.30.22"
+            ],
+            "scheduled": "true",
+            "launch_datetime": "2027-01-11T03:00:03Z"
+          }
+        },
+        "location": "/var/log/integrations/qualys-vmdr.json"
+      }
+    },
+    {
+      "ref": "TQ1-08",
+      "alert": {
+        "timestamp": "2027-01-11T03:07:11.205+0000",
+        "rule": {
+          "level": 12,
+          "description": "F5 BigIP ASM: Violation detected, attack_type is Predictable Resource Location",
+          "id": "65296",
+          "firedtimes": 17,
+          "mail": true,
+          "groups": [
+            "f5-bigip"
+          ]
+        },
+        "agent": {
+          "id": "001",
+          "name": "ber-col-01",
+          "ip": "10.1.0.10",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799636831.417810",
+        "full_log": "Jan 11 03:07:11 ber-adc-01 ASM:CEF:0|F5|ASM|16.1.4|ASM:Violation|ASM Violation|5|rt=Jan 11 2027 03:07:11 dvchost=ber-adc-01 dvc=10.1.1.26 src=203.0.113.50 spt=40122 dst=10.1.30.22 dpt=443 act=blocked cs1Label=policy_name cs1=tenant-web-policy cs2Label=request_status cs2=blocked cs3Label=support_id cs3=7421550183749210044 cs4Label=attack_type cs4=Predictable Resource Location requestMethod=GET request=/.git/config",
+        "predecoder": {
+          "program_name": "ASM",
+          "timestamp": "Jan 11 03:07:11",
+          "hostname": "ber-adc-01"
+        },
+        "decoder": {
+          "name": "f5-bigip-cef"
+        },
+        "data": {
+          "src": "203.0.113.50",
+          "spt": "40122",
+          "dst": "10.1.30.22",
+          "dpt": "443",
+          "act": "blocked",
+          "cs4": "Predictable Resource Location",
+          "requestMethod": "GET",
+          "request": "/.git/config"
+        },
+        "location": "/var/log/remote/ber-adc-01.log"
+      }
+    },
+    {
+      "ref": "TQ1-09",
+      "alert": {
+        "timestamp": "2027-01-11T04:31:12.480+0000",
+        "rule": {
+          "level": 7,
+          "description": "HashiCorp Terraform: Run run-8Qm3zK7yH2VdP4Ls applied in workspace prod-edge-network by svc_build.",
+          "id": "104446",
+          "firedtimes": 5,
+          "mail": false,
+          "groups": [
+            "hashicorp-terraform",
+            "cloud",
+            "config_change"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799641872.418288",
+        "full_log": "{\"integration\":\"hashicorp-terraform\",\"hashicorp_terraform\":{\"id\":\"90291f65-7e65-588f-921b-9edc438d47fc\",\"version\":\"0\",\"type\":\"Resource\",\"timestamp\":\"2027-01-11T04:30:44.000Z\",\"auth\":{\"accessor_id\":\"user-49bb0945-373\",\"description\":\"svc_build\",\"type\":\"Client\",\"organization_id\":\"cloudtech\"},\"request\":{\"id\":\"8f15deec-0dca-5f69-bcbe-9229ff9e49c9\"},\"resource\":{\"id\":\"run-8Qm3zK7yH2VdP4Ls\",\"type\":\"run\",\"action\":\"apply\",\"meta\":{\"workspace\":\"prod-edge-network\",\"message\":\"CHG-4871 add allow-https-ingress rule for tenant app tier\"}}}}",
+        "decoder": {
+          "name": "json"
+        },
+        "data": {
+          "integration": "hashicorp-terraform",
+          "hashicorp_terraform": {
+            "id": "90291f65-7e65-588f-921b-9edc438d47fc",
+            "version": "0",
+            "type": "Resource",
+            "timestamp": "2027-01-11T04:30:44.000Z",
+            "auth": {
+              "accessor_id": "user-49bb0945-373",
+              "description": "svc_build",
+              "type": "Client",
+              "organization_id": "cloudtech"
+            },
+            "request": {
+              "id": "8f15deec-0dca-5f69-bcbe-9229ff9e49c9"
+            },
+            "resource": {
+              "id": "run-8Qm3zK7yH2VdP4Ls",
+              "type": "run",
+              "action": "apply",
+              "meta": {
+                "workspace": "prod-edge-network",
+                "message": "CHG-4871 add allow-https-ingress rule for tenant app tier"
+              }
+            }
+          }
+        },
+        "location": "/var/log/integrations/hashicorp-terraform.json"
+      }
+    },
+    {
+      "ref": "TQ1-10",
+      "alert": {
+        "timestamp": "2027-01-11T04:35:08.356+0000",
+        "rule": {
+          "level": 7,
+          "description": "Microsoft Azure: Security rule allow-https-ingress written in prod-edge-nsg by svc_build@corp.cloudtech.example.",
+          "id": "105686",
+          "firedtimes": 8,
+          "mail": false,
+          "groups": [
+            "microsoft-azure",
+            "cloud",
+            "config_change"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799642108.419452",
+        "full_log": "{\"time\":\"2027-01-11T04:30:21.0000000Z\",\"operationName\":\"MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE\",\"category\":\"Administrative\",\"resultType\":\"Success\",\"caller\":\"svc_build@corp.cloudtech.example\",\"callerIpAddress\":\"192.0.2.88\",\"resourceId\":\"/subscriptions/a2fffe10-1858-5c03-8cad-020a6e4f9acc/resourceGroups/prod-edge/providers/Microsoft.Network/networkSecurityGroups/prod-edge-nsg/securityRules/allow-https-ingress\",\"level\":\"Information\",\"properties\":{\"statusCode\":\"Created\",\"destinationPortRange\":\"443\",\"sourceAddressPrefix\":\"Internet\"}}",
+        "decoder": {
+          "name": "json"
+        },
+        "data": {
+          "time": "2027-01-11T04:30:21.0000000Z",
+          "operationName": "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE",
+          "category": "Administrative",
+          "resultType": "Success",
+          "caller": "svc_build@corp.cloudtech.example",
+          "callerIpAddress": "192.0.2.88",
+          "resourceId": "/subscriptions/a2fffe10-1858-5c03-8cad-020a6e4f9acc/resourceGroups/prod-edge/providers/Microsoft.Network/networkSecurityGroups/prod-edge-nsg/securityRules/allow-https-ingress",
+          "level": "Information",
+          "properties": {
+            "statusCode": "Created",
+            "destinationPortRange": "443",
+            "sourceAddressPrefix": "Internet"
+          }
+        },
+        "location": "Azure"
+      }
+    },
+    {
+      "ref": "TQ1-11",
+      "alert": {
+        "timestamp": "2027-01-11T05:49:33.512+0000",
+        "rule": {
+          "level": 5,
+          "description": "PostgreSQL error message.",
+          "id": "50504",
+          "firedtimes": 412,
+          "mail": false,
+          "groups": [
+            "postgresql_log"
+          ],
+          "pci_dss": [
+            "10.6.1"
+          ],
+          "gdpr": [
+            "IV_35.7.d"
+          ],
+          "hipaa": [
+            "164.312.b"
+          ],
+          "nist_800_53": [
+            "AU.6"
+          ]
+        },
+        "agent": {
+          "id": "021",
+          "name": "ber-db-01",
+          "ip": "10.1.6.28",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799646573.419817",
+        "full_log": "2027-01-11 05:49:33.512 UTC [18422] app_rw@tenant_core ERROR:  duplicate key value violates unique constraint \"idx_session_token\"",
+        "decoder": {
+          "name": "postgresql_log"
+        },
+        "location": "/var/log/postgresql/postgresql-16-main.log"
+      }
+    },
+    {
+      "ref": "TQ1-12",
+      "alert": {
+        "timestamp": "2027-01-11T09:23:03.291+0000",
+        "rule": {
+          "level": 12,
+          "description": "Windows Defender: Antimalware platform detected Low potentially unwanted software (C:\\Users\\tobias.brandt\\Downloads\\PDFConverterSetup.exe)",
+          "id": "62123",
+          "firedtimes": 5,
+          "mail": true,
+          "groups": [
+            "windows",
+            "windows_defender"
+          ],
+          "pci_dss": [
+            "5.1",
+            "5.2",
+            "10.6.1",
+            "11.4"
+          ],
+          "gdpr": [
+            "IV_35.7.d"
+          ],
+          "hipaa": [
+            "164.312.b"
+          ],
+          "nist_800_53": [
+            "SI.3",
+            "AU.6",
+            "SI.4"
+          ]
+        },
+        "agent": {
+          "id": "102",
+          "name": "ber-ws-02",
+          "ip": "10.1.40.52",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799659383.420669",
+        "decoder": {
+          "name": "windows_eventchannel"
+        },
+        "data": {
+          "win": {
+            "system": {
+              "providerName": "Microsoft-Windows-Windows Defender",
+              "eventID": "1116",
+              "version": "0",
+              "level": "3",
+              "task": "0",
+              "opcode": "0",
+              "keywords": "0x8000000000000000",
+              "systemTime": "2027-01-11T09:23:02.6113070Z",
+              "eventRecordID": "40318",
+              "channel": "Microsoft-Windows-Windows Defender/Operational",
+              "computer": "ber-ws-02.corp.cloudtech.example",
+              "severityValue": "WARNING"
+            },
+            "eventdata": {
+              "threatName": "PUA:Win32/InstallCore",
+              "severityName": "Low",
+              "categoryName": "Potentially Unwanted Software",
+              "processName": "C:\\Users\\tobias.brandt\\Downloads\\PDFConverterSetup.exe",
+              "detectionUser": "CORP\\tobias.brandt",
+              "path": "file:_C:\\Users\\tobias.brandt\\Downloads\\PDFConverterSetup.exe",
+              "originName": "Internet"
+            }
+          }
+        },
+        "location": "EventChannel"
+      }
+    },
+    {
+      "ref": "TQ1-13",
+      "alert": {
+        "timestamp": "2027-01-11T09:30:46.918+0000",
+        "rule": {
+          "level": 6,
+          "description": "MS Graph message: Indicators suggesting potential security issues were detected, but they might not be actionable or harmful.",
+          "id": "99516",
+          "firedtimes": 2,
+          "mail": false,
+          "groups": [
+            "ms-graph"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799659846.421416",
+        "full_log": "{\"integration\":\"ms-graph\",\"ms-graph\":{\"id\":\"da7bab1b5e-1795-5c\",\"providerAlertId\":\"2981e748-890a-5038-8eb8-302f293c0f7c\",\"status\":\"resolved\",\"severity\":\"informational\",\"classification\":\"unknown\",\"determination\":\"unwantedSoftware\",\"serviceSource\":\"microsoftDefenderForEndpoint\",\"detectionSource\":\"antivirus\",\"title\":\"'InstallCore' unwanted software was prevented\",\"category\":\"Malware\",\"threatDisplayName\":\"PUA:Win32/InstallCore\",\"createdDateTime\":\"2027-01-11T09:23:09.1Z\",\"evidence\":[{\"@odata.type\":\"#microsoft.graph.security.deviceEvidence\",\"deviceDnsName\":\"ber-ws-02.corp.cloudtech.example\",\"remediationStatus\":\"prevented\"},{\"@odata.type\":\"#microsoft.graph.security.fileEvidence\",\"fileDetails\":{\"fileName\":\"PDFConverterSetup.exe\",\"filePath\":\"C:\\\\Users\\\\tobias.brandt\\\\Downloads\"}}]}}",
+        "decoder": {
+          "name": "json-msgraph"
+        },
+        "data": {
+          "integration": "ms-graph",
+          "ms-graph": {
+            "id": "da7bab1b5e-1795-5c",
+            "providerAlertId": "2981e748-890a-5038-8eb8-302f293c0f7c",
+            "status": "resolved",
+            "severity": "informational",
+            "classification": "unknown",
+            "determination": "unwantedSoftware",
+            "serviceSource": "microsoftDefenderForEndpoint",
+            "detectionSource": "antivirus",
+            "title": "'InstallCore' unwanted software was prevented",
+            "category": "Malware",
+            "threatDisplayName": "PUA:Win32/InstallCore",
+            "createdDateTime": "2027-01-11T09:23:09.1Z",
+            "evidence": [
+              {
+                "@odata.type": "#microsoft.graph.security.deviceEvidence",
+                "deviceDnsName": "ber-ws-02.corp.cloudtech.example",
+                "remediationStatus": "prevented"
+              },
+              {
+                "@odata.type": "#microsoft.graph.security.fileEvidence",
+                "fileDetails": {
+                  "fileName": "PDFConverterSetup.exe",
+                  "filePath": "C:\\Users\\tobias.brandt\\Downloads"
+                }
+              }
+            ]
+          }
+        },
+        "location": "ms-graph"
+      }
+    },
+    {
+      "ref": "TQ1-14",
+      "alert": {
+        "timestamp": "2027-01-11T10:09:41.000+0000",
+        "rule": {
+          "level": 3,
+          "description": "Microsoft Entra Private Access: rafael.souza reached build-gw.corp.cloudtech.example from 203.0.113.118 on a compliant device.",
+          "id": "105981",
+          "firedtimes": 22,
+          "mail": false,
+          "groups": [
+            "microsoft-entra-internet-access",
+            "perimeter",
+            "routine_activity"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799662181.422192",
+        "full_log": "{\"integration\":\"microsoft-entra-internet-access\",\"microsoft_entra_internet_access\":{\"Timestamp\":\"2027-01-11T10:08:12Z\",\"UserPrincipalName\":\"rafael.souza@corp.cloudtech.example\",\"SourceIp\":\"203.0.113.118\",\"DestinationFqdn\":\"build-gw.corp.cloudtech.example\",\"DestinationPort\":\"443\",\"TrafficType\":\"private\",\"Action\":\"Allow\",\"PolicyName\":\"Engineering-Private-Apps\",\"DeviceId\":\"ccbd8b46-91cd-5ca3-bbcb-830d4389a4b0\",\"DeviceOperatingSystem\":\"Windows 11\",\"DeviceCompliant\":\"true\",\"ConditionalAccessStatus\":\"success\"}}",
+        "decoder": {
+          "name": "json"
+        },
+        "data": {
+          "integration": "microsoft-entra-internet-access",
+          "microsoft_entra_internet_access": {
+            "Timestamp": "2027-01-11T10:08:12Z",
+            "UserPrincipalName": "rafael.souza@corp.cloudtech.example",
+            "SourceIp": "203.0.113.118",
+            "DestinationFqdn": "build-gw.corp.cloudtech.example",
+            "DestinationPort": "443",
+            "TrafficType": "private",
+            "Action": "Allow",
+            "PolicyName": "Engineering-Private-Apps",
+            "DeviceId": "ccbd8b46-91cd-5ca3-bbcb-830d4389a4b0",
+            "DeviceOperatingSystem": "Windows 11",
+            "DeviceCompliant": "true",
+            "ConditionalAccessStatus": "success"
+          }
+        },
+        "location": "/var/log/integrations/microsoft-entra-internet-access.json"
+      }
+    },
+    {
+      "ref": "TQ1-15",
+      "alert": {
+        "timestamp": "2027-01-11T10:14:55.127+0000",
+        "rule": {
+          "level": 3,
+          "description": "MS Graph message: Risk detection event.",
+          "id": "99657",
+          "firedtimes": 10,
+          "mail": false,
+          "groups": [
+            "ms-graph"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799662495.423526",
+        "full_log": "{\"integration\":\"ms-graph\",\"ms-graph\":{\"id\":\"ee843c99-1826-55e8-a060-589408ba8e22\",\"requestId\":\"43e299b7-3dbb-5db6-88aa-a3d644bf9540\",\"correlationId\":\"02038f56-f72c-54d8-9b36-b53d88a65e32\",\"riskType\":\"unfamiliarFeatures\",\"riskEventType\":\"unfamiliarFeatures\",\"riskState\":\"remediated\",\"riskLevel\":\"low\",\"riskDetail\":\"userPassedMFADrivenByRiskBasedPolicy\",\"source\":\"IdentityProtection\",\"detectionTimingType\":\"realtime\",\"activity\":\"signin\",\"ipAddress\":\"203.0.113.118\",\"activityDateTime\":\"2027-01-11T10:07:39Z\",\"detectedDateTime\":\"2027-01-11T10:07:39Z\",\"lastUpdatedDateTime\":\"2027-01-11T10:09:02Z\",\"userId\":\"f8e50b29-e7f6-5d17-958a-1500ca9d599f\",\"userDisplayName\":\"Rafael Souza\",\"userPrincipalName\":\"rafael.souza@corp.cloudtech.example\",\"location\":{\"city\":\"Lisbon\",\"state\":\"Lisboa\",\"countryOrRegion\":\"PT\",\"geoCoordinates\":{\"latitude\":38.7167,\"longitude\":-9.1333}},\"tokenIssuerType\":\"AzureAD\"}}",
+        "decoder": {
+          "name": "json-msgraph"
+        },
+        "data": {
+          "integration": "ms-graph",
+          "ms-graph": {
+            "id": "ee843c99-1826-55e8-a060-589408ba8e22",
+            "requestId": "43e299b7-3dbb-5db6-88aa-a3d644bf9540",
+            "correlationId": "02038f56-f72c-54d8-9b36-b53d88a65e32",
+            "riskType": "unfamiliarFeatures",
+            "riskEventType": "unfamiliarFeatures",
+            "riskState": "remediated",
+            "riskLevel": "low",
+            "riskDetail": "userPassedMFADrivenByRiskBasedPolicy",
+            "source": "IdentityProtection",
+            "detectionTimingType": "realtime",
+            "activity": "signin",
+            "ipAddress": "203.0.113.118",
+            "activityDateTime": "2027-01-11T10:07:39Z",
+            "detectedDateTime": "2027-01-11T10:07:39Z",
+            "lastUpdatedDateTime": "2027-01-11T10:09:02Z",
+            "userId": "f8e50b29-e7f6-5d17-958a-1500ca9d599f",
+            "userDisplayName": "Rafael Souza",
+            "userPrincipalName": "rafael.souza@corp.cloudtech.example",
+            "location": {
+              "city": "Lisbon",
+              "state": "Lisboa",
+              "countryOrRegion": "PT",
+              "geoCoordinates": {
+                "latitude": 38.7167,
+                "longitude": -9.1333
+              }
+            },
+            "tokenIssuerType": "AzureAD"
+          }
+        },
+        "location": "ms-graph"
+      }
+    },
+    {
+      "ref": "TQ1-16",
+      "alert": {
+        "timestamp": "2027-01-11T12:12:44.390+0000",
+        "rule": {
+          "level": 5,
+          "description": "Kong Gateway: Authentication failure for consumer tenant-t4471-integration from 192.0.2.171.",
+          "id": "105403",
+          "firedtimes": 2964,
+          "mail": false,
+          "groups": [
+            "kong-gateway",
+            "industry",
+            "authentication_failed"
+          ]
+        },
+        "agent": {
+          "id": "001",
+          "name": "ber-col-01",
+          "ip": "10.1.0.10",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799669564.423880",
+        "full_log": "Jan 11 12:12:44 ber-biz-02 kong: {\"client_ip\":\"192.0.2.171\",\"consumer\":{\"username\":\"tenant-t4471-integration\"},\"request\":{\"method\":\"GET\",\"uri\":\"/v1/contacts?page=12\",\"size\":412},\"response\":{\"status\":200,\"size\":18432},\"latencies\":{\"request\":84,\"kong\":2,\"proxy\":82},\"started_at\":1799669564123,\"route\":{\"name\":\"contacts-v1\"},\"service\":{\"name\":\"crm-contacts\"}}",
+        "predecoder": {
+          "program_name": "kong",
+          "timestamp": "Jan 11 12:12:44",
+          "hostname": "ber-biz-02"
+        },
+        "decoder": {
+          "name": "kong-gateway"
+        },
+        "data": {
+          "client_ip": "192.0.2.171",
+          "consumer": "tenant-t4471-integration",
+          "uri": "/v1/contacts?page=12",
+          "status": "200"
+        },
+        "location": "/var/log/remote/ber-biz-02.log"
+      }
+    },
+    {
+      "ref": "TQ1-17",
+      "alert": {
+        "timestamp": "2027-01-11T13:47:20.114+0000",
+        "rule": {
+          "level": 5,
+          "description": "Logon Failure - Unknown user or bad password",
+          "id": "60122",
+          "mitre": {
+            "id": [
+              "T1531"
+            ],
+            "tactic": [
+              "Impact"
+            ],
+            "technique": [
+              "Account Access Removal"
+            ]
+          },
+          "firedtimes": 41,
+          "mail": false,
+          "groups": [
+            "windows",
+            "windows_security",
+            "authentication_failed"
+          ],
+          "pci_dss": [
+            "10.2.4",
+            "10.2.5"
+          ],
+          "gdpr": [
+            "IV_35.7.d",
+            "IV_32.2"
+          ],
+          "hipaa": [
+            "164.312.b"
+          ],
+          "nist_800_53": [
+            "AU.14",
+            "AC.7"
+          ]
+        },
+        "agent": {
+          "id": "104",
+          "name": "nyc-ws-02",
+          "ip": "10.1.90.52",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799675240.425329",
+        "decoder": {
+          "name": "windows_eventchannel"
+        },
+        "data": {
+          "win": {
+            "system": {
+              "providerName": "Microsoft-Windows-Security-Auditing",
+              "eventID": "4625",
+              "version": "0",
+              "level": "0",
+              "task": "12546",
+              "opcode": "0",
+              "keywords": "0x8010000000000000",
+              "systemTime": "2027-01-11T13:47:19.8820040Z",
+              "eventRecordID": "209114",
+              "channel": "Security",
+              "computer": "nyc-ws-02.corp.cloudtech.example",
+              "severityValue": "AUDIT_FAILURE"
+            },
+            "eventdata": {
+              "subjectUserSid": "S-1-5-18",
+              "subjectUserName": "NYC-WS-02$",
+              "subjectDomainName": "CORP",
+              "subjectLogonId": "0x3e7",
+              "targetUserSid": "S-1-0-0",
+              "targetUserName": "daniel.okafor",
+              "targetDomainName": "CORP",
+              "status": "0xc000006d",
+              "failureReason": "%%2313",
+              "subStatus": "0xc000006a",
+              "logonType": "2",
+              "logonProcessName": "User32",
+              "authenticationPackageName": "Negotiate",
+              "workstationName": "NYC-WS-02",
+              "transmittedServices": "-",
+              "lmPackageName": "-",
+              "keyLength": "0",
+              "processId": "0x4d0",
+              "processName": "C:\\Windows\\System32\\svchost.exe",
+              "ipAddress": "127.0.0.1",
+              "ipPort": "0"
+            }
+          }
+        },
+        "location": "EventChannel"
+      }
+    },
+    {
+      "ref": "TQ1-18",
+      "alert": {
+        "timestamp": "2027-01-11T13:47:58.402+0000",
+        "rule": {
+          "level": 3,
+          "description": "Windows Logon Success",
+          "id": "60106",
+          "mitre": {
+            "id": [
+              "T1078"
+            ],
+            "tactic": [
+              "Defense Evasion",
+              "Persistence",
+              "Privilege Escalation",
+              "Initial Access"
+            ],
+            "technique": [
+              "Valid Accounts"
+            ]
+          },
+          "firedtimes": 58,
+          "mail": false,
+          "groups": [
+            "windows",
+            "windows_security",
+            "authentication_success"
+          ],
+          "pci_dss": [
+            "10.2.5"
+          ],
+          "gdpr": [
+            "IV_32.2"
+          ],
+          "hipaa": [
+            "164.312.b"
+          ],
+          "nist_800_53": [
+            "AU.14",
+            "AC.9"
+          ]
+        },
+        "agent": {
+          "id": "104",
+          "name": "nyc-ws-02",
+          "ip": "10.1.90.52",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799675278.426036",
+        "decoder": {
+          "name": "windows_eventchannel"
+        },
+        "data": {
+          "win": {
+            "system": {
+              "providerName": "Microsoft-Windows-Security-Auditing",
+              "eventID": "4624",
+              "version": "0",
+              "level": "0",
+              "task": "12544",
+              "opcode": "0",
+              "keywords": "0x8020000000000000",
+              "systemTime": "2027-01-11T13:47:57.9403310Z",
+              "eventRecordID": "209131",
+              "channel": "Security",
+              "computer": "nyc-ws-02.corp.cloudtech.example",
+              "severityValue": "AUDIT_SUCCESS"
+            },
+            "eventdata": {
+              "subjectUserSid": "S-1-5-18",
+              "subjectUserName": "NYC-WS-02$",
+              "subjectDomainName": "CORP",
+              "subjectLogonId": "0x3e7",
+              "targetUserSid": "S-1-5-21-1844237615-435250318-1417001333-1388",
+              "targetUserName": "daniel.okafor",
+              "targetDomainName": "CORP",
+              "targetLogonId": "0x5a3e1c9",
+              "logonType": "2",
+              "logonProcessName": "User32",
+              "authenticationPackageName": "Negotiate",
+              "workstationName": "NYC-WS-02",
+              "transmittedServices": "-",
+              "lmPackageName": "-",
+              "keyLength": "0",
+              "processId": "0x4d0",
+              "processName": "C:\\Windows\\System32\\svchost.exe",
+              "ipAddress": "127.0.0.1",
+              "ipPort": "0",
+              "impersonationLevel": "%%1833",
+              "virtualAccount": "%%1843",
+              "elevatedToken": "%%1842"
+            }
+          }
+        },
+        "location": "EventChannel"
+      }
+    },
+    {
+      "ref": "TQ1-19",
+      "alert": {
+        "timestamp": "2027-01-11T14:21:18.733+0000",
+        "rule": {
+          "level": 10,
+          "description": "Salesforce Sales Cloud: User maya.johnson exported 4812 rows from report Weekly Pipeline Review.",
+          "id": "108391",
+          "firedtimes": 3,
+          "mail": false,
+          "groups": [
+            "salesforce-sales-cloud",
+            "business",
+            "data_export"
+          ]
+        },
+        "agent": {
+          "id": "005",
+          "name": "ber-apicol-01",
+          "ip": "10.1.0.11",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799677278.427452",
+        "full_log": "{\"integration\":\"salesforce-sales-cloud\",\"salesforce_sales_cloud\":{\"EVENT_TYPE\":\"ReportExport\",\"TIMESTAMP\":\"20270111140847.512\",\"USER_NAME\":\"maya.johnson@cloudtech.example\",\"CLIENT_IP\":\"Salesforce.com IP\",\"REPORT_NAME\":\"Weekly Pipeline Review\",\"RUN_TYPE\":\"scheduled\",\"ROWS_PROCESSED\":\"4812\",\"FORMAT\":\"csv\"}}",
+        "decoder": {
+          "name": "json"
+        },
+        "data": {
+          "integration": "salesforce-sales-cloud",
+          "salesforce_sales_cloud": {
+            "EVENT_TYPE": "ReportExport",
+            "TIMESTAMP": "20270111140847.512",
+            "USER_NAME": "maya.johnson@cloudtech.example",
+            "CLIENT_IP": "Salesforce.com IP",
+            "REPORT_NAME": "Weekly Pipeline Review",
+            "RUN_TYPE": "scheduled",
+            "ROWS_PROCESSED": "4812",
+            "FORMAT": "csv"
+          }
+        },
+        "location": "/var/log/integrations/salesforce-sales-cloud.json"
+      }
+    },
+    {
+      "ref": "TQ1-20",
+      "alert": {
+        "timestamp": "2027-01-11T20:05:41.087+0000",
+        "rule": {
+          "level": 5,
+          "description": "PostgreSQL error message.",
+          "id": "50504",
+          "firedtimes": 1877,
+          "mail": false,
+          "groups": [
+            "postgresql_log"
+          ],
+          "pci_dss": [
+            "10.6.1"
+          ],
+          "gdpr": [
+            "IV_35.7.d"
+          ],
+          "hipaa": [
+            "164.312.b"
+          ],
+          "nist_800_53": [
+            "AU.6"
+          ]
+        },
+        "agent": {
+          "id": "021",
+          "name": "ber-db-01",
+          "ip": "10.1.6.28",
+          "labels": {
+            "tenant": "cloudtech-solutions-enterprise"
+          }
+        },
+        "manager": {
+          "name": "wazuh-range-01"
+        },
+        "id": "1799697941.428905",
+        "full_log": "2027-01-11 20:05:41.087 UTC [29107] app_rw@tenant_core ERROR:  duplicate key value violates unique constraint \"idx_session_token\"",
+        "decoder": {
+          "name": "postgresql_log"
+        },
+        "location": "/var/log/postgresql/postgresql-16-main.log"
+      }
+    }
+  ],
+  "key": {
+    "TQ1-01": {
+      "id": "1799627748.412528",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "service_password",
+      "step": null,
+      "reason": "Password Safe, the client's own privileged access system (ber-pam-02 on the card), changed the svc_backup password itself with reason=Scheduled, so this is a routine rotation of a service account password with no person or outside address involved and nothing to act on.",
+      "evidence": "reason=Scheduled; duser=svc_backup; dvc=10.1.3.23; TQ1-02; TQ1-03"
+    },
+    "TQ1-02": {
+      "id": "1799629221.412879",
+      "verdict": "BTP",
+      "priority": "P3",
+      "cause": "service_password",
+      "step": null,
+      "reason": "The failed log-in for svc_backup comes from 10.1.5.23, the backup server ber-bkp-01 on the card, 25 minutes after Password Safe rotated that account's password (TQ1-01), so the backup server is still using the old password; nothing is hostile, but it is P3 because backups fail until the stored password is updated.",
+      "evidence": "srcip=10.1.5.23; dstuser=svc_backup; TQ1-01; TQ1-03"
+    },
+    "TQ1-03": {
+      "id": "1799629249.413742",
+      "verdict": "BTP",
+      "priority": "P3",
+      "cause": "service_password",
+      "step": null,
+      "reason": "Veeam on ber-bkp-01 reports that job Nightly-ber-app-01 failed because it could not authenticate as svc_backup, 25 minutes after the scheduled rotation of that password (TQ1-01), so the saved credential is stale and must be updated this shift (P3) or the nightly backup keeps failing.",
+      "evidence": "status=Failed; dstuser=svc_backup; dstip=10.1.30.21; TQ1-01; TQ1-02"
+    },
+    "TQ1-04": {
+      "id": "1799633496.414543",
+      "verdict": "TP",
+      "priority": "P2",
+      "cause": "hostile",
+      "step": "Chain step 1",
+      "reason": "Entra flagged Lena Vogt's sign-in as riskEventType=anonymizedIPAddress with riskState=atRisk from 198.51.100.77, and the same address then consents to an app (TQ1-05) and clones a private repository (TQ1-06), so the sign-in is hostile; it is P2 because this alert alone is the early step, a sign-in with nothing yet taken.",
+      "evidence": "ipAddress=198.51.100.77; riskEventType=anonymizedIPAddress; riskState=atRisk; TQ1-05; TQ1-06"
+    },
+    "TQ1-05": {
+      "id": "1799633988.415300",
+      "verdict": "TP",
+      "priority": "P2",
+      "cause": "hostile",
+      "step": "Chain step 2",
+      "reason": "From the anonymised address of TQ1-04, Lena's account gave the app 'DocSync Helper' Mail.Read, Files.ReadWrite.All and offline_access, a hostile consent that succeeded; it is P2 rather than P1 because IsAdminConsent is false, so it reaches one user's mail and files and not a key system on the card, and no use of the permission is shown yet.",
+      "evidence": "ipAddress=198.51.100.77; activityDisplayName=Consent to application; newValue=[ConsentType: Principal, Scope: Mail.Read Files.ReadWrite.All offline_access]; newValue=[false]; TQ1-04"
+    },
+    "TQ1-06": {
+      "id": "1799635265.415885",
+      "verdict": "TP",
+      "priority": "P1",
+      "cause": "hostile",
+      "step": "Chain step 3",
+      "reason": "The outside address 198.51.100.77 from TQ1-04 and TQ1-05 cloned the private repository cloudtech/platform-core with Lena's GitHub account, so the attack is succeeding now on source code, which the card lists as a key system: P1.",
+      "evidence": "actor_ip=198.51.100.77; action=git.clone; repo=cloudtech/platform-core; repository_public=false; TQ1-04; TQ1-05"
+    },
+    "TQ1-07": {
+      "id": "1799636547.416394",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "scanner",
+      "step": null,
+      "reason": "Qualys logged its own 'Weekly web application scan' starting with scheduled=true from scanner_ip=203.0.113.50 against 10.1.30.22, so this is the vulnerability scanner starting its planned run.",
+      "evidence": "scheduled=true; scanner_ip=203.0.113.50; launched_by=svc_scanner; TQ1-08"
+    },
+    "TQ1-08": {
+      "id": "1799636831.417810",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "scanner",
+      "step": null,
+      "reason": "The blocked request for /.git/config came from 203.0.113.50 to 10.1.30.22 seven minutes after Qualys launched its scheduled scan from that scanner address against that target (TQ1-07), so it is the scanner's probe and the level 12 does not make it an attack.",
+      "evidence": "src=203.0.113.50; dst=10.1.30.22; act=blocked; TQ1-07"
+    },
+    "TQ1-09": {
+      "id": "1799641872.418288",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "authorised_change",
+      "step": null,
+      "reason": "The run was applied by the build service account svc_build and its message carries the change reference CHG-4871 for the allow-https-ingress rule, so it is planned change work.",
+      "evidence": "message=CHG-4871 add allow-https-ingress rule for tenant app tier; description=svc_build; TQ1-10"
+    },
+    "TQ1-10": {
+      "id": "1799642108.419452",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "authorised_change",
+      "step": null,
+      "reason": "Azure recorded svc_build writing the rule allow-https-ingress at 04:30:21, the same rule, account and minute as the Terraform run that carries change reference CHG-4871 (TQ1-09), so it is that authorised change seen from the cloud side.",
+      "evidence": "caller=svc_build@corp.cloudtech.example; time=2027-01-11T04:30:21.0000000Z; TQ1-09"
+    },
+    "TQ1-11": {
+      "id": "1799646573.419817",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "noisy_rule",
+      "step": null,
+      "reason": "The alert claims only a PostgreSQL error and the log shows one, a duplicate-key error on idx_session_token from the application account app_rw, so it happened (not FP) but it is an application fault with no security meaning, from a rule that has already fired 412 times today.",
+      "evidence": "firedtimes=412; TQ1-20"
+    },
+    "TQ1-12": {
+      "id": "1799659383.420669",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "user_error",
+      "step": null,
+      "reason": "Defender detected a Low-severity potentially unwanted installer (PUA:Win32/InstallCore) that tobias.brandt downloaded from the Internet into his own Downloads folder during Berlin office hours, and TQ1-13 shows it was prevented, so it is a user's mistaken download that was stopped, not an attack.",
+      "evidence": "threatName=PUA:Win32/InstallCore; severityName=Low; originName=Internet; remediationStatus=prevented; TQ1-13"
+    },
+    "TQ1-13": {
+      "id": "1799659846.421416",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "duplicate",
+      "step": null,
+      "reason": "Defender XDR reports the detection already raised in TQ1-12 seconds earlier, with the same threat PUA:Win32/InstallCore, file PDFConverterSetup.exe and device ber-ws-02, and marks it status=resolved and remediationStatus=prevented, so it is a second sensor's copy and no second event took place. It takes the verdict of the alert it copies, TQ1-12, benign true positive, and stays P4 because it adds nothing new to act on.",
+      "evidence": "TQ1-12; deviceDnsName=ber-ws-02.corp.cloudtech.example; fileName=PDFConverterSetup.exe; status=resolved"
+    },
+    "TQ1-14": {
+      "id": "1799662181.422192",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "travel_vpn",
+      "step": null,
+      "reason": "rafael.souza reached the internal build gateway through the company's private access (VPN) service from 203.0.113.118 with DeviceCompliant=true and ConditionalAccessStatus=success, so it is his managed company device working remotely from the Lisbon address of TQ1-15.",
+      "evidence": "SourceIp=203.0.113.118; DeviceCompliant=true; ConditionalAccessStatus=success; TQ1-15"
+    },
+    "TQ1-15": {
+      "id": "1799662495.423526",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "travel_vpn",
+      "step": null,
+      "reason": "Entra rated the Lisbon sign-in only riskLevel=low and closed it as riskState=remediated with riskDetail=userPassedMFADrivenByRiskBasedPolicy, and within a minute the same address is on the private access service with a compliant company device (TQ1-14), so this is the real user signing in away from his usual place.",
+      "evidence": "ipAddress=203.0.113.118; riskState=remediated; riskDetail=userPassedMFADrivenByRiskBasedPolicy; riskLevel=low; TQ1-14"
+    },
+    "TQ1-16": {
+      "id": "1799669564.423880",
+      "verdict": "FP",
+      "priority": "P4",
+      "cause": "broken_rule",
+      "step": null,
+      "reason": "The rule says authentication failure, but the logged request for consumer tenant-t4471-integration returned status 200 and the rule has fired 2964 times today, so the failure it claims did not happen and the rule is matching ordinary requests.",
+      "evidence": "status=200; consumer=tenant-t4471-integration; firedtimes=2964"
+    },
+    "TQ1-17": {
+      "id": "1799675240.425329",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "user_error",
+      "step": null,
+      "reason": "A single bad-password failure (subStatus=0xc000006a) at the keyboard of NYC-WS-02 (logonType=2, ipAddress=127.0.0.1) is followed 38 seconds later by a successful log-on of the same user on the same machine (TQ1-18), so it is a mistyped password.",
+      "evidence": "targetUserName=daniel.okafor; subStatus=0xc000006a; logonType=2; TQ1-18"
+    },
+    "TQ1-18": {
+      "id": "1799675278.426036",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "business_normal",
+      "step": null,
+      "reason": "This alert reports only a successful log-on at the keyboard (logonType=2) by daniel.okafor on the New York workstation NYC-WS-02 at 13:47 UTC, inside that site's office hours on the card, which is an ordinary start of the working day; the mistake was the failed attempt in TQ1-17, not this log-on.",
+      "evidence": "targetUserName=daniel.okafor; logonType=2; workstationName=NYC-WS-02; TQ1-17"
+    },
+    "TQ1-19": {
+      "id": "1799677278.427452",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "business_normal",
+      "step": null,
+      "reason": "The export is RUN_TYPE=scheduled of the report named Weekly Pipeline Review, run from Salesforce's own address (CLIENT_IP=Salesforce.com IP) and not from an outside client, at 14:08 UTC inside New York office hours, so it is a recurring business report whatever the level 10 suggests.",
+      "evidence": "RUN_TYPE=scheduled; REPORT_NAME=Weekly Pipeline Review; CLIENT_IP=Salesforce.com IP; USER_NAME=maya.johnson@cloudtech.example"
+    },
+    "TQ1-20": {
+      "id": "1799697941.428905",
+      "verdict": "BTP",
+      "priority": "P4",
+      "cause": "noisy_rule",
+      "step": null,
+      "reason": "The identical idx_session_token error from app_rw as TQ1-11, with the day's count up from 412 to 1877, so the rule is firing on the same harmless application error all day: it happened (not FP), is expected, and needs no action.",
+      "evidence": "firedtimes=1877; TQ1-11"
+    }
+  }
+}
