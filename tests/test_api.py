@@ -1037,3 +1037,18 @@ if __name__ == "__main__":
         if name.startswith("test_") and callable(fn):
             fn()
             print(f"ok  {name}")
+
+
+@pytest.mark.skipif(not db.pg, reason="only Postgres is a network trip away (app/pg.py)")
+def test_a_request_reads_each_thing_once_until_it_writes():
+    _, email = account("First Name")
+    q, a, b = "SELECT name FROM users WHERE email = ?", db.connect(), db.connect()
+    assert a.execute(q, (email,)).fetchone()["name"] == a.execute(q, (email,)).fetchone()["name"] == "First Name"  # from the first row both times
+    assert a.execute(q, ("nobody",)).fetchall() == a.execute(q, ("nobody",)).fetchall() == []
+    b.execute("UPDATE users SET name = 'Second Name' WHERE email = ?", (email,))
+    assert b.execute(q, (email,)).fetchone()["name"] == "Second Name"  # its own write, before the commit
+    b.commit()
+    a.execute("UPDATE users SET city = 'x' WHERE email = ?", (email,))
+    a.commit()
+    assert a.execute(q, (email,)).fetchone()["name"] == "Second Name"
+    a.close(), b.close()

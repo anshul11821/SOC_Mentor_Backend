@@ -15,6 +15,7 @@ import functools
 import re
 import secrets
 import threading
+import time
 
 import psycopg
 from psycopg_pool import ConnectionPool
@@ -25,6 +26,7 @@ SCHEMA = "soc"
 # ponytail: five connections. Supabase's free session pooler allows 15 in all, and a deploy runs the old and the new
 # server side by side for a minute.
 SIZE = 5
+KEEP_S = 2.0
 _pool: ConnectionPool | None = None
 _lock = threading.Lock()
 
@@ -64,16 +66,30 @@ class Con:
 
     def __init__(self) -> None:
         self._con = None  # set from the first write to the commit
+        self._seen: dict = {}  # (statement, values) -> (when, its rows): see execute
 
     def execute(self, q: str, args=()):
         q, args, read = sql(q), [_arg(a) for a in args], q.lstrip()[:6].upper() == "SELECT"
         if self._con:
             return self._con.execute(q, args)
+        # The database is a network trip away (about 0.1 s on Render) and one page asks for the learner's rows several
+        # times over, so a request reads each thing once. Any write forgets it all, and so do two seconds: a request
+        # that waited for the AI mentor reads again.
+        if not read:
+            self._seen.clear()
+        key = (q, tuple(args))
+        at, cur = self._seen.get(key, (0.0, None))
+        if cur is not None and time.monotonic() - at < KEEP_S:
+            if cur.rowcount > 0:
+                cur.scroll(0, "absolute")  # back to its first row
+            return cur
         for last in (False,) * SIZE + (True,):  # the server may have dropped every idle connection: each is thrown away in turn
             con = _get().getconn()
             try:
                 if read:
-                    return con.execute(q, args)  # the rows are fetched here, so the connection can go back
+                    cur = con.execute(q, args)  # the rows are fetched here, so the connection can go back
+                    self._seen[key] = (time.monotonic(), cur)
+                    return cur
                 con.execute("BEGIN")
                 self._con = con
                 return con.execute(q, args)  # not tried again if this fails: only a lost read or BEGIN is safe to repeat
