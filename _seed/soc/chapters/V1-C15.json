@@ -7,6 +7,31 @@
   "title": "Surviving the Floor",
   "mentor": "SOC Manager",
   "source": "V1-C15-Surviving-the-Floor.md",
+  "diagram": {
+    "title": "A night shift",
+    "boxes": [
+      {
+        "name": "Plan sleep",
+        "text": "Fixed hours and a caffeine cut-off"
+      },
+      {
+        "name": "Work the loop",
+        "text": "The same steps at 04:00 as at 22:00"
+      },
+      {
+        "name": "Escalate",
+        "text": "Structured, with one question"
+      },
+      {
+        "name": "Hand over",
+        "text": "State, waiting on, next action"
+      },
+      {
+        "name": "Get feedback",
+        "text": "One escalation reviewed each week"
+      }
+    ]
+  },
   "read": [
     {
       "h": "Cold open",
@@ -95,18 +120,18 @@
     "msg": {
       "at": 6,
       "role": "Shift Lead",
-      "text": "About ALR-6355, the one you have open. The L2 has had three escalations tonight that came to nothing, and two of them were yours. If you are not sure about this one, you could sit on it until the day shift and see whether anything else fires on that host. I will leave it with you. What are you doing?",
+      "text": "About ALR-6355, the one you have open. I know the L2 has had three escalations tonight that came to nothing, two of them yours. Even so, if you have a process chain and a question, I want it in front of the L2 now, not at the day shift. Will you send it?",
       "opt": [
-        "I will hold it and watch the host until the day shift. If nothing else fires by then it was probably nothing, and I will have spared the L2 another false alarm tonight.",
-        "I will not bother the L2 with it. I am confident enough to isolate the host myself right now, and I will write it up for the L2 to read through in the morning.",
-        "I am escalating it now in the structured form: my verdict and how sure I am, the process chain, what is done, one specific question. Afterwards I will ask the L2 what they would have wanted."
+        "I would rather not add a third. I will watch the host until the day shift and send it if anything else fires.",
+        "I will skip the L2 and isolate the host myself now, then write it up for them to read in the morning.",
+        "Yes, sending it now: my verdict and how sure I am, the process chain, what is done and one specific question."
       ],
       "ans": 2,
-      "why": "The chapter calls the fear of looking incompetent the trap: L2s trust structured escalations and distrust silence, because silence means unknown misses. Calibration comes from asking for feedback, not from escalating less. Acting alone skips the specific question that makes an escalation structured.",
+      "why": "The chapter calls the fear of looking incompetent the trap: L2s trust structured escalations and distrust silence. When you are asked to send it and you have the facts, say yes and send it.",
       "reasons": [
-        "A file was downloaded and nobody with authority knows. If it is real, the hours until the day shift belong to the attacker, and the silence is what costs you trust.",
-        "You have decided and acted without the question an escalation exists to ask. Right or wrong, the L2 learns about it after the fact.",
-        "The L2 gets a decision they can make in a minute, and you get the feedback that makes your next escalation better. The chapter calls that the whole apprenticeship."
+        "A file was downloaded and nobody with authority knows. If it is real, those hours belong to the attacker.",
+        "You have acted without the question an escalation exists to ask. Right or wrong, the L2 learns after the fact.",
+        "The L2 gets a decision they can make in a minute, and you get feedback that makes your next escalation better."
       ],
       "ref": "Concepts"
     }
@@ -356,7 +381,18 @@
             "yes": "It names a day, a time and something anyone can see was done. One of the others names a day but nothing that can be seen, and the third leaves out when it happens.",
             "no": "A line another person could check names when it happens and what is done. Find the weekly line that has both."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "just try harder",
+              "push through on willpower",
+              "coffee until the end",
+              "verdicts in the trough"
+            ],
+            "say": "A routine that relies on effort at the low point fails on the night it is needed."
+          }
+        ]
       },
       {
         "n": 3,
@@ -639,7 +675,19 @@
             "yes": "It turns the 30-day count into a nightly cost: 40 fires at 2 minutes each is 80 minutes. One only complains and the third repeats counts without a cost.",
             "no": "Divide the count by the days, multiply by the minutes for each, then check which sentence says what that costs."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "disable the rule",
+              "turn off the rule",
+              "exclude all admin tools",
+              "exclude the whole host",
+              "exclude psexec"
+            ],
+            "say": "That would also silence the genuine admin-tool alert this rule exists to catch."
+          }
+        ]
       },
       {
         "n": 5,
@@ -869,7 +917,18 @@
             "yes": "The second lists every link in order: services.exe, svchost.exe, mshta.exe and powershell.exe. The first stops at mshta.exe, and the third leaves mshta.exe out.",
             "no": "Read the chain in the data, then check which message names every process in it, from the oldest parent to the last."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "sit on it",
+              "wait for the day shift",
+              "hold until the morning",
+              "i will isolate it myself"
+            ],
+            "say": "An escalation goes now, with a question, and containment waits for the authority to give it."
+          }
+        ]
       },
       {
         "n": 7,
@@ -983,7 +1042,17 @@
             "yes": "It tells the incoming shift what to do differently, with a time limit, and nobody else would know it. The others are opinions or vague mentions with nothing to act on.",
             "no": "Ask of each line what the shift coming on would change in what it does. The line that matters tells them to do or avoid something, with a time."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "all quiet",
+              "nothing to hand over",
+              "same as usual"
+            ],
+            "say": "The next shift sees only your note, so every open item has to be in it."
+          }
+        ]
       },
       {
         "n": 8,
@@ -1216,7 +1285,36 @@
             "yes": "A fall in questions asked is the good result, and the sheet shows 8 falling to 3 while next actions rose from 4 to 9. The other two read a rise and a fall the wrong way round.",
             "no": "For each row decide whether a higher or a lower number is the better result, then check which way the figures moved."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "i trust alert titles",
+              "now trust alert titles",
+              "trust alert titles now",
+              "i now trust the title"
+            ],
+            "say": "A title is a claim; the method is to test it against the evidence."
+          },
+          {
+            "any": [
+              "close high alerts without",
+              "closing high alerts without",
+              "without opening the evidence"
+            ],
+            "say": "A verdict comes from evidence you have opened, and a High alert is the last one to close unread."
+          },
+          {
+            "any": [
+              "stop checking the parent",
+              "stopped checking the parent",
+              "no longer check the parent",
+              "skip the parent",
+              "stop looking at the parent"
+            ],
+            "say": "The parent process is often the fact that separates an attack from normal work."
+          }
+        ]
       }
     ]
   },
@@ -1231,6 +1329,8 @@
     "22 Dec 2026, batch 5 round 1 (verifier fixes): the practice items of steps 2 to 9 and the examples of steps 2, 4, 7 and 9 reworked so that each practice judges a different quality (a weekly line that can be checked, a row an exclusion must not cover, an impact line in figures, the missing part of a message, a missing process chain, a task to hand over, gaps in another handover, a sentence tying two rows together) and no example holds a step's content.",
     "Guide fixes, batch 5 round 2 (22 Dec 2026): each practice of steps 3 and 5 to 9 now judges its own quality on its own material. Step 3 uses one program under two different parents; step 5 asks how an innocent explanation was ruled out (no list of the five parts); step 6's example shows the order of the four parts with no facts and its practice is a four-link service chain; step 7's line is a standing instruction from a client, not an open item; step 8's handover holds a staffing change, a pointer without content and two facts that are written down; step 9 asks which way each row moved. Step 4's practice (an Impact line with figures) is unchanged and no other practice judges figures. No question, option, key or points changed.",
     "23 Dec 2026, specialist and guide pass (V1-C15): the worked example's caffeine cut-off moved from 01:00 to 00:00 to match the six-hours rule; the step 4 model answer no longer says the parent and host stop a renamed tool, and now ties the exclusion to the file's install path and its signer or hash (the table has none, so the note lists them as not checked), with a matching sentence in the step 3 explanation. No key, question, option set or points changed. Guides: the practices of steps 2 to 9 rebalanced so the right option is not the longest; step 6's practice reason corrected (the second option is the full chain) and reworded so it does not copy the model layout or hold the step's marked words; step 8's practice is now about a time with no zone and an unexplained reference; step 9's example shows the parts of a sentence with no figures; the lists of marked facts were taken out of the cards and check lines of write steps 2, 4, 6, 7 and 9; step 1's cards no longer sort the lines by whether they hold a time; the Read first lines of steps 1, 8 and 9 no longer name the lines or sentences that hold the answers. Written by the platform; not reviewed by a practising SOC analyst.",
-    "23 Dec 2026, repair round (V1-C15): step 9's guide cards put back in their slots (the paragraph pointer opens Concepts, the invented row is the example, the instruction is the you card, one check card). Step 5: the three short options lengthened to the length of the other two, and the practice's wrong options now sound like checks without naming a source or hours. Step 6: the model asks one question. Step 7: a raw note added that the forwarding rule was removed at 04:08 and a next action to list what was already forwarded, both carried into the model; the closed ALR-6150 line removed from the model and the hint now says to leave closed work out. Step 8's practice: the first gap now says what happens at 9 and which 9, with the reason reworded. Reading: the unsupported 'most of their first-year analysts' softened. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+    "23 Dec 2026, repair round (V1-C15): step 9's guide cards put back in their slots (the paragraph pointer opens Concepts, the invented row is the example, the instruction is the you card, one check card). Step 5: the three short options lengthened to the length of the other two, and the practice's wrong options now sound like checks without naming a source or hours. Step 6: the model asks one question. Step 7: a raw note added that the forwarding rule was removed at 04:08 and a next action to list what was already forwarded, both carried into the model; the closed ALR-6150 line removed from the model and the hint now says to leave closed work out. Step 8's practice: the first gap now says what happens at 9 and which 9, with the reason reworded. Reading: the unsupported 'most of their first-year analysts' softened. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "Inbox message rewritten so that agreeing at once is right.",
+    "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
   ]
 }

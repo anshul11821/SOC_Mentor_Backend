@@ -1,0 +1,21 @@
+# Chapter: V0-C03 Windows in One Sitting (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Windows Security Audit Log Cleared
+id: f95bb6f2-72d6-4933-94f6-4ad953f5c597
+status: experimental
+description: Detects Event 1102, the Security audit log being cleared, which is nearly always hostile
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.defense_evasion
+- attack.t1070.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 1102
+  condition: selection
+falsepositives:
+- Planned log clearing by an administrator under a change record
+level: high

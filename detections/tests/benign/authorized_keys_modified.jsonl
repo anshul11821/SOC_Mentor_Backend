@@ -1,0 +1,4 @@
+{"TargetFilename": "/home/deploy/.ssh/known_hosts", "Image": "/usr/bin/ssh", "User": "deploy", "Computer": "apex-build-01"}
+{"TargetFilename": "/home/deploy/.ssh/authorized_keys.bak", "Image": "/bin/cp", "User": "deploy", "Computer": "apex-build-01"}
+{"TargetFilename": "/home/ubuntu/.ssh/authorized_keys", "Image": "/usr/bin/cloud-init", "User": "root", "Computer": "apex-web-02"}
+{"TargetFilename": "/home/deploy/.ssh/id_ed25519.pub", "Image": "/usr/bin/ssh-keygen", "User": "deploy", "Computer": "apex-db-01"}

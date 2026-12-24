@@ -1,0 +1,3 @@
+{"UserPrincipalName": "f.tanaka@cloudtech.example", "ResultType": "0", "RiskEventTypes": "anomalousToken", "DeviceDetail": {"DeviceId": ""}, "IPAddress": "203.0.113.150"}
+{"UserPrincipalName": "b.okafor@cloudtech.example", "ResultType": "0", "RiskEventTypes": "tokenIssuerAnomaly;unfamiliarFeatures", "DeviceDetail": {}, "IPAddress": "198.51.100.99"}
+{"UserPrincipalName": "r.gupta@cloudtech.example", "ResultType": "0", "RiskEventTypes": "attackerinTheMiddle", "IPAddress": "192.0.2.201"}

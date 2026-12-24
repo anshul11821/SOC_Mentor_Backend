@@ -1,0 +1,25 @@
+# Chapter: V1-C08 Credential Attacks (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: 'Credential Stuffing: One Attempt per Account, Wide'
+id: 9ccc4ade-9a28-44fc-82e1-4b53fce1ae0c
+status: experimental
+description: 'Detects breached-list stuffing: many distinct valid accounts each attempted about once from one source'
+x_not_run: needs aggregation per source address; "about one attempt each" cannot be expressed; source rotation defeats per-IP counts
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.credential_access
+- attack.t1110.004
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection:
+    ResultType:
+    - '50126'
+    - '50053'
+  timeframe: 10m
+  condition: selection | count(UserPrincipalName) by IPAddress > 20
+falsepositives:
+- Shared egress addresses (NAT, proxies) aggregating many real users
+level: medium

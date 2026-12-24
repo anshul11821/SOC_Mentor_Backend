@@ -8,6 +8,31 @@
   "tenant": "Strategic Advisory Consultants",
   "mentor": "Digital Forensics Analyst",
   "source": "V1-C05-Evidence-Before-You-Touch-Anything.md",
+  "diagram": {
+    "title": "Keeping evidence usable",
+    "boxes": [
+      {
+        "name": "Do not touch",
+        "text": "Do not open, run or publish the suspect file"
+      },
+      {
+        "name": "Hash",
+        "text": "Take SHA-256 before anything else reads it"
+      },
+      {
+        "name": "Capture",
+        "text": "Collect what disappears soonest before what will keep"
+      },
+      {
+        "name": "Record",
+        "text": "Who did what, when and where it is kept"
+      },
+      {
+        "name": "Contain",
+        "text": "Isolate when the incident needs it"
+      }
+    ]
+  },
   "read": [
     {
       "h": "Cold open",
@@ -19,7 +44,7 @@
     },
     {
       "h": "Concepts",
-      "md": "**Volatility order, capture in order of evaporation:**\n\n| Order | Evidence | Lifetime | L1 capture method |\n|---|---|---|---|\n| 1 | Memory (processes, keys, injected code, network state) | Until reboot or shutdown (EDR isolation alone keeps it, but it keeps changing) | EDR memory snapshot / `winpmem`-style collector, if policy allows |\n| 2 | Network state (connections, ARP, DNS cache) | Minutes (isolation drops live connections) | `netstat -ano` capture, EDR live query, or note EDR telemetry covers it |\n| 3 | Running process list w/ command lines | Until process exit | EDR process snapshot: do this before killing anything |\n| 4 | Disk artefacts (files, prefetch, registry, logs) | Until deletion/reimage/rotation | Hash + copy the file(s); preserve, don't open |\n| 5 | Central logs (SIEM, cloud audit) | Retention window | Pin/export the relevant slices; note retention deadlines |\n\n**Hashes make evidence portable and provable.** SHA-256 the file *before* anything else touches it. The hash lets you: search the estate for copies, query intel sources without uploading (upload can tip off an attacker watching VT for their own hash, and may leak client data if the file is a weaponised legal document), and prove later that the file analysed is the file collected.\n\n**Chain of custody for non-forensic staff** is just disciplined record-keeping: *what* was collected (name, hash, size), *when* (UTC), *from where* (host, path), *by whom*, *how* (tool), *where it lives now* (evidence share path). One table row per item, in the ticket. If it later matters legally, professionals take over: your job was to not break the chain in hour one.\n\n**When does the eight-minute protocol trigger?** Not for every phishing FP. Triggers: any likely-TP touching malware execution, credential compromise on privileged accounts, data theft/insider cases (HR and legal *will* ask), anything on a legal-hold system, and, at MSSPs, anything the client contract flags. When in doubt at 3 a.m.: capture is cheap, regret isn't. And know the tension honestly: **if active harm is spreading, containment beats evidence.** Ransomware mid-encryption gets isolated *now*; the protocol covers the cases where minutes of capture cost nothing.\n\n**What you never do:** run the malware \"to see\", open suspect documents on your workstation, browse the attacker's infrastructure from corporate egress, or \"clean up\" before anyone has recorded what was there."
+      "md": "**Volatility order, capture in order of evaporation:**\n\n| Order | Evidence | Lifetime | L1 capture method |\n|---|---|---|---|\n| 1 | Memory (processes, keys, injected code, network state) | Until reboot or shutdown (EDR isolation alone keeps it, but it keeps changing) | EDR memory snapshot / `winpmem`-style collector, if policy allows |\n| 2 | Network state (connections, ARP, DNS cache) | Minutes (isolation drops live connections) | `netstat -ano` capture, EDR live query, or note EDR telemetry covers it |\n| 3 | Running process list w/ command lines | Until process exit | EDR process snapshot: do this before killing anything |\n| 4 | Disk artefacts (files, prefetch, registry, logs) | Until deletion/reimage/rotation | Hash + copy the file(s); preserve, don't open |\n| 5 | Central logs (SIEM, cloud audit) | Retention window | Pin/export the relevant slices; note retention deadlines |\n\n**Hashes make evidence portable and provable.** SHA-256 the file *before* anything else touches it. The hash lets you: search the estate for copies, query intel sources without uploading (upload can tip off an attacker watching VT for their own hash, and may leak client data if the file is a weaponised legal document), and prove later that the file analysed is the file collected.\n\n**Chain of custody for non-forensic staff** is just disciplined record-keeping: *what* was collected (name, hash, size), *when* (UTC), *from where* (host, path), *by whom*, *how* (tool), *where it lives now* (evidence share path). One table row per item, in the ticket. If it later matters legally, professionals take over: your job was to not break the chain in hour one.\n\n**When does the eight-minute protocol trigger?** Not for every phishing FP. Triggers: any likely-TP touching malware execution, credential compromise on privileged accounts, data theft/insider cases (HR and legal *will* ask), anything on a legal-hold system, and, at MSSPs, anything the client contract flags. When in doubt at 3 a.m.: capture is cheap, regret isn't. And know the tension honestly: **if active harm is spreading, containment beats evidence.** Ransomware mid-encryption gets isolated *now*; the protocol covers the cases where minutes of capture cost nothing.\n\n**What you never do:** run the malware \"to see\", open suspect documents on your workstation, browse the attacker's infrastructure from corporate egress, or \"clean up\" before anyone has recorded what was there.\n\n**The same rule for AI chatbots.** Pasting a client's log lines, email or document into a public AI chatbot sends it outside your control, just as a public sandbox upload does. Do not paste client evidence into one. Use an AI tool only if your SOC has approved it for that client's data, and within its rules."
     },
     {
       "h": "Worked example",
@@ -1205,7 +1230,19 @@
             "yes": "It names the mailbox, says why it stays open and what the wait protects, gives about 20 min and says it closes as the copy ends. Each other note leaves one of these out.",
             "no": "Look for four things in each note: why it stays open, what the wait protects for the client, how long it takes and at what point it closes. Check which one each note lacks."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "power it off",
+              "shut it down",
+              "reimage it",
+              "wipe the",
+              "isolate before the capture"
+            ],
+            "say": "Acting on the host first destroys or changes the evidence the capture is there to keep."
+          }
+        ]
       }
     ]
   },
@@ -1260,18 +1297,18 @@
     "msg": {
       "at": 5,
       "role": "L2 Analyst",
-      "text": "I am picking up INC-3302 from here. I want to know what family invoice_scan.exe belongs to so I can brief the client. The fastest way is a public sandbox. Can you upload the copy we took and send me the report link?",
+      "text": "I am picking up INC-3302 from here and need to brief the client soon. I want to search the public intelligence services for the SHA-256 of invoice_scan.exe. Only the hash goes out; the file stays in the evidence share. Are you happy for me to do that now?",
       "opt": [
-        "I won't upload it. I'll send you its SHA-256 so you can search the intelligence sources on that instead.",
-        "Uploading it now. A full sandbox report will tell us more than any lookup, and the briefing can't wait.",
-        "I'll upload it when the host has been cut off, so the attacker can't react to seeing the sample appear."
+        "Yes, go ahead. Search the hash now. The file stays where it is, and tell me what comes back.",
+        "No. Nothing about a client's file may go to a public service, not even its hash, until the client has agreed in writing.",
+        "Yes, and I will upload the file to a public sandbox too, so you get a full behaviour report with it."
       ],
       "ans": 0,
-      "why": "A hash lets you query intelligence sources without uploading. A public upload can tip off an attacker watching for their own sample, and may leak client data if the file is a weaponised legal document.",
+      "why": "A hash lets you query intelligence sources without uploading anything, so this one can be agreed at once. The line is the file itself: a public upload can tip off an attacker and may leak client data.",
       "reasons": [
-        "L2 gets an answer from the hash where one exists, and nothing leaves the evidence share.",
-        "The sample is now public. The attacker may see it, and a file from a legal-sector client has left your control.",
-        "Isolation deals with the tip-off on this one host. The exposure of client data is the same whenever you upload."
+        "L2 gets an answer from the hash where one exists, and the client's file never leaves your control.",
+        "You block the safe check. The client waits for a briefing while the answer may already be known.",
+        "The file is now public. The attacker may see it, and a legal-sector client's document may have gone with it."
       ],
       "ref": "Concepts"
     },
@@ -1288,6 +1325,9 @@
     "Guide content (batch 3, round 1 fixes, 22 Dec 2026): practices rebuilt for steps 1 (other triggers), 3 (a stored mailbox archive kept longest), 4 (a memory image) and 6 (a cloud audit log); cards of steps 4 and 6 no longer state the end state or the three tests; step 5's example uses another host; 'Practise on' in steps 2, 3, 5 and 7. No person has reviewed it.",
     "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practices of steps 1, 2, 4 and 8 use other kinds of statement, options and distractors; examples of steps 2, 4, 6 and 8 changed (other counts, a scan trap, a neutral loop, a layout of labels); the step 6 you card is a loop for every option. No person has reviewed it.",
     "Guide content and facts (V1-C05 pass, 23 Dec 2026): the specialist's error on isolation fixed everywhere it appeared (reading table and failure mode 1, step 2 option and explanation, step 3 explanation, step 8 question and model answer): EDR isolation cuts the network and leaves the machine running, so memory survives it; a shutdown or reimage loses memory. The answer key of no step changed. Practices rebuilt for steps 2, 3, 4, 5 and 8 on other rules, with no right option the longest; step 5's practice lines are under 36 characters; cards of steps 1, 2, 4, 6, 7 and 8 no longer name the paragraph, rows or sentence that settle the answer; the step 8 cards no longer list the content to say or the facts the check looks for. No person has reviewed it.",
-    "23 Dec 2026, repair round (V1-C05): the reading's worked example now shows another case (q2_statement.exe on SAC-WS-014, 287 KB, a Temp folder, INC-3187, a made-up hash prefix) so no custody value can be copied from it; the 'check against the worked example' lines were removed from step 5's hint and explanation. Step 1: the case note and option 6 no longer contradict each other about who was first on scene. Step 2: the five options now have one length; the explanation says the live session is a recon command and a connection, and that a few minutes of capture cost little here. Step 4: the five options now have one length and shape, and the last decoy is a near-miss (open the copy). Step 8: the model says the capture is planned to take about eight minutes, and that no files are being encrypted and no other host is affected. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+    "23 Dec 2026, repair round (V1-C05): the reading's worked example now shows another case (q2_statement.exe on SAC-WS-014, 287 KB, a Temp folder, INC-3187, a made-up hash prefix) so no custody value can be copied from it; the 'check against the worked example' lines were removed from step 5's hint and explanation. Step 1: the case note and option 6 no longer contradict each other about who was first on scene. Step 2: the five options now have one length; the explanation says the live session is a recon command and a connection, and that a few minutes of capture cost little here. Step 4: the five options now have one length and shape, and the last decoy is a near-miss (open the copy). Step 8: the model says the capture is planned to take about eight minutes, and that no files are being encrypted and no other host is affected. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
+    "Inbox message rewritten so that agreeing at once is right (a hash-only lookup).",
+    "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
   ]
 }

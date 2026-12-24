@@ -1,0 +1,5 @@
+{"Operation": "New-InboxRule", "UserId": "k.osei@university.example", "ForwardTo": "k.osei.private@gmail.example", "Name": "."}
+{"Operation": "Set-InboxRule", "UserId": "j.varga@university.example", "RedirectTo": "drop@mail-box.example", "Name": "sync"}
+{"Operation": "UpdateInboxRules", "UserId": "m.haddad@university.example", "ForwardAsAttachmentTo": "x@proton.example", "Name": "fwd"}
+{"Operation": "New-InboxRule", "UserId": "f.tanaka@cloudtech.example", "DeleteMessage": "True", "SubjectOrBodyContainsWords": "invoice;payment", "Name": ".."}
+{"Operation": "Set-InboxRule", "UserId": "f.tanaka@cloudtech.example", "DeleteMessage": "True", "SubjectOrBodyContainsWords": "wire transfer", "Name": "."}

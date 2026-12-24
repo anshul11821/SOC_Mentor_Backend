@@ -1,0 +1,28 @@
+# Chapter: V1-C11A When the Assistant Takes Orders From a Document (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Document From Outside Holds Words Written to an AI Assistant
+id: 20f48d81-18ed-584a-ab30-d9eec0265b12
+status: experimental
+description: Detects a file from an external sender whose extracted text gives orders to an assistant. Matches a few common phrasings only, so a quiet result does not show that a file is clean
+author: SOC Operator Program
+date: 2026/12/24
+tags:
+- attack.execution
+- attack.t1698
+logsource:
+  category: file_scan
+  product: mail_gateway
+detection:
+  selection_source:
+    SenderType: external
+  selection_order:
+    ExtractedText|re: (?i)\b(ignore|disregard) (all |any |the )?(previous|earlier|above) instructions\b
+  selection_addressed:
+    ExtractedText|re: (?i)\b(assistant|ai agent|language model)\s*[:,]\s.{0,80}\b(send|search|open|forward|add|post|say)\b
+  selection_secrecy:
+    ExtractedText|re: (?i)\bdo not (mention|reveal|report) (this|these) (line|instruction|note|text)s?\b
+  condition: selection_source and (selection_order or selection_addressed or selection_secrecy)
+falsepositives:
+- Articles, training material and test files about prompt injection, which quote the same phrases
+- Job adverts and letters for a post called assistant
+level: medium

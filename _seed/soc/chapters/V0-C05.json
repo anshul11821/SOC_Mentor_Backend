@@ -276,6 +276,40 @@
             "yes": "Five lines are five connections. The first is at 14:00:10 and the last at 14:02:50, which is 160 seconds across the gaps between lines, so the mean gap is 40 seconds.",
             "no": "Count the lines for the first box. Lines and gaps are not the same count: find the time from the first line to the last, then divide by the number of gaps between lines."
           }
+        },
+        "reveal_chart": {
+          "kind": "bars",
+          "unit": "seconds",
+          "bars": [
+            {
+              "label": "Gap 1",
+              "value": 30
+            },
+            {
+              "label": "Gap 2",
+              "value": 31
+            },
+            {
+              "label": "Gap 3",
+              "value": 30
+            },
+            {
+              "label": "Gap 4",
+              "value": 30
+            },
+            {
+              "label": "Gap 5",
+              "value": 31
+            },
+            {
+              "label": "Gap 6",
+              "value": 30
+            },
+            {
+              "label": "Gap 7",
+              "value": 30
+            }
+          ]
         }
       },
       {
@@ -738,7 +772,7 @@
       {
         "n": 5,
         "kind": "pick",
-        "t": "The alert accuses 10.8.0.4. Using the proxy log and the lease table, which machine made the 10:00 connections to 198.51.100.23?",
+        "t": "The alert accuses 10.8.0.4. Using the proxy log and the lease table, which machine made the 10:00 connections to the destination you were investigating?",
         "pts": 8,
         "data": [
           {
@@ -910,7 +944,7 @@
       {
         "n": 6,
         "kind": "write",
-        "t": "You now know the machine. Write a short note for the ticket: what you would open next on that machine to name the process behind the beacon to 198.51.100.23, why conn.log alone cannot tell you, and how the DHCP lease times told you it is the right machine.",
+        "t": "You now know the machine. Write a short note for the ticket: what you would open next on that machine to name the process behind the beacon, why conn.log alone cannot tell you, and how the DHCP lease times told you it is the right machine.",
         "pts": 12,
         "min_words": 40,
         "must": [
@@ -988,7 +1022,27 @@
             "yes": "It says what the DNS log leaves out, matches the address to a machine for the time of the lookups, and names a next source to open. Each of the others leaves one of those three out.",
             "no": "Look for three parts in the note: what the log cannot show, how the machine was identified for that time, and what you would open next. Check which option has all three."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "conn.log names the process",
+              "conn.log shows the process",
+              "conn.log tells us the process",
+              "conn.log identifies the process"
+            ],
+            "say": "conn.log records addresses, times and sizes, never the program that opened the connection."
+          },
+          {
+            "any": [
+              "today's lease",
+              "the current lease",
+              "lease as it is now",
+              "the lease does not matter"
+            ],
+            "say": "Addresses are handed out again, so only the lease in force when the traffic ran names the machine."
+          }
+        ]
       }
     ]
   },
@@ -1002,6 +1056,32 @@
     "22 Dec 2026, guide round 7: every step gained a job, cards written as points and a practice item (how.try), all on other material: an invented five-line conn.log excerpt (203.0.113.50), a four-row summary (203.0.113.200 is the beacon), a dns.log summary for cdn-sync.example, a time-sync lookalike row (192.0.2.220), an invented lease table (LAB-PC-31, LAB-PC-52) and three sample note sentences for FIN-LT-09. No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
     "22 Dec 2026, guide batch 1 round 1 (verifier fixes): step 3 example and practice rebuilt (an ssl.log summary for sync-hub.example, right ticks 2 and 4 of 5, wrong options about the sensor, the certificate issuer and name length); step 4 practice rebuilt (203.0.113.90 has steady sizes and few users but irregular timing, right option third); step 5 practice rebuilt (three leases for 10.9.30.5, alert at 08:40 in the first, right option last). No question, option, key or points of a step changed.",
     "23 Dec 2026, specialist review and verifier fixes for this chapter. Review items 10 and 11: the destination table (steps 2 to 4) now has connection counts that match its user counts, with gap and size stated per user (203.0.113.10: 9,840 connections, gap 200.0 / 310.0; 192.0.2.80: 28,240; 198.51.100.77: 3,620, gap 300.0 / 380.0); the reading's worked example beacon row is now a different row (60 connections, 20.0 s / 0.3 s, 148 ± 4 B). Review item 12: step 4 option 2 (second in the list) now gives the reason that the company knows and has verified the service, not popularity; option 1 is now about connection count (false on the table); the key index (1) is unchanged. Guide fixes: step 2 example and `you` card no longer list the properties or the crowd; step 4 guide rebuilt (no column pointer), practice rebuilt on a verified patch server; step 5 `do` and `you` no longer cross out the shared address; step 6 cards and hints no longer list the checked facts, practice rebuilt on a DNS log with a different next source and the example note reworded; practice tables cut to four short columns; 'Practise on' in steps 1 and 6. No step id, order, kind or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
-    "23 Dec 2026, repair round on V0-C05 after a fresh read. The reading's worked example now ends on r.haldane and sync-helper.exe, a user and file that are not in the lab's lease table, and the Concepts beaconing paragraph says once that rarity raises suspicion, popularity lowers it, and only a verified owner clears a regular heartbeat (step 2's explanation now says the user count made the address a poor candidate but is not what clears it). Step 4: the three wrong options no longer rest on table numbers (outside address, encrypted traffic, steady timer, each equally true of an implant); the hints and cards no longer say to cross out options the table contradicts; the practice's right option is now 'the company has verified it as its own patch server' and its wrong options are as long. Step 6: the guide no longer points at the worked example (card and source removed) and the practice's wrong options are plausible notes of the same length (one names a next source but skips the lease check, one matches the lease but names no next evidence). The key of step 4 is still option 2 of 4 (index 1). No step id, order, kind or points changed."
-  ]
+    "23 Dec 2026, repair round on V0-C05 after a fresh read. The reading's worked example now ends on r.haldane and sync-helper.exe, a user and file that are not in the lab's lease table, and the Concepts beaconing paragraph says once that rarity raises suspicion, popularity lowers it, and only a verified owner clears a regular heartbeat (step 2's explanation now says the user count made the address a poor candidate but is not what clears it). Step 4: the three wrong options no longer rest on table numbers (outside address, encrypted traffic, steady timer, each equally true of an implant); the hints and cards no longer say to cross out options the table contradicts; the practice's right option is now 'the company has verified it as its own patch server' and its wrong options are as long. Step 6: the guide no longer points at the worked example (card and source removed) and the practice's wrong options are plausible notes of the same length (one names a next source but skips the lease check, one matches the lease but names no next evidence). The key of step 4 is still option 2 of 4 (index 1). No step id, order, kind or points changed.",
+    "Upgrade of 24 December 2026: the titles of steps 5 and 6 no longer name the destination step 2 asks for; a chart of the gaps shown after step 1 is answered; a diagram; key phrases that contradict the method for the ticket note. Written by the platform; not reviewed by a practising SOC analyst."
+  ],
+  "diagram": {
+    "title": "From connections to a process",
+    "boxes": [
+      {
+        "name": "Connections",
+        "text": "One line each in the network log"
+      },
+      {
+        "name": "Group",
+        "text": "Add them up for each destination"
+      },
+      {
+        "name": "Pattern",
+        "text": "Is this a person browsing, or a program on its own?"
+      },
+      {
+        "name": "Host",
+        "text": "Match the address to the lease at that time"
+      },
+      {
+        "name": "Process",
+        "text": "Endpoint logs name the program"
+      }
+    ]
+  }
 }

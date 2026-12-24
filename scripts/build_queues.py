@@ -43,7 +43,10 @@ SETS = {"TQ1": ("01-cloudtech-solutions-enterprise.md", 20, 3), "TQ2": ("35-metr
         # alert cannot be settled from the screen.
         "TQ1B": ("01-cloudtech-solutions-enterprise.md", 20, 3), "TQ1EB": ("17-enterprise-shared-services-group.md", 20, 3),
         "TQ1MB": ("39-american-media-networks-corp.md", 20, 3), "TQ2B": ("35-metropolitan-research-university.md", 20, 2),
-        "TQ2LB": ("36-learntech-educational-solutions.md", 20, 2)}
+        "TQ2LB": ("36-learntech-educational-solutions.md", 20, 2),
+        # Second editions of 24 Dec 2026 (EDITIONS below, spec M): one alert changed in each, for the AI cases.
+        "CAP2R2": ("16-globalconnect-customer-solutions.md", 40, None), "CAP3R2": ("16-globalconnect-customer-solutions.md", 40, None),
+        "L1AR2": ("05-apex-software-development-group.md", 20, None), "L1BR2": ("22-strategic-advisory-consultants.md", 20, None)}
 FRESH = ("TQ1B", "TQ1EB", "TQ1MB", "TQ2B", "TQ2LB")
 # The client's own records on a fresh set's card: list -> the fields of each entry, every one a sentence or a value.
 RECORDS = {"changes": ("ref", "window_utc", "who", "what"), "travel": ("ref", "who", "where", "dates"),
@@ -51,12 +54,19 @@ RECORDS = {"changes": ("ref", "window_utc", "who", "what"), "travel": ("ref", "w
 # A record says what was planned. It never says how to close an alert.
 VERDICT_TALK = re.compile(r"false.?positive|true.?positive|benign|nois[ey]|ignore|safe to|can be closed|expected alert|known issue|\balerts?\b", re.I)
 TICKET = re.compile(r"change request|\bticket\b|travel notice|\bCHG-?\d|\bTRV-?\d", re.I)
+# edition -> (the released set it replaces, the one alert that differs). The released set stays built, unchanged, for the
+# attempts made on it; a new attempt is served the edition (the part's `now`, queues._sets). An edition keeps the
+# released set's references, so CAP2-25 is place 25 of day 2 in both, and cross() holds every other alert to the original.
+EDITIONS = {"CAP2R2": ("CAP2", "CAP2-25"), "CAP3R2": ("CAP3", "CAP3-20"), "L1AR2": ("L1A", "L1A-01"), "L1BR2": ("L1B", "L1B-16")}
+NOW = {was: new for new, (was, _) in EDITIONS.items()}
 CAP = ("CAP1", "CAP2", "CAP3")
+CAPS = (*CAP, *(e for e, (was, _) in EDITIONS.items() if was in CAP))
 # The approved vulnerability scanner of each set's client. The prompts' device tables do not list it, so without this the
 # learner cannot tell its alerts from an attack (specialist review, section 6 item 4). Added to the card's devices.
 SCANNER = {"TQ1": {"host": "qualys-cloud-scanner", "ip": "203.0.113.50", "role": "Approved vulnerability scanner (cloud)", "product": "Qualys VMDR"},
            "L1A": {"host": "approved scanner", "ip": "10.5.7.40", "role": "Approved vulnerability scanner (security operations, Seoul)", "product": "Tenable Nessus"},
-           **{c: {"host": "mnl-vas-01", "ip": "10.16.7.24", "role": "Approved vulnerability scan engine (Manila)", "product": "Rapid7 InsightVM"} for c in CAP}}
+           **{c: {"host": "mnl-vas-01", "ip": "10.16.7.24", "role": "Approved vulnerability scan engine (Manila)", "product": "Rapid7 InsightVM"} for c in CAPS}}
+SCANNER["L1AR2"] = SCANNER["L1A"]
 # slot -> the current set of each client that can be drawn, in pool order (app/orgs.py, spec L). "A" is the enterprise
 # client (the TQ1 item), "B" the education client (the TQ2 item). A set that any learner may have attempted is never
 # removed from SETS and never edited in place: a correction is a new set id, named here for that client, and the old
@@ -70,6 +80,23 @@ OLDER = {"TQ1B": ["TQ1"], "TQ1EB": ["TQ1E"], "TQ1MB": ["TQ1M"], "TQ2B": ["TQ2"],
 REASONS = {"TQ1MB-04": ("a company-managed laptop on the card that Okta already knows", "a company-managed computer on the card that Okta already knows"),
            "TQ2B-10": ("and the country rule refused him", "and the request was blocked (Allowed=false)"),
            "TQ2B-13": ("This information-only signature has already fired 3,127 times today, and here it is", "The signature is information-only, the network sensor's rule behind it has already fired 3,127 times today, and here it is")}
+REASONS["TQ1EB-09"] = (": a phone request, a name and worker ID that other people can know, and a new account.",
+                       ": a phone request, a name and worker ID that other people can know, and a new account. It is also the pattern of a voice-cloning call, "
+                       "where the caller sounds like the worker. This record cannot show whether that happened, and the next step is the same if it did.")
+# alert -> (the cause it is keyed, the second cause marked right), where the evidence supports both (queues._ok, spec M2). Held here and not in the
+# seeds, because a released seed is never edited. An edition shares its references, so it shares these.
+ALSO_CAUSE = {
+    # The dialler's toll-fraud alert: collections calls that are the client's business, from a rule that fires on them daily.
+    "CAP1-20": ("business_normal", "noisy_rule"), "CAP1-33": ("business_normal", "noisy_rule"),
+    "CAP2-11": ("noisy_rule", "business_normal"), "CAP2-26": ("noisy_rule", "business_normal"), "CAP3-17": ("noisy_rule", "business_normal"), "CAP3-33": ("noisy_rule", "business_normal"),
+    # The nightly backup account being given its privileges: the same event on each of the three days.
+    "CAP1-36": ("business_normal", "noisy_rule"), "CAP2-28": ("noisy_rule", "business_normal"), "CAP3-35": ("business_normal", "noisy_rule"),
+    # A service account's password being changed: planned administrator work on a service account's password.
+    "CAP1-13": ("service_password", "authorised_change"), "TQ1-01": ("service_password", "authorised_change"), "L1A-05": ("authorised_change", "service_password"), "L1B-02": ("authorised_change", "service_password"),
+    # An administrator handling that password in the vault to put the task right.
+    "CAP2-15": ("service_password", "authorised_change"), "CAP3-07": ("service_password", "authorised_change"),
+    # The service account signing in again once its password is right: nothing is failing any more.
+    "CAP3-02": ("service_password", "business_normal")}
 TPS = {"A": 3, "B": 2}  # true positives in a set of the slot, so every learner's pair gives the design's 5 in 40
 
 
@@ -86,6 +113,10 @@ ITEMS = [_item("TQ1", "practice", "Graded triage queue 1", 10, "week", None, Non
          _item("CAP", "capstone", "Capstone: a 72-hour shift at GlobalConnect Customer Solutions", 15, "tier", None, 3,
                [(f"Day {n}", [f"CAP{n}"], True) for n in (1, 2, 3)]),
          _item("L1", "exam", "L1 triage exam", 16, "tier", 90, 3, [(None, ["L1A", "L1B"], False)])]
+# `now`: the current editions of a part's sets, which a new attempt is served and records. `sets` stays what an attempt
+# stored before 24 Dec 2026 was made on, and reads.
+for _p in (p for q in ITEMS for p in q["parts"] if set(p["sets"]) & set(NOW)):
+    _p["now"] = [NOW.get(s, s) for s in _p["sets"]]
 KEY_FIELDS = ("verdict", "priority", "cause", "step", "reason", "evidence")
 HINTS = re.compile(r"training|simulated|scenario", re.I)
 MOJIBAKE = re.compile("[\u00c2-\u00c5][\u0080-\u00bf]|\u00e2\u20ac")  # UTF-8 read as cp1252
@@ -120,7 +151,7 @@ def _when(alert: dict) -> float:
 
 
 def also(k: dict) -> str | None:
-    """The second priority a fresh set marks right. The blind analysts split on exactly two things: the early step of a
+    """The second priority marked right on a fresh set, and on the one changed alert of an edition. The blind analysts split on exactly two things: the early step of a
     chain (P2 as it fires, P1 once the later step is seen) and the alert nobody can settle. Never on a P1 key: calling
     a live intrusion P2 is the mistake the queue teaches against."""
     return {("TP", "P2"): "P1", ("IND", "P3"): "P2", ("IND", "P2"): "P3"}.get((k["verdict"], k["priority"]))
@@ -145,13 +176,18 @@ def _fresh(seed: dict) -> list[str]:
     return e + (["the records hold an em dash"] if "—" in text else [])
 
 
+def _name(sid: str) -> str:
+    """What a set's references start with: its own id, or for an edition the id of the set it replaces."""
+    return EDITIONS[sid][0] if sid in EDITIONS else sid
+
+
 def validate(seed: dict) -> list[str]:
     """Every way a seed breaks the contract (spec A2), as plain sentences. Empty = valid. Pure: no file, no process."""
     sid, alerts, key = seed["id"], seed["alerts"], seed["key"]
     _, want, want_tp = SETS[sid]
     e = []
     refs = [x["ref"] for x in alerts]
-    if refs != [f"{sid}-{n:02d}" for n in range(1, len(alerts) + 1)] or list(key) != refs or any(key[x["ref"]].get("id") != x["alert"].get("id") for x in alerts):
+    if refs != [f"{_name(sid)}-{n:02d}" for n in range(1, len(alerts) + 1)] or list(key) != refs or any(key[x["ref"]].get("id") != x["alert"].get("id") for x in alerts):
         return ["the key's ids are not exactly the alerts' ids, each once, in the alerts' order"]
     for ref, k in key.items():
         if k.get("verdict") not in queues.VERDICTS or k.get("priority") not in queues.PRIORITIES or k.get("cause") not in dict(queues.CAUSES):
@@ -186,8 +222,12 @@ def validate(seed: dict) -> list[str]:
         e.append("alerts are not in timestamp order")
     text = [json.dumps(x["alert"], ensure_ascii=False) for x in alerts]
     e += [f"{x['ref']}: the alert says training, simulated or scenario" for x, t in zip(alerts, text) if HINTS.search(t)]
-    h = seed.get("handover")
-    if sid in CAP:
+    h, story = seed.get("handover"), seed.get("story")
+    if (sid in CAPS) != isinstance(story, dict) or story and (not str(story.get("title") or "").strip() or list(story.get("events", {})) != tps or not all(str(t).strip() for t in story["events"].values())):
+        e.append("a capstone day, and no other set, has a story: a title and one sentence for each true positive, in order")
+    if "—" in json.dumps(story, ensure_ascii=False):
+        e.append("the story holds an em dash")
+    if sid in CAPS:
         if times and times[-1] - times[0] > 86400:
             e.append("a capstone day spans more than 24 hours")
         lists = [h.get(f) for f in ("hosts", "users", "watch")] if isinstance(h, dict) else []
@@ -205,11 +245,20 @@ def validate(seed: dict) -> list[str]:
 def cross(seeds: dict[str, dict]) -> list[str]:
     """What only shows across sets: the three capstone days in order inside 72 hours, and an exam that can fail."""
     e = []
-    span = [(_when(seeds[s]["alerts"][0]["alert"]), _when(seeds[s]["alerts"][-1]["alert"])) for s in CAP]
-    if any(b[0] < a[1] for a, b in zip(span, span[1:])) or span[-1][1] - span[0][0] > 72 * 3600:
-        e.append("CAP: each day must start at or after the day before ends, and the three together span at most 72 hours")
-    if not any(k["verdict"] == "TP" and k["priority"] in ("P1", "P2") for s in ("L1A", "L1B") for k in seeds[s]["key"].values()):
-        e.append("L1: L1A and L1B together hold no high-severity true positive, so the exam's fail rule would test nothing")
+    for days, exam in ((CAP, ("L1A", "L1B")), ([NOW.get(s, s) for s in CAP], [NOW.get(s, s) for s in ("L1A", "L1B")])):
+        span = [(_when(seeds[s]["alerts"][0]["alert"]), _when(seeds[s]["alerts"][-1]["alert"])) for s in days]
+        if any(b[0] < a[1] for a, b in zip(span, span[1:])) or span[-1][1] - span[0][0] > 72 * 3600:
+            e.append("CAP: each day must start at or after the day before ends, and the three together span at most 72 hours")
+        if not any(k["verdict"] == "TP" and k["priority"] in ("P1", "P2") for s in exam for k in seeds[s]["key"].values()):
+            e.append("L1: L1A and L1B together hold no high-severity true positive, so the exam's fail rule would test nothing")
+    for new, (was, ref) in EDITIONS.items():
+        a, b = ({x["ref"]: [x["alert"], *(s["key"][x["ref"]][f] for f in ("verdict", "priority", "cause"))] for x in s["alerts"]} for s in (seeds[was], seeds[new]))
+        if list(a) != list(b) or [r for r in a if a[r] != b[r]] != [ref]:
+            e.append(f"{new}: every alert, verdict, priority and cause but {ref}'s must be those of {was}, in the same order")
+    for ref, (cause, other) in ALSO_CAUSE.items():
+        found = [s["key"][ref]["cause"] for s in seeds.values() if ref in s["key"]]
+        if not found or set(found) != {cause} or other in ("hostile", cause) or other not in dict(queues.CAUSES):
+            e.append(f"{ref}: ALSO_CAUSE must name the cause it is keyed and another harmless one from the list")
     return e
 
 
@@ -230,6 +279,7 @@ def from_folder(sid: str, folder: Path, prompts: Path | None = None, checker: Pa
             client["devices"] = [*client["devices"], SCANNER[sid]]
         if sid in FRESH:
             client["records"] = json.loads((folder / "records.json").read_text(encoding="utf-8"))
+        story = json.loads((folder / "story.json").read_text(encoding="utf-8")) if sid in CAPS else None
     except (OSError, ValueError, KeyError, AttributeError) as x:
         return None, errs + [f"cannot read ({x!r})"]
     rows, handover = (key, None) if isinstance(key, list) else (key.get("alerts") or [], key.get("handover"))
@@ -237,7 +287,7 @@ def from_folder(sid: str, folder: Path, prompts: Path | None = None, checker: Pa
     ids = [a.get("id") for a in alerts]
     if len(rows) != len(alerts) or len(by_id) != len(rows) or set(by_id) != set(ids):
         return None, errs + ["the key's ids are not exactly the alerts' ids, each once"]
-    ref = {i: f"{sid}-{n:02d}" for n, i in enumerate(ids, 1)}
+    ref = {i: f"{_name(sid)}-{n:02d}" for n, i in enumerate(ids, 1)}
 
     def row(k: dict) -> dict:
         step, ev = k.get("step", k.get("chain_step")), k.get("evidence")
@@ -250,6 +300,8 @@ def from_folder(sid: str, folder: Path, prompts: Path | None = None, checker: Pa
             "alerts": [{"ref": ref[a["id"]], "alert": a} for a in alerts], "key": {ref[i]: row(by_id[i]) for i in ids}}
     if handover is not None:
         seed["handover"] = handover
+    if story:
+        seed["story"] = story
     return seed, errs + validate(seed)
 
 
@@ -270,7 +322,12 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
     assert all(q.get("slot") in (None, *slots) for q in items), "an item names a slot that is not in SLOTS"
     keys = {}
     for sid, s in seeds.items():
-        keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} | ({"k_also": also(k)} if sid in FRESH and also(k) else {}) for ref, k in s["key"].items()}}
+        keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} | ({"k_also": also(k)} if (sid in FRESH or ref == EDITIONS.get(sid, (0, 0))[1]) and also(k) else {})
+                                | ({"k_also_cause": ALSO_CAUSE[ref][1]} if ALSO_CAUSE.get(ref, ("",))[0] == k["cause"] else {}) for ref, k in s["key"].items()}}
+        if s.get("story"):
+            keys[sid]["k_story_title"] = s["story"]["title"]
+            for ref, text in s["story"]["events"].items():
+                keys[sid]["alerts"][ref]["k_story"] = text
         for ref in REASONS.keys() & s["key"].keys():
             was, now = REASONS[ref]
             assert was in keys[sid]["alerts"][ref]["k_reason"], f"{ref}: the reason to put right is not there"
@@ -280,13 +337,15 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
             keys[sid]["note"] = {"kind": "write"} | queues.NOTE | {
                 "must": [[ref, k["id"]] for ref, k in s["key"].items() if k["verdict"] == "TP"] + [h["hosts"] + h["users"], h["watch"]]}
     for q in items:
-        assert all(s in seeds for p in q["parts"] for s in p["sets"]), f"{q['id']} names a set that is not built"
-        assert all(len(p["sets"]) == 1 and "note" in keys[p["sets"][0]] for p in q["parts"] if p["note"]), f"{q['id']}: a note part is one capstone set"
+        both = [(p, s) for p in q["parts"] for s in (p["sets"], p.get("now", p["sets"]))]
+        assert all(x in seeds for _, s in both for x in s), f"{q['id']} names a set that is not built"
+        assert all(len(s) == 1 and "note" in keys[s[0]] for p, s in both if p["note"]), f"{q['id']}: a note part is one capstone set"
         assert not q["minutes"] or (len(q["parts"]) == 1 and not q["parts"][0]["note"]), f"{q['id']}: only a one-part item without a note is timed"
     # Belt and braces for the one thing a learner must never get: no key field, and no key sentence, in the public file.
     text = json.dumps(pub, ensure_ascii=False)
-    assert not any(f'"{f}"' in text for f in (*(f"k_{f}" for f in KEY_FIELDS), "k_also", "handover", "must")), "a key field is in the public file"
+    assert not any(f'"{f}"' in text for f in (*(f"k_{f}" for f in KEY_FIELDS), "k_also", "k_also_cause", "k_story", "k_story_title", "story", "handover", "must")), "a key field is in the public file"
     assert not any(k["reason"] in text for s in seeds.values() for k in s["key"].values()), "a key's reason is in the public file"
+    assert not any(t in text for s in seeds.values() if s.get("story") for t in (s["story"]["title"], *s["story"]["events"].values())), "the attack story is in the public file"
     assert "—" not in json.dumps([pub["items"], [s["client"] for s in seeds.values()]], ensure_ascii=False), "an em dash is in learner-facing copy"
     return pub, keys
 
@@ -332,6 +391,13 @@ def written(seeds: dict[str, dict]) -> str:
         "- QUEUES: The handover note is checked for facts named (each escalated alert by reference or id, an affected host or user, one thing to watch), "
         "at least 40 words; it does not judge the writing. The generated capstone keys had no handover facts, so these were added by hand to "
         "tools/range/out/CAP<n>/key.json, taken only from that day's true-positive alerts:"]
+    at = len(lines) - 1  # the handover line is last, because its list follows it
+    lines[at:at] = [
+        "- QUEUES: Four sets have a second edition with one alert changed, for the AI cases (docs/range/QUEUE_SPEC.md section M). The changed alert, its key and "
+        "its reason were written by an AI model: " + ", ".join(f"{ref} in {e} (from {was})" for e, (was, ref) in EDITIONS.items()) + ".",
+        "- QUEUES: Two causes are marked right on these alerts, where the evidence supports both. A practitioner should agree each pair: "
+        + ", ".join(f"{ref} (keyed {a}, also {b})" for ref, (a, b) in ALSO_CAUSE.items()) + ".",
+        "- QUEUES: The capstone's attack story, shown when its answers open, is one AI-written sentence for each true positive and a title for each day (`story` in each capstone seed)."]
     lines += [f"  - {s}: hosts {x['handover']['hosts'] or 'none'}; users {x['handover']['users']}; watch {x['handover']['watch']}"
               for s, x in seeds.items() if "handover" in x]
     return "\n".join(lines) + "\n"

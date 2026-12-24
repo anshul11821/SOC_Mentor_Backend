@@ -127,13 +127,14 @@ def _why_closed(c: dict, user: dict, r: dict, atts: list[dict]) -> str | None:
         return None
     content, ids = soc.content(), soc.task_ids()
     chs = content["chapters"]
-    mine = [cid for cid in content["order"] if (soc.prog_week(chs[cid]) == c["week"] if c["kind"] == "check" else chs[cid]["tier"] == c["tier"])]
+    # An extra task holds nothing back: it is optional, and no question is about it.
+    mine = [cid for cid in content["order"] if not soc.is_extra(chs[cid]) and (soc.prog_week(chs[cid]) == c["week"] if c["kind"] == "check" else chs[cid]["tier"] == c["tier"])]
     missing = [ids[cid] for cid in mine if cid not in r["_sub"]]
     if not missing:
         return None
     if len(missing) > 3:
         return f"Opens once you submit every {c['tier'].upper().replace('SOC', 'SOC ')} task: {len(missing)} still to go."
-    return f"Opens once you submit {missing[0] if len(missing) == 1 else ', '.join(missing[:-1]) + ' and ' + missing[-1]}."
+    return f"Opens once you submit {programme.ids_text(missing)}."
 
 
 def summary(c: dict, atts: list[dict], closed: str | None, now: float) -> dict:

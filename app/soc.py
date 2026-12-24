@@ -59,15 +59,23 @@ def prog_week(ch: dict) -> int:
     return ch["week"] + (4 if ch["tier"] == "soc101" else 0)
 
 
+def is_extra(ch: dict | None) -> bool:
+    """An AI practice task (docs/TASKS.md section 9): it waits for the ordinary tasks before it, and nothing waits for it
+    or counts it. The one place that is decided; every total, gate and certificate asks here."""
+    return bool(ch and ch.get("extra"))
+
+
 def task_ids(c: dict | None = None) -> dict[str, str]:
     """chapter -> "T<programme week>.<k>", k = the chapter's order inside that week (docs/TASKS.md section 1).
+    An extra task (docs/TASKS.md section 9) is numbered after the week's ordinary ones wherever it sits, so adding one
+    never moves an id a learner has already seen.
     ponytail: SOC 100 is four weeks, so SOC 101 week w is programme week 4 + w; a third tier needs a table here."""
     c = c or content()
     out: dict[str, str] = {}
     seen: dict[int, int] = {}
-    for cid in c["order"]:
+    for cid in sorted(c["order"], key=lambda x: is_extra(c["chapters"][x])):  # a stable sort: the order is otherwise kept
         ch = c["chapters"][cid]
-        week = ch["week"] + (4 if ch["tier"] == "soc101" else 0)
+        week = prog_week(ch)
         seen[week] = seen.get(week, 0) + 1
         out[cid] = f"T{week}.{seen[week]}"
     return out
@@ -200,6 +208,26 @@ def ai_mark(question: str, must: list, text: str) -> dict | str:
     return {"met": met, "notes": notes, "model": tutor.settings.tutor_model}
 
 
+# A phrase of a `wrong` list counts unless one of these stands within the four words before it.
+_NOT = re.compile(r"\b(?:not|never|no longer|avoid|instead of|rather than|stop|without|cannot|dont|\w+n't)\b")
+
+
+def _hits(phrase: str, low: str):
+    """Every place a phrase of the key starts a word of the normalised answer ("TP" is not found inside "http", nor
+    "30" inside "1300"); stems like "isolat" still match."""
+    p = _norm(phrase)
+    return re.finditer((r"(?<!\w)" if p[:1].isalnum() else "") + re.escape(p), low)
+
+
+def contradicts(text: str, wrong: list) -> list[str]:
+    """The `say` line of each `wrong` group the answer asserts: it states the opposite of the method.
+    ponytail: four words back is the whole of the grammar. "Never do X. Trust the title" is let off, which errs the
+    learner's way; the AI mark reads the sentence."""
+    low = _norm(text.replace("\u2019", "'"))
+    return [g["say"] for g in wrong
+            if any(not _NOT.search(" ".join(low[:m.start()].split()[-4:])) for p in g["any"] for m in _hits(p, low))]
+
+
 def grade(key: dict, answer: object, step: dict | None = None) -> dict:
     """{"score", "passed", "detail"} for one step. `detail` is what the learner sent plus what the check saw.
     `step` is the learner's copy of the step the key marks, from a caller that has it: a task shown under the learner's
@@ -254,13 +282,15 @@ def grade(key: dict, answer: object, step: dict | None = None) -> dict:
         low = _norm(text)
         # The keyword check: a floor, not a judgement of the writing. It cannot tell a good ticket from a list of the
         # right words, so it marks only what the AI model does not (below).
-        # A phrase must start a word ("TP" is not found inside "http", nor "30" inside "1300"); stems like "isolat" still match.
-        hits = [any(re.search((r"(?<!\w)" if _norm(p)[:1].isalnum() else "") + re.escape(_norm(p)), low) for p in group)
-                for group in key["must"]]
+        hits = [any(any(_hits(p, low)) for p in group) for group in key["must"]]
         short = words < key["min_words"]
         frac = 0 if short else sum(hits) / len(hits)
-        out = {"score": round(pts * frac, 1), "passed": not short and all(hits),
-               "detail": {"answer": text, "words": words, "short": short, "covered": hits}}
+        detail = {"answer": text, "words": words, "short": short, "covered": hits}
+        # The right words in the service of the opposite: at most half, never a pass. Only this check reads it; the AI
+        # mark judges what the answer says for itself.
+        against = contradicts(text, key.get("wrong", []))
+        out = {"score": round(min(pts * frac, pts / 2) if against else pts * frac, 1), "passed": not short and all(hits) and not against,
+               "detail": detail | ({"contradicts": against} if against else {})}
         step = None if short else step or _step_of(key)
         if not step:  # too short (no model call), or not a lab step: exactly the keyword check
             return out
@@ -276,7 +306,7 @@ def grade(key: dict, answer: object, step: dict | None = None) -> dict:
         # `covered` is then the rubric's lines (the facts, then RUBRIC_EXTRA), so "n of m covered" still adds up.
         score = min(float(pts), max(0.0, round(pts * sum(ai["met"]) / len(ai["met"]), 1)))
         return {"score": score, "passed": all(ai["met"]),
-                "detail": out["detail"] | {"covered": ai["met"], "marked_by": "ai", "ai": {"notes": ai["notes"], "model": ai["model"]}}}
+                "detail": detail | {"covered": ai["met"], "marked_by": "ai", "ai": {"notes": ai["notes"], "model": ai["model"]}}}
     if kind == "query":
         # The search is run here, on the step's own table, and marked on the rows it returns: any search that returns
         # exactly the key's rows passes, however it is written. One that cannot be read is refused and not recorded.
@@ -291,7 +321,7 @@ def grade(key: dict, answer: object, step: dict | None = None) -> dict:
 
 def reveal(key: dict) -> dict:
     """What the learner is shown once their answer is recorded."""
-    out = {f: key[f] for f in ("ans", "why", "model") if f in key}
+    out = {f: key[f] for f in ("ans", "why", "model", "reveal_chart") if f in key}
     if key["kind"] == "fill":
         out["ans"] = [f["ans"] for f in key["fields"]]
     if key["kind"] == "write":
@@ -312,7 +342,8 @@ def lab_summary(chapter: str, results: dict[str, dict], sub: dict | None = None)
     counted = done + ([MSG] if msg and MSG in results else [])
     complete = bool(steps) and len(counted) == len(steps) + msg
     autofail = any((results[n].get("detail") or {}).get("missed_critical") for n in done)
-    score = round(sum(results[n]["score"] or 0 for n in counted), 1) if sub else 0
+    # Capped: a step's points can change between two answers of one task, and stored scores are absolute.
+    score = min(total, round(sum(results[n]["score"] or 0 for n in counted), 1)) if sub else 0
     return {"steps": len(steps), "done": len(done), "score": score, "max": total, "complete": complete, "autofail": autofail,
             "submitted": bool(sub), "passed": bool(sub) and complete and not autofail and score >= PASS_MARK * total / 100,
             "pass_mark": PASS_MARK}

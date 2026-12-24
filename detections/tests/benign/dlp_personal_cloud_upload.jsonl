@@ -1,0 +1,4 @@
+{"User": "m.haddad", "Action": "upload", "DestinationCategory": "sanctioned-cloud-storage", "DestinationApp": "Corporate OneDrive", "FileCount": 212, "Host": "SAC-WS-031"}
+{"User": "d.cole", "Action": "download", "DestinationCategory": "personal-cloud-storage", "DestinationApp": "PersonalDrive", "FileCount": 1, "Host": "SAC-WS-044"}
+{"User": "a.farah", "Action": "view", "DestinationCategory": "personal-webmail", "DestinationApp": "WebMail", "FileCount": 0, "Host": "SAC-WS-012"}
+{"User": "r.gupta", "Action": "upload", "DestinationCategory": "business-saas", "DestinationApp": "CRM", "FileCount": 3, "Host": "SAC-WS-020"}

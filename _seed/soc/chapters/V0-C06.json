@@ -1879,7 +1879,7 @@
       {
         "n": 5,
         "kind": "pick",
-        "t": "Which evidence clears event 12?",
+        "t": "Which evidence clears the harmless event from step 4?",
         "pts": 15,
         "data": [
           {
@@ -2427,7 +2427,7 @@
       {
         "n": 7,
         "kind": "pick",
-        "t": "Events 6 to 9 show MFA as 'not evaluated'. Why would MFA not have run on these four even if the password had been right?",
+        "t": "Some sign-ins show MFA as 'not evaluated'. Why would MFA not run on such a sign-in even if the password had been right?",
         "pts": 10,
         "data": [
           {
@@ -2700,7 +2700,7 @@
       {
         "n": 8,
         "kind": "pick",
-        "t": "s.mendez's account is confirmed compromised. What do you do to contain it?",
+        "t": "Suppose an account in this tenant is confirmed compromised. What do you do to contain it?",
         "pts": 15,
         "data": [
           {
@@ -2951,6 +2951,36 @@
     "22 Dec 2026, guide round 7: every step gained a job, cards written as points and a practice item (how.try), all on other material: invented baseline and notes (d.villar, l.ocampo, 192.0.2.201), a denied-push sign-in (event 14), an indeterminate verdict alert (ALR-0410, history missing), four flagged sign-ins with a nightly service job, a travel-desk record for a.navarro, five POP3 sign-ins, an account-locked row and a leaked storage key. No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
     "22 Dec 2026, guide batch 1 round 1 (verifier fixes): step 1 example is now a separate case (g.dizon, w.pascual); step 3 reading pointer no longer names the failure modes; step 5 example and practice distractors replaced; step 6 practice times recomputed (78 minutes apart) and failure code changed; step 7 example now turns on the IP column; step 8 cards no longer describe the two routes, example is a one-route case and the practice's right option moved to first. No question, option, key or points of a step changed.",
     "23 Dec 2026, review pass: specialist error 13 (IMAP/SMTP basic authentication is switched off for almost all Microsoft 365 tenants since late 2022): the reading now says so, and steps 6 and 7 gained a 'Tenant note' block saying GlobalConnect keeps an exception for a few old devices and apps; step 7 explanation mentions it. Guide fixes on the verifier's findings: steps 4, 7 and 8 no longer name the column, device and address, or the Client column, and the closing moral of step 4's example is gone; step 8 practice replaced by a different scenario with no address-block distractor; practice tables cut to four short columns and four rows (steps 2, 4, 6, 7), step 3 practice alert cut to the fields it needs. Also: steps 1, 2, 3, 5, 6 no longer narrow their answers (neighbouring-row hint, 'what must have been true', MFA paragraph pointer, notes pointer, IP/Client/Result column names); practices for steps 4, 5, 6, 7 rewritten so the right option is not the longest, with wrong options refuted by the practice rows. No question, option, key, point or step order of the lab changed. Written by the platform; not reviewed by a practising SOC analyst.",
-    "Repair round (23 Dec 2026): the Worked example in the reading now reads another record (l.navarro, Teams, Japan, an enrolled compliant laptop, a one-time code), so it no longer gives step 2's links, step 3's verdict or step 8's containment. Step 4 asks which of four worrying-looking events is harmless (it no longer says 'flagged', so the answer to step 1 is unchanged) and option 3 is now event 8. The step 6 practice is rebuilt so the campaign shares an address, and a success from the same address and tool belongs to it; step 6 options reordered so the four keyed events are spread through the list. Options of steps 5 and 7 and the practices of steps 5 and 8 rewritten to one length and level of detail. Mentor field: dash replaced by a comma."
-  ]
+    "Repair round (23 Dec 2026): the Worked example in the reading now reads another record (l.navarro, Teams, Japan, an enrolled compliant laptop, a one-time code), so it no longer gives step 2's links, step 3's verdict or step 8's containment. Step 4 asks which of four worrying-looking events is harmless (it no longer says 'flagged', so the answer to step 1 is unchanged) and option 3 is now event 8. The step 6 practice is rebuilt so the campaign shares an address, and a success from the same address and tool belongs to it; step 6 options reordered so the four keyed events are spread through the list. Options of steps 5 and 7 and the practices of steps 5 and 8 rewritten to one length and level of detail. Mentor field: dash replaced by a comma.",
+    "Upgrade of 24 December 2026: the titles of steps 5, 7 and 8 no longer give away what steps 3, 4 and 6 ask; a diagram. Written by the platform; not reviewed by a practising SOC analyst."
+  ],
+  "diagram": {
+    "title": "Reading a sign-in as a chain",
+    "boxes": [
+      {
+        "name": "Account",
+        "text": "A name, not yet a person"
+      },
+      {
+        "name": "Proof",
+        "text": "A password, or a token already issued"
+      },
+      {
+        "name": "MFA",
+        "text": "Asked and answered, refused, or never run"
+      },
+      {
+        "name": "Device",
+        "text": "Enrolled and compliant, or unknown"
+      },
+      {
+        "name": "Place",
+        "text": "The address it came from"
+      },
+      {
+        "name": "After",
+        "text": "What was done once inside"
+      }
+    ]
+  }
 }

@@ -1,0 +1,23 @@
+# Chapter: V1-C10 Insider and Data Movement (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: First-Seen USB Device Followed by Mass Copy
+id: 57c6cac0-d5b2-41b7-a9d6-e0b5f9096203
+status: experimental
+description: Detects a USB mass-storage device never seen on the asset in 90 days followed by a large copy
+x_not_run: needs a per-asset first-seen baseline and a file-copy volume threshold; no single-event form
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.exfiltration
+- attack.t1052.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 6416
+    ClassName: DiskDrive
+  condition: selection
+falsepositives:
+- Approved portable media used for presentations or backups
+level: medium

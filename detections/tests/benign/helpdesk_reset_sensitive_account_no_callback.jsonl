@@ -1,0 +1,4 @@
+{"Action": "password_reset", "RequestChannel": "phone", "TargetGroup": "executive", "TargetUser": "h.marsh", "Agent": "desk.agent04", "CallbackVerified": true}
+{"Action": "password_reset", "RequestChannel": "phone", "TargetGroup": "warehouse", "TargetUser": "p.nowak", "Agent": "desk.agent03", "CallbackVerified": false}
+{"Action": "password_reset", "RequestChannel": "self_service", "TargetGroup": "finance", "TargetUser": "l.stein", "Agent": "portal"}
+{"Action": "account_unlock", "RequestChannel": "phone", "TargetGroup": "finance", "TargetUser": "l.stein", "Agent": "desk.agent01", "CallbackVerified": false}

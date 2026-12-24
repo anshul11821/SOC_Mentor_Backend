@@ -1,0 +1,3 @@
+{"Action": "paste", "User": "m.soto", "Destination": "assist.learntech.example", "DestinationCategory": "generative-ai", "DestinationApproved": true, "DataLabel": "personal-data"}
+{"Action": "paste", "User": "a.keller", "Destination": "chat.openbot.example", "DestinationCategory": "generative-ai", "DestinationApproved": false, "DataLabel": "public"}
+{"Action": "upload", "User": "d.reyes", "Destination": "portal.client.example", "DestinationCategory": "business", "DestinationApproved": true, "DataLabel": "confidential"}

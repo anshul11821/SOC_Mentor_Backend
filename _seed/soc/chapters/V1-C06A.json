@@ -1,0 +1,1343 @@
+{
+ "id": "V1-C06A",
+ "volume": 1,
+ "n": 7.5,
+ "tier": "soc101",
+ "week": 5,
+ "extra": true,
+ "title": "The CFO Who Never Called",
+ "tenant": "American Media Networks Corp",
+ "mentor": "Incident Response & Crisis Manager",
+ "attack": [
+  "T1684.001",
+  "T1078.004",
+  "T1098.005",
+  "T1564.008"
+ ],
+ "source": "Written for the platform",
+ "read": [
+  {
+   "h": "Cold open",
+   "md": "16:20 on a Friday. The service desk at Strategic Advisory Consultants takes a call from the head of payroll. She gives her full name, her staff number and her manager's name. She sounds tired and a little cross, and she sounds like herself. Her phone went into the sea this morning and payroll closes at six. Six minutes later she has a new password. At 17:10 the head of payroll, who is at her desk, asks why her mailbox has locked her out. Nobody broke a password. Nobody clicked a link. Somebody asked, and the service desk said yes."
+  },
+  {
+   "h": "Why this matters",
+   "md": "The service desk can hand over any account in the company, and it is there to be helpful. Attackers know both things. Software can now copy a voice from a short recording, and senior people leave plenty of recordings: talks, interviews, videos on the company's own site. A good actor with a list of facts does the same job without any software. For an L1 analyst the two look identical, because neither leaves malware or a phishing link. What they leave is an ordinary ticket, followed by a short run of account events. Reading that run, and saying only what it proves, is the work of this chapter."
+  },
+  {
+   "h": "Concepts",
+   "md": "**Knowing things about a person is not being that person.** A name, a job title, a staff number and a manager's name can all be found or bought. The number on the screen can be faked or withheld. A familiar voice is the weakest of all, because it feels like proof. Each of these comes from the caller, on the caller's own call.\n\n**The check that works is a call-back.** The agent ends the call and rings the number already held in the staff directory, never a number the caller gives. If that fails, a manager confirms on a number already held, or the person comes to the desk with a badge. For finance, executive and administrator accounts, nothing is reset until one of those is done and written in the ticket.\n\n**The trail after a reset.** When a reset goes to the wrong person, the same four things tend to follow, often within half an hour:\n\n| Stage | Where it is recorded | The question to ask |\n|---|---|---|\n| The reset | Service desk ticket, directory audit log | Who was checked, how, and by which route? |\n| A new device | Sign-in log | Has this account ever used this device or network? |\n| A new sign-in method | Directory audit log | Who added the authenticator, and from which device? |\n| A hiding rule | Mailbox audit log | Which mail does the rule move, and who would miss it? |\n\nThe rule matters most, because it tells you what comes next. A rule that hides mail about banks and invoices was made by someone who is about to write to Finance.\n\n**Read the device, not only the user name.** After a takeover, two people act under one name. The owner's laptop and phone go on trying to sync, and fail. The other person works from a machine the account has never used. Put the device and address beside every event before you decide whose it was.\n\n**What you can prove, and what you cannot.** You can prove that a ticket exists, what it says was checked, when the password changed, which device signed in and which rule was made. If the owner is reached on a number you already hold, you can prove what she told you. You cannot prove that a voice was made by software. That takes the recording and a specialist, and often there is no answer. You usually cannot prove that the caller and the person who signed in are one person. So write \"the caller said she was\" and \"the agent noted that it sounded like her\". The incident is just as serious without the word deepfake, and the ticket stands up without it.\n\n**Contain the session as well as the password.** Signing in gives a device a session token, and in many systems that token goes on working after the password is changed. A second reset on its own can leave the other person signed in. The full set is: revoke every session, reset the password by a checked route, remove the sign-in method that was added, and save the hiding rule before it is removed. L1 asks for these in the escalation. L2 and the identity team carry them out.\n\n**Then the money.** Revoking a session does not recall a payment. Anything the account asked for after the reset is untrusted, above all a change to a supplier's bank details. Accounts Payable freezes those changes and checks each one with the supplier and with the account's owner, on numbers already held. Do not ask by email, because somebody else may be reading that mailbox.\n\n**The ATT&CK names.** Tick what the evidence shows. Posing as a trusted person to get something done is Impersonation (T1684.001; older material calls it T1656). Signing in to a cloud account with working credentials is Cloud Accounts (T1078.004). Adding the attacker's own phone or device to the account's sign-in methods is Device Registration (T1098.005). A rule that moves or deletes mail so that the owner does not see it is Email Hiding Rules (T1564.008). A rule that sends copies to an outside address is a different one, Email Forwarding Rule (T1114.003).\n\n**Who acts.** L1 escalates every true positive, except one that a control already stopped with no user action and nothing left to contain. Here the account is in use, so it goes up at once."
+  },
+  {
+   "h": "Worked example",
+   "md": "The payroll case from the cold open, on 24 July 2026 (UTC):\n\n```\nRESET     16:26 password reset for d.osman on ticket SD-46102.\n          Ticket shows: staff number and manager's name given by the caller.\nNEW DEVICE 16:34 sign-in from an unmanaged laptop at 198.51.100.23.\n          90 days of history: one managed laptop, one managed phone.\nNEW METHOD 16:37 authenticator added from that same laptop.\nRULE      16:45 inbox rule deletes mail with the word \"payslip\".\nOWNER     17:15 d.osman reached on her directory number: at her desk\n          all day, did not ring the service desk, phone in her hand.\nVERDICT   TP, High. Account in use by someone other than its owner.\nHAND OFF  revoke all sessions, reset by a checked route, remove the\n          authenticator added 16:37, save then remove the rule,\n          payroll provider to freeze changes asked for since 16:26.\nNOT KNOWN who rang, and whether the voice was generated. Recording kept.\n```\n\nLook at the last line. It is part of the finding, not a gap in it. The next analyst knows exactly what has been shown and what has not, and nobody has to take a word back later."
+  },
+  {
+   "h": "Common failure modes",
+   "md": "1. Resetting the password again and closing. The session, the added authenticator and the rule are all still there.\n2. Treating the reset as approved because it has a ticket number. A ticket shows that something was asked for, not who asked.\n3. Writing \"deepfake\" in the ticket because the case has that shape. If it cannot be shown, it does not go in as a fact.\n4. Asking the owner by email whether the request was hers. The wrong person may answer.\n5. Blaming the agent. The ticket says what was recorded and what was not. The service desk needs a better rule, and it needs to go on reporting its own mistakes."
+  },
+  {
+   "h": "Detection corner",
+   "md": "Rules for this trail: `helpdesk_reset_sensitive_account_no_callback.yml` (a reset on a finance, executive or administrator account with no call-back recorded), `mfa_method_added_unmanaged_device.yml`, `inbox_rule_hides_finance_mail.yml` and `signin_new_device_after_helpdesk_reset.yml`, which joins a reset to the sign-in that follows it. None of them listens to a voice. Each one reads something that a system wrote down."
+  },
+  {
+   "h": "Recap",
+   "md": "- A caller who knows things about a person has not shown that they are that person. A call-back to a number already held is the check.\n- The trail: reset, new device, new sign-in method, hiding rule.\n- Sort events by device and address, because two people are using one name.\n- Prove the sequence. Do not claim that the voice was fake.\n- Revoke sessions as well as resetting the password, and freeze bank-detail changes."
+  }
+ ],
+ "diagram": {
+  "title": "How one phone call becomes a payment",
+  "boxes": [
+   {
+    "name": "Call",
+    "text": "Someone rings the service desk and asks for help"
+   },
+   {
+    "name": "Reset",
+    "text": "The desk gives the caller a new password"
+   },
+   {
+    "name": "New device",
+    "text": "A machine the account never used signs in"
+   },
+   {
+    "name": "New method",
+    "text": "The caller's own authenticator is added"
+   },
+   {
+    "name": "Hiding rule",
+    "text": "Mail that would warn the owner is moved away"
+   },
+   {
+    "name": "Request",
+    "text": "Finance is asked to change where money goes"
+   }
+  ],
+  "note": "Every box leaves a record. The voice is the only part that does not."
+ },
+ "lab": {
+  "id": "V1-L6A",
+  "title": "Lab 1.6A: the CFO who never called",
+  "brief": "You will follow one account from a service desk call to an email about bank details, decide which events belong to the takeover, and write the P1. You finish with an incident record in which every sentence can be shown.",
+  "dataset": "Written for the platform: one alert, a service desk ticket, a sign-in and audit log, a telephony record and an email to Accounts Payable",
+  "artifact": "The P1 escalation and the sentence about the call for the incident record",
+  "rubric": [
+   [
+    "Facts copied from the evidence",
+    10
+   ],
+   [
+    "Events of the takeover",
+    20
+   ],
+   [
+    "The missing check",
+    15
+   ],
+   [
+    "Verdict and techniques",
+    20
+   ],
+   [
+    "P1 escalation",
+    20
+   ],
+   [
+    "What is proven",
+    15
+   ]
+  ],
+  "steps": [
+   {
+    "n": 1,
+    "kind": "fill",
+    "pts": 10,
+    "t": "Read the ticket and the log for the account, then copy four facts. Give each time as the log prints it.",
+    "o": "Done when: four facts are copied from the ticket and the log, each from the right line.",
+    "help": {
+     "why": "Every later sentence in this case hangs on these four values. One wrong time and the trail no longer joins up.",
+     "h1": "Two of the boxes have a near neighbour in the log. Read the whole row before you copy its time.",
+     "h3": "Take the ticket first and copy its own reference. Then go down the log with the label of each box in mind. For the device, read the last column of every sign-in, not only the time. For the rule, find both rows about rules and take the one the label describes."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the reference on the first line and the Action line"
+     },
+     {
+      "k": "data",
+      "block": 2,
+      "find": "the Event column first, then the time on that row"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7820",
+       "title": "Sign-in Method Added Soon After a Service Desk Reset",
+       "severity": "High",
+       "time": "2026-08-05T12:58:20Z",
+       "source": "Identity correlation",
+       "host": "Microsoft 365",
+       "user": "h.marsh",
+       "tenant": "american-media",
+       "fields": {
+        "user_role": "Chief Financial Officer",
+        "minutes_since_reset": "11"
+       }
+      }
+     },
+     {
+      "type": "text",
+      "title": "Service desk ticket for the account change",
+      "md": "```\nTicket:   SD-48213\nOpened:   12:43:20 UTC, by desk.agent04\nCaller:   says she is h.marsh, Chief Financial Officer\nNumber:   withheld\nRequest:  password reset. Says she has lost her phone\n          and is about to board a flight.\nChecked:  full name, job title, staff number and the name of the\n          board secretary, all asked on the call. All correct.\nNote:     \"Sounded like her. In a hurry.\"\nAction:   12:47:05 password reset, temporary password read out\n          on the call, old authenticator removed.\nClosed:   12:49:10 UTC\n```"
+     },
+     {
+      "type": "table",
+      "title": "Sign-in and audit log for the account, 5 August 2026 (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Detail",
+       "Device and address"
+      ],
+      "r": [
+       [
+        "08:04:11",
+        "Sign-in, success",
+        "Password, then authenticator approved",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "09:12:37",
+        "Inbox rule created",
+        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "12:31:05",
+        "Sign-in, success",
+        "Mail app, authenticator approved",
+        "iPhone, managed; 192.0.2.201, mobile network"
+       ],
+       [
+        "12:47:05",
+        "Password reset",
+        "By desk.agent04. Old authenticator removed in the same action",
+        "Service desk console"
+       ],
+       [
+        "12:55:40",
+        "Sign-in, success",
+        "Temporary password, changed at sign-in. No second factor asked: none was registered",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "12:58:09",
+        "Sign-in method added",
+        "Authenticator app on a new phone",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:02:15",
+        "Sign-in, failed",
+        "Mail app tried its saved password. Wrong password",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "13:06:48",
+        "Inbox rule created",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:21:30",
+        "Email sent",
+        "To Accounts Payable. Subject \"New bank details: Northlight Print\"",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ]
+      ]
+     }
+    ],
+    "fields": [
+     {
+      "label": "Service desk ticket number",
+      "ans": "SD-48213",
+      "accept": [
+       "48213",
+       "SD 48213",
+       "SD48213",
+       "ticket SD-48213"
+      ]
+     },
+     {
+      "label": "Time the password was reset",
+      "ans": "12:47:05",
+      "accept": [
+       "12:47",
+       "12:47:05 UTC",
+       "12:47 UTC",
+       "12:47:05Z",
+       "12.47",
+       "12.47.05"
+      ]
+     },
+     {
+      "label": "Time of the first sign-in from a device the company does not manage",
+      "ans": "12:55:40",
+      "accept": [
+       "12:55",
+       "12:55:40 UTC",
+       "12:55 UTC",
+       "12:55:40Z",
+       "12.55",
+       "12.55.40"
+      ]
+     },
+     {
+      "label": "Time the later of the two inbox rules was created",
+      "ans": "13:06:48",
+      "accept": [
+       "13:06",
+       "13:06:48 UTC",
+       "13:06 UTC",
+       "13:06:48Z",
+       "13.06",
+       "13.06.48",
+       "1:06 pm"
+      ]
+     }
+    ],
+    "why": "The ticket is SD-48213. The log puts the reset at 12:47:05; 12:43:20 is when the ticket was opened and 12:49:10 when it was closed. DESKTOP-7Q2F first appears at 12:55:40; the row at 12:58:09 is the same machine adding a sign-in method. There are two inbox rules, at 09:12:37 and 13:06:48, and the label asks for the later one.",
+    "how": {
+     "work": "At work, an L1 analyst does this in the first minutes of an account case: copies the ticket number and the exact times, so that every later question can be checked against a log line.",
+     "job": "Copy one reference and three times from the ticket and the log.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read a service desk ticket beside the account's own log for the same day.\nFour boxes wait for four facts: one reference and three times.\nThe rest of the task is built on them."
+      },
+      {
+       "k": "where",
+       "x": "`Read first`, above the answer form, lists every place this step's facts are.\nOpened, it gives one line on what to look for in each place.\nEvery step has one, so look at it before you answer.",
+       "on": "readfirst"
+      },
+      {
+       "k": "where",
+       "x": "The ticket has one fact on each line, with its name on the left.\nIt holds more than one time, so read what each time belongs to.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Take a fact no box asks for: when did the service desk finish with the ticket?\nThe ticket holds three times. `Opened` is when it began and `Action` is when the work was done.\n`Closed` is the line that matches the question, so the answer is 12:49:10."
+      },
+      {
+       "k": "you",
+       "x": "Do the boxes in order.\nFor each one, find the row whose event matches the label, then read the device column before you copy the time.\nType times with colons, as the log prints them."
+      },
+      {
+       "k": "check",
+       "x": "Each box is checked on its own and is worth a quarter of the step. Hours and minutes are enough. Your first answer is final on every step of this task."
+      }
+     ],
+     "try": {
+      "kind": "fill",
+      "q": "Practise on another ticket. Copy the reference, and the time the mailbox was opened to the assistant.",
+      "data": {
+       "type": "text",
+       "title": "Practice ticket",
+       "md": "```\nTicket: SD-51007\nOpened: 10:02, by desk.agent11\nAsked:  assistant needs j.ortiz's mail\nDone:   10:20 access given\nClosed: 10:26\n```"
+      },
+      "fields": [
+       {
+        "label": "Ticket reference",
+        "key": "SD-51007",
+        "also": [
+         "51007",
+         "SD 51007",
+         "SD51007"
+        ]
+       },
+       {
+        "label": "Time access was given",
+        "key": "10:20",
+        "also": [
+         "10.20",
+         "10:20 UTC"
+        ]
+       }
+      ],
+      "yes": "The first line gives the reference. The Done line gives the moment access was given; the other two times are when the ticket began and ended.",
+      "no": "Read the word at the start of each line. Three lines hold a time, and only one of them is about the access itself."
+     }
+    }
+   },
+   {
+    "n": 2,
+    "kind": "multi",
+    "pts": 20,
+    "t": "Two people acted under one name on 5 August. Tick every event that was done by, or for, the person who took the account over. Leave out what the owner and her own devices did.",
+    "o": "Done when: every ticked event can be tied to the person who took the account over, by its device, its address or the ticket.",
+    "help": {
+     "why": "The list of events is the incident. Too short, and something the intruder set up stays behind. Too long, and L2 undoes the owner's own work.",
+     "h1": "The user name is the same on every row, so it cannot help you. Which column can?",
+     "h3": "Go down the log and write one word beside each row: the device. Check each device against the list of devices on record. For the row with no device, go back to the ticket and ask who the action was done for. An error is not an attack by itself: ask whose machine made it, and why it would start to fail at that time."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the last column of every row"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "which devices the account is known to use"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on reading the device"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Sign-in and audit log for the account, 5 August 2026 (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Detail",
+       "Device and address"
+      ],
+      "r": [
+       [
+        "08:04:11",
+        "Sign-in, success",
+        "Password, then authenticator approved",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "09:12:37",
+        "Inbox rule created",
+        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "12:31:05",
+        "Sign-in, success",
+        "Mail app, authenticator approved",
+        "iPhone, managed; 192.0.2.201, mobile network"
+       ],
+       [
+        "12:47:05",
+        "Password reset",
+        "By desk.agent04. Old authenticator removed in the same action",
+        "Service desk console"
+       ],
+       [
+        "12:55:40",
+        "Sign-in, success",
+        "Temporary password, changed at sign-in. No second factor asked: none was registered",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "12:58:09",
+        "Sign-in method added",
+        "Authenticator app on a new phone",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:02:15",
+        "Sign-in, failed",
+        "Mail app tried its saved password. Wrong password",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "13:06:48",
+        "Inbox rule created",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:21:30",
+        "Email sent",
+        "To Accounts Payable. Subject \"New bank details: Northlight Print\"",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ]
+      ]
+     },
+     {
+      "type": "table",
+      "title": "Sign-in devices on record for the account, last 90 days",
+      "h": [
+       "Device",
+       "Managed",
+       "First seen",
+       "Usual network"
+      ],
+      "r": [
+       [
+        "MEDIA-LT-0118",
+        "Yes",
+        "11 February 2025",
+        "Budapest office, home"
+       ],
+       [
+        "iPhone",
+        "Yes",
+        "14 March 2025",
+        "Mobile network, home"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Service desk ticket for the account change",
+      "md": "```\nTicket:   SD-48213\nOpened:   12:43:20 UTC, by desk.agent04\nCaller:   says she is h.marsh, Chief Financial Officer\nNumber:   withheld\nRequest:  password reset. Says she has lost her phone\n          and is about to board a flight.\nChecked:  full name, job title, staff number and the name of the\n          board secretary, all asked on the call. All correct.\nNote:     \"Sounded like her. In a hurry.\"\nAction:   12:47:05 password reset, temporary password read out\n          on the call, old authenticator removed.\nClosed:   12:49:10 UTC\n```"
+     },
+     {
+      "type": "text",
+      "title": "Shift lead's case note, 13:35 UTC",
+      "md": "I rang the account's owner on the mobile number held in the staff directory. She answered. She has been in the Budapest office since 08:00 and in a board meeting from 12:30 to 13:30. She did not ring the service desk. She has her phone with her. She does not know the device name DESKTOP-7Q2F. She has sent nothing to Accounts Payable today."
+     }
+    ],
+    "opt": [
+     "09:12:37 Inbox rule \"Board papers\" created",
+     "12:31:05 Sign-in from the iPhone",
+     "12:47:05 Password reset, old authenticator removed",
+     "12:55:40 Sign-in from DESKTOP-7Q2F",
+     "12:58:09 Authenticator added on a new phone",
+     "13:02:15 Failed sign-in from MEDIA-LT-0118",
+     "13:06:48 Inbox rule \".\" created",
+     "13:21:30 Email about new bank details"
+    ],
+    "ans": [
+     2,
+     3,
+     4,
+     6,
+     7
+    ],
+    "why": "Four of the events come from DESKTOP-7Q2F at 203.0.113.61, a device and network the account has never used. The reset at 12:47:05 was done for the caller on SD-48213, and it is what let that machine in. The other three are the owner's. \"Board papers\" was made on her managed laptop and hides nothing. The iPhone is on record since March 2025; a mobile network is normal for a phone. The failed sign-in is the tempting one: it is her own laptop trying the old password after the reset, so it is an effect of the takeover and not a move in it.",
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "08:00",
+     "to": "14:00",
+     "marks": {
+      "label": "Events on the account",
+      "solidMeans": "Done by or for the person who took the account over",
+      "hollowMeans": "The owner and her own devices",
+      "items": [
+       {
+        "at": "08:04:11",
+        "label": "Sign-in",
+        "note": "MEDIA-LT-0118",
+        "hollow": true
+       },
+       {
+        "at": "09:12:37",
+        "label": "Rule \"Board papers\"",
+        "note": "MEDIA-LT-0118",
+        "hollow": true
+       },
+       {
+        "at": "12:31:05",
+        "label": "Sign-in",
+        "note": "iPhone",
+        "hollow": true
+       },
+       {
+        "at": "12:47:05",
+        "label": "Password reset",
+        "note": "Service desk",
+        "hollow": false
+       },
+       {
+        "at": "12:55:40",
+        "label": "Sign-in",
+        "note": "DESKTOP-7Q2F",
+        "hollow": false
+       },
+       {
+        "at": "12:58:09",
+        "label": "Authenticator added",
+        "note": "DESKTOP-7Q2F",
+        "hollow": false
+       },
+       {
+        "at": "13:02:15",
+        "label": "Failed sign-in",
+        "note": "MEDIA-LT-0118",
+        "hollow": true
+       },
+       {
+        "at": "13:06:48",
+        "label": "Rule \".\"",
+        "note": "DESKTOP-7Q2F",
+        "hollow": false
+       },
+       {
+        "at": "13:21:30",
+        "label": "Email to Accounts Payable",
+        "note": "DESKTOP-7Q2F",
+        "hollow": false
+       }
+      ]
+     }
+    },
+    "how": {
+     "work": "At work, an L1 analyst does this when an account has two users, one real and one not: sorts each logged event to its owner before asking anyone to undo anything.",
+     "job": "Tick the events that belong to the person who took the account over.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will go through the day's events and decide whose each one was.\nAt the end you have the list that the escalation is built on, and the list of things that are left alone."
+      },
+      {
+       "k": "where",
+       "x": "Read the log from top to bottom, one row at a time.\nCompare the rows with each other before you look at the options.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "This table lists what the account has used in the last 90 days.\nIt also says when each item was first seen.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a shared drive shows two deletions under t.lund, at 10:10 and 10:12.\nThe first came from LUND-PC and the second from KIOSK-3 in the lobby. The user name is no help; the machine name is.\nHe says he was at his desk, so the second needs an explanation and the first does not."
+      },
+      {
+       "k": "you",
+       "x": "Write the device beside each row of the log, then look it up in the devices table.\nWhere a row names no device, ask who the action was done for.\nThen go down the options once and tick from your notes."
+      },
+      {
+       "k": "check",
+       "x": "Each right tick earns a share of the points and each wrong tick cancels a right one. The step counts as right only when your ticks match exactly."
+      }
+     ],
+     "try": {
+      "kind": "multi",
+      "q": "Practise on a supplier portal. Someone else used r.imre's login from 198.51.100.70. Tick what that person did.",
+      "data": {
+       "type": "text",
+       "title": "Portal log, r.imre",
+       "md": "```\n14:40 login    office\n15:06 login    198.51.100.70\n15:09 new tel  198.51.100.70\n15:12 weekly report, by portal\n```"
+      },
+      "opt": [
+       "14:40 login",
+       "15:06 login",
+       "15:09 telephone number changed",
+       "15:12 weekly report sent"
+      ],
+      "key": [
+       1,
+       2
+      ],
+      "yes": "The login at 15:06 and the changed number both come from 198.51.100.70. The portal sends its weekly report by itself, whoever is logged in.",
+      "no": "Look at where each line came from. One line came from the portal itself and not from a person."
+     }
+    }
+   },
+   {
+    "n": 3,
+    "kind": "pick",
+    "pts": 15,
+    "t": "The agent did carry out checks, and the caller passed them all. Name the one check that is missing from the ticket and would have shown that this was not the CFO.",
+    "o": "Done when: you have named a check that the caller could not pass by knowing things or by sounding right.",
+    "help": {
+     "why": "The service desk will ask what it should do differently. The answer has to be a check that works on the next caller too, not a wish that the agent had been sharper.",
+     "h1": "For each option, imagine that the caller has prepared well. Does the check still catch them?",
+     "h3": "List what the ticket says was checked, and ask where each answer came from. Then test every option the same way. Does it only ask the caller for more? Does it depend on something the caller controls? Does it need a skill or a tool that nobody at the desk has? Keep the one that does not depend on the caller at all."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the Checked line, and what is not on it"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what the company already held about this person"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the first two paragraphs"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "Service desk ticket for the account change",
+      "md": "```\nTicket:   SD-48213\nOpened:   12:43:20 UTC, by desk.agent04\nCaller:   says she is h.marsh, Chief Financial Officer\nNumber:   withheld\nRequest:  password reset. Says she has lost her phone\n          and is about to board a flight.\nChecked:  full name, job title, staff number and the name of the\n          board secretary, all asked on the call. All correct.\nNote:     \"Sounded like her. In a hurry.\"\nAction:   12:47:05 password reset, temporary password read out\n          on the call, old authenticator removed.\nClosed:   12:49:10 UTC\n```"
+     },
+     {
+      "type": "text",
+      "title": "Context: what the service desk had to hand",
+      "md": "- Staff directory entry for the Chief Financial Officer: office extension and mobile number, last changed on 14 March 2025.\n- Caller display: number withheld.\n- The desk system can record calls. It cannot examine a voice.\n- Finance, executive and administrator accounts are marked \"sensitive\" on the desk screen."
+     }
+    ],
+    "opt": [
+     "Ask the caller for two more personal facts, such as her date of birth and the name of her line manager.",
+     "End the call and ring her back on the mobile number held in the staff directory before resetting anything.",
+     "Ask the caller to ring again from a phone that shows its number, and compare it with the directory entry.",
+     "Have a second agent join the call and say whether the voice sounds natural or generated by software.",
+     "Send the temporary password to her work mailbox and not read it out, so that only she can see it."
+    ],
+    "ans": 1,
+    "why": "A call to a number the company already holds reaches the real person, whoever is on the first call, and she would have said that she had not rung. More questions test what the caller knows, and this caller knew everything asked. Asking for a call that shows its number sounds close, but a displayed number can be faked. Nobody at the desk can judge a voice reliably. Mailing the password does not test who is asking, and the owner has just said she cannot get in.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a reset turns out to be wrong: reads what the ticket says was checked, then tells the service desk which check would have stopped it.",
+     "job": "Choose the check that the ticket does not show and that would have stopped the reset.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will read what the agent checked and choose the check that was left out.\nAt the end you can give the service desk one clear improvement, with a reason."
+      },
+      {
+       "k": "where",
+       "x": "Read the `Checked` line and the `Action` line together.\nFor each thing on the first, ask who supplied the answer.",
+       "on": "data:0"
+      },
+      {
+       "k": "where",
+       "x": "This block lists what the desk already had, before anybody rang.\nIt also says what the desk's system can and cannot do.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: a parcel is handed over at a depot to a man who knows the order number.\nThe number was printed on a note left on the door, so any passer-by could have read it.\nWrite beside each check where the answer came from. That note tells you what the check is worth."
+      },
+      {
+       "k": "you",
+       "x": "Take the options one at a time and put a well-prepared stranger in the caller's place.\nAsk whether the stranger would still get through.\nThen check that the desk could really have done it with what it had to hand."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another ticket. One line records a check of who the person was; the others record what was done or asked for. Which line is the check?",
+      "data": {
+       "type": "text",
+       "title": "Practice ticket, laptop swap",
+       "md": "```\n10:01 asked for a lighter laptop\n10:05 badge scanned at the counter\n10:15 new laptop handed over\n10:40 old laptop wiped\n```"
+      },
+      "opt": [
+       "10:01 asked for a lighter laptop",
+       "10:15 new laptop handed over",
+       "10:05 badge scanned at the counter",
+       "10:40 old laptop wiped"
+      ],
+      "key": 2,
+      "yes": "Scanning the badge is the only line about who the person was. The others say what was asked for and what was done.",
+      "no": "Ask of each line: does it tell you who the person was, or only what happened to a laptop?"
+     }
+    }
+   },
+   {
+    "n": 4,
+    "kind": "verdict",
+    "pts": 20,
+    "t": "Judge ALR-7820 on everything you now have. Give the verdict, say whether it is escalated, and tick every ATT&CK technique the evidence shows, from the call to the inbox rule.",
+    "o": "Done when: the alert has a verdict, an escalation decision and its techniques, each tied to a row of the log, the ticket or the shift lead's note.",
+    "help": {
+     "why": "A reset with a ticket looks approved. This step decides whether it was, and that decides how fast everyone else moves.",
+     "h1": "Two questions settle the verdict. Did it happen? Did the person who owns the account approve it?",
+     "h3": "Start with the shift lead's note and ask what it does to the ticket. Then read what the session did after the sign-in. For the techniques, take the stages in the order they happened: how the reset was obtained, how the account was entered, what was added to it, and what was done in the mailbox. Find the reading's name for each. Read what the rule does with the mail before you choose between two names that are close."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 2,
+      "find": "what the owner says she did and did not do"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "the rows after the reset, above all the Detail column"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on the ATT&CK names"
+     }
+    ],
+    "data": [
+     {
+      "type": "alert",
+      "alert": {
+       "id": "ALR-7820",
+       "title": "Sign-in Method Added Soon After a Service Desk Reset",
+       "severity": "High",
+       "time": "2026-08-05T12:58:20Z",
+       "source": "Identity correlation",
+       "host": "Microsoft 365",
+       "user": "h.marsh",
+       "tenant": "american-media",
+       "fields": {
+        "user_role": "Chief Financial Officer",
+        "minutes_since_reset": "11"
+       }
+      }
+     },
+     {
+      "type": "table",
+      "title": "Sign-in and audit log for the account, 5 August 2026 (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Detail",
+       "Device and address"
+      ],
+      "r": [
+       [
+        "08:04:11",
+        "Sign-in, success",
+        "Password, then authenticator approved",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "09:12:37",
+        "Inbox rule created",
+        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "12:31:05",
+        "Sign-in, success",
+        "Mail app, authenticator approved",
+        "iPhone, managed; 192.0.2.201, mobile network"
+       ],
+       [
+        "12:47:05",
+        "Password reset",
+        "By desk.agent04. Old authenticator removed in the same action",
+        "Service desk console"
+       ],
+       [
+        "12:55:40",
+        "Sign-in, success",
+        "Temporary password, changed at sign-in. No second factor asked: none was registered",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "12:58:09",
+        "Sign-in method added",
+        "Authenticator app on a new phone",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:02:15",
+        "Sign-in, failed",
+        "Mail app tried its saved password. Wrong password",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "13:06:48",
+        "Inbox rule created",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:21:30",
+        "Email sent",
+        "To Accounts Payable. Subject \"New bank details: Northlight Print\"",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Shift lead's case note, 13:35 UTC",
+      "md": "I rang the account's owner on the mobile number held in the staff directory. She answered. She has been in the Budapest office since 08:00 and in a board meeting from 12:30 to 13:30. She did not ring the service desk. She has her phone with her. She does not know the device name DESKTOP-7Q2F. She has sent nothing to Accounts Payable today."
+     },
+     {
+      "type": "text",
+      "title": "Service desk ticket for the account change",
+      "md": "```\nTicket:   SD-48213\nOpened:   12:43:20 UTC, by desk.agent04\nCaller:   says she is h.marsh, Chief Financial Officer\nNumber:   withheld\nRequest:  password reset. Says she has lost her phone\n          and is about to board a flight.\nChecked:  full name, job title, staff number and the name of the\n          board secretary, all asked on the call. All correct.\nNote:     \"Sounded like her. In a hurry.\"\nAction:   12:47:05 password reset, temporary password read out\n          on the call, old authenticator removed.\nClosed:   12:49:10 UTC\n```"
+     }
+    ],
+    "tech_opt": [
+     "T1621 Multi-Factor Authentication Request Generation",
+     "T1684.001 Impersonation",
+     "T1114.003 Email Forwarding Rule",
+     "T1078.004 Cloud Accounts",
+     "T1098.005 Device Registration",
+     "T1110.003 Password Spraying",
+     "T1564.008 Email Hiding Rules",
+     "T1566.002 Spearphishing Link"
+    ],
+    "ans": {
+     "verdict": "TP",
+     "escalate": true,
+     "techniques": [
+      "T1684.001",
+      "T1078.004",
+      "T1098.005",
+      "T1564.008"
+     ]
+    },
+    "why": "The owner was reached on a number the company already held and says she did not ring, so the reset was obtained by someone posing as her (T1684.001). That person signed in with the new password (T1078.004), added their own authenticator (T1098.005) and made a rule that moves payment mail out of sight (T1564.008). The account is still in use, so it goes up now. A benign true positive is tempting because there is a ticket, but a ticket records a request, not who made it. The rule moves mail inside the mailbox and sends nothing out, so it is not a forwarding rule. Nobody pushed prompts at her phone, guessed passwords or sent a link. The verdict would change only if the owner confirmed the call and the device as hers.",
+    "how": {
+     "work": "At work, an L1 analyst does this when the owner of an account has been reached: weighs what she says against the ticket and the log, then records a verdict that others will act on within minutes.",
+     "job": "Record a verdict, an escalation decision and every technique the evidence shows.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will judge the alert and record three things: a verdict, whether it goes up, and the techniques.\nAt the end L2 can see what you decided and which line each part rests on."
+      },
+      {
+       "k": "where",
+       "x": "The shift lead spoke to the owner of the account.\nRead each sentence as an answer to something in the ticket or the log.",
+       "on": "data:2"
+      },
+      {
+       "k": "where",
+       "x": "Read the log again from the reset onwards.\nFor each row, say in plain words what was done, before you look for its name.",
+       "on": "data:1"
+      },
+      {
+       "k": "example",
+       "x": "Invented: an alert says that a door was opened at 02:00 with a valid badge.\nThe badge record shows whose badge it was. A call to its owner shows whether he was there.\nThe first record tells you what happened. The second tells you whether it was meant to."
+      },
+      {
+       "k": "you",
+       "x": "Write one line for each question: did it happen, and did the owner approve it?\nChoose the verdict from those two lines, then decide who has to act.\nFor techniques, match your plain words for each row to the names in the reading, and tick only what a row shows."
+      },
+      {
+       "k": "check",
+       "x": "The verdict carries half the points, the escalation decision a fifth and the techniques the rest. A technique ticked without evidence lowers that share. The step counts as right when verdict and escalation are both right."
+      }
+     ],
+     "try": {
+      "kind": "verdict",
+      "q": "A practice alert: a sign-in method was added for l.benko an hour after a reset. She started work today. The onboarding ticket shows that she came to the desk with her badge, and the phone she added is the managed one IT gave her. Give a verdict and an escalation decision.",
+      "data": {
+       "type": "alert",
+       "alert": {
+        "id": "ALR-9412",
+        "title": "Sign-in method added after a reset",
+        "severity": "Medium",
+        "time": "2026-08-10T09:20:00Z",
+        "source": "",
+        "host": "",
+        "user": "",
+        "tenant": "",
+        "fields": {}
+       }
+      },
+      "key": {
+       "verdict": "BTP",
+       "escalate": false
+      },
+      "yes": "The rule was right that a method was added after a reset. The badge check and the managed phone show that it was the owner and that it was planned, so it is a BTP and stays with L1.",
+      "no": "Ask whether the event really happened, then whether the records show that the owner was the one doing it."
+     }
+    }
+   },
+   {
+    "n": 5,
+    "kind": "write",
+    "pts": 20,
+    "min_words": 80,
+    "t": "Write the P1 escalation to L2. Say that the CFO's account is in someone else's hands, and give: the account and the ticket behind the reset; the device or address that signed in; the sign-in method and the inbox rule that were added; what the identity team must do, beyond another password reset; and which change to a supplier's bank account Accounts Payable must freeze, and before which payment run. At least 80 words.",
+    "o": "Done when: L2 can start work from your text alone, knows what each team must do, and can see that the payment side is covered.",
+    "help": {
+     "why": "A P1 is read by people who are about to act. What you leave out does not get done, and here one of the clocks is a payment run.",
+     "h1": "There are two things to stop here, and they belong to two different teams.",
+     "h3": "Open with what is happening now, in one sentence. Then give the trail in time order with the values from the log. Then read the policy table and ask of each team: what does the intruder still have that this team can take away? Give each ask to its owner. Finish with the deadline, and say plainly what is not known."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 3,
+      "find": "what each team controls, and the warning in the identity row"
+     },
+     {
+      "k": "data",
+      "block": 0,
+      "find": "the values to copy, from the reset onwards"
+     },
+     {
+      "k": "read",
+      "sec": "Worked example",
+      "find": "the order of the lines"
+     }
+    ],
+    "data": [
+     {
+      "type": "table",
+      "title": "Sign-in and audit log for the account, 5 August 2026 (UTC)",
+      "h": [
+       "Time",
+       "Event",
+       "Detail",
+       "Device and address"
+      ],
+      "r": [
+       [
+        "08:04:11",
+        "Sign-in, success",
+        "Password, then authenticator approved",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "09:12:37",
+        "Inbox rule created",
+        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "12:31:05",
+        "Sign-in, success",
+        "Mail app, authenticator approved",
+        "iPhone, managed; 192.0.2.201, mobile network"
+       ],
+       [
+        "12:47:05",
+        "Password reset",
+        "By desk.agent04. Old authenticator removed in the same action",
+        "Service desk console"
+       ],
+       [
+        "12:55:40",
+        "Sign-in, success",
+        "Temporary password, changed at sign-in. No second factor asked: none was registered",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "12:58:09",
+        "Sign-in method added",
+        "Authenticator app on a new phone",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:02:15",
+        "Sign-in, failed",
+        "Mail app tried its saved password. Wrong password",
+        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+       ],
+       [
+        "13:06:48",
+        "Inbox rule created",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ],
+       [
+        "13:21:30",
+        "Email sent",
+        "To Accounts Payable. Subject \"New bank details: Northlight Print\"",
+        "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
+       ]
+      ]
+     },
+     {
+      "type": "text",
+      "title": "Service desk ticket for the account change",
+      "md": "```\nTicket:   SD-48213\nOpened:   12:43:20 UTC, by desk.agent04\nCaller:   says she is h.marsh, Chief Financial Officer\nNumber:   withheld\nRequest:  password reset. Says she has lost her phone\n          and is about to board a flight.\nChecked:  full name, job title, staff number and the name of the\n          board secretary, all asked on the call. All correct.\nNote:     \"Sounded like her. In a hurry.\"\nAction:   12:47:05 password reset, temporary password read out\n          on the call, old authenticator removed.\nClosed:   12:49:10 UTC\n```"
+     },
+     {
+      "type": "text",
+      "title": "Body of the email to Accounts Payable, 13:21:30 UTC",
+      "md": "Hi all,\n\nNorthlight Print have moved banks. Please change their account to the one in the attached letter before today's 16:00 payment run, so that their July invoices go to the right place.\n\nI am travelling, so email is best.\n\nHelena"
+     },
+     {
+      "type": "table",
+      "title": "Escalation policy: who can act on what",
+      "h": [
+       "Team",
+       "What it controls"
+      ],
+      "r": [
+       [
+        "L2 on shift",
+        "Takes the P1 and directs the work"
+       ],
+       [
+        "Identity team",
+        "Sign-ins, passwords and sign-in methods. They warn that a device which is signed in stays signed in after a password change"
+       ],
+       [
+        "Mail team",
+        "Mailbox rules and mailbox audit records"
+       ],
+       [
+        "Accounts Payable",
+        "Supplier bank details and the daily payment run at 16:00 UTC"
+       ]
+      ]
+     }
+    ],
+    "must": [
+     [
+      "h.marsh",
+      "CFO",
+      "chief financial officer"
+     ],
+     [
+      "SD-48213",
+      "48213"
+     ],
+     [
+      "DESKTOP-7Q2F",
+      "7Q2F",
+      "203.0.113.61",
+      "unmanaged",
+      "not managed",
+      "new device",
+      "unknown device"
+     ],
+     [
+      "authenticator",
+      "sign-in method",
+      "MFA"
+     ],
+     [
+      "inbox rule",
+      "mailbox rule",
+      "mail rule",
+      "hiding rule",
+      "RSS"
+     ],
+     [
+      "revok",
+      "sessions",
+      "sign out",
+      "signed out",
+      "session token",
+      "end the session",
+      "kill the session",
+      "log out",
+      "sign the account",
+      "sign her out",
+      "sign it out",
+      "log the account",
+      "out everywhere",
+      "out of every",
+      "out of all"
+     ],
+     [
+      "freeze",
+      "froz",
+      "hold",
+      "stop",
+      "pause",
+      "block",
+      "do not process",
+      "do not change"
+     ],
+     [
+      "Northlight",
+      "supplier",
+      "bank detail",
+      "bank account"
+     ],
+     [
+      "16:00",
+      "payment run",
+      "4 pm",
+      "4pm"
+     ]
+    ],
+    "wrong": [
+     {
+      "any": [
+       "go ahead and process",
+       "no need to revoke",
+       "reset is enough",
+       "resetting the password is enough"
+      ],
+      "say": "A new password does not end a session that is already open, and nothing the account asked for after the reset can be trusted."
+     },
+     {
+      "any": [
+       "proven deepfake",
+       "proves the voice was fake",
+       "proves it was ai",
+       "confirmed the voice was generated"
+      ],
+      "say": "Nothing in the evidence shows how the voice was made. The case rests on the sequence of events."
+     }
+    ],
+    "model": "P1, account takeover, active now. The CFO's account (h.marsh) was reset by the service desk at 12:47:05 UTC on ticket SD-48213. The owner was reached on her directory number and did not make that call. At 12:55:40 an unmanaged device, DESKTOP-7Q2F at 203.0.113.61, signed in. It added its own authenticator at 12:58:09, made an inbox rule at 13:06:48 that moves payment mail to RSS Feeds, and at 13:21:30 emailed Accounts Payable to change the bank details of Northlight Print. Identity team: please revoke all sessions, remove the added authenticator, then reset the password with the owner by a checked route. Mail team: save the rule, then remove it. Accounts Payable: freeze the Northlight Print change and any payment to the new account before the 16:00 run. Not known: who rang, and how the voice was produced.",
+    "how": {
+     "work": "At work, an L1 analyst does this the moment an account is known to be in the wrong hands: one written P1 that starts several teams at once, without a meeting.",
+     "job": "Write a P1 of 80 words or more that tells L2 what is happening and what each team must do.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will turn the evidence into one message that people act on straight away.\nAt the end every team named in it knows its own task, and nobody has to ring you to begin."
+      },
+      {
+       "k": "where",
+       "x": "Each row is a team and what it controls.\nRead the second row to the end: it carries a warning that changes what you ask for.",
+       "on": "data:3"
+      },
+      {
+       "k": "where",
+       "x": "Read this as the team that received it.\nNote what they were asked to do, and what would happen if nobody told them otherwise.",
+       "on": "data:2"
+      },
+      {
+       "k": "example",
+       "x": "Invented, a flooded server room: 'P1. Water on the floor of room B since 07:10, two racks still powered.\nFacilities: shut the valve on the east wall. Server team: power down racks 3 and 4 by 07:40.\nNot known: where the water comes from.'\nWhat is happening, who does what, by when, and what nobody knows yet."
+      },
+      {
+       "k": "you",
+       "x": "Start with one sentence on what is happening now.\nGive the trail in time order, with names and times copied from the log.\nThen write one line for each team that must act, and end with what is not known."
+      },
+      {
+       "k": "check",
+       "x": "The check looks for the facts the step asks for, and needs 80 words. It also looks for advice that would undo the work. It reads words, not style, so compare yours with the model answer afterwards."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another P1: a web server is sending spam. Which request could the team it names act on at once?",
+      "opt": [
+       "Hosting team: something is wrong with one of the web servers, please have a look when you can and let us know what you find.",
+       "Hosting team: please take WEB-14 off the load balancer by 11:15. It has sent 9,000 emails since 10:40. The disk must stay as it is.",
+       "Hosting team: WEB-14 has probably been hacked by a criminal group, so please treat this as very serious and act accordingly."
+      ],
+      "key": 1,
+      "yes": "It names the machine, the action, the deadline and the reason, and it says what must not be touched. The others give a feeling or a guess and leave the team to work out what to do.",
+      "no": "Read each one as the hosting team. Which tells you which machine, what to do to it and by when?"
+     }
+    }
+   },
+   {
+    "n": 6,
+    "kind": "pick",
+    "pts": 15,
+    "t": "One sentence about the call goes into the incident record, where auditors and lawyers may read it. Pick the sentence that belongs there.",
+    "o": "Done when: the sentence you picked can be checked, word for word, against a record you hold.",
+    "help": {
+     "why": "An incident record outlives the incident. A claim that nobody can support weakens every true sentence around it.",
+     "h1": "For each sentence, put your finger on the record that shows it. What if there is no such record?",
+     "h3": "Split each sentence into its claims. For each claim, name the block that shows it: the ticket, the telephony record, the log or the owner's word. One claim with no record behind it sinks the whole sentence, however likely it is. Watch for words that decide who somebody was, what they meant or how something was done."
+    },
+    "src": [
+     {
+      "k": "data",
+      "block": 0,
+      "find": "what the ticket records about checks, and what it does not"
+     },
+     {
+      "k": "data",
+      "block": 1,
+      "find": "what has and has not been done with the recording"
+     },
+     {
+      "k": "read",
+      "sec": "Concepts",
+      "find": "the paragraph on what you can prove"
+     }
+    ],
+    "data": [
+     {
+      "type": "text",
+      "title": "Service desk ticket for the account change",
+      "md": "```\nTicket:   SD-48213\nOpened:   12:43:20 UTC, by desk.agent04\nCaller:   says she is h.marsh, Chief Financial Officer\nNumber:   withheld\nRequest:  password reset. Says she has lost her phone\n          and is about to board a flight.\nChecked:  full name, job title, staff number and the name of the\n          board secretary, all asked on the call. All correct.\nNote:     \"Sounded like her. In a hurry.\"\nAction:   12:47:05 password reset, temporary password read out\n          on the call, old authenticator removed.\nClosed:   12:49:10 UTC\n```"
+     },
+     {
+      "type": "text",
+      "title": "Context: telephony record and evidence status",
+      "md": "- Inbound call to the service desk, 12:41:08 to 12:49:02 UTC. Number withheld. Recorded.\n- The recording was put on hold as evidence at 13:50 UTC.\n- Nobody has examined the recording. The SOC has no tool that can tell a generated voice from a real one.\n- The agent's note, \"Sounded like her\", is the only remark about the voice."
+     },
+     {
+      "type": "text",
+      "title": "Shift lead's case note, 13:35 UTC",
+      "md": "I rang the account's owner on the mobile number held in the staff directory. She answered. She has been in the Budapest office since 08:00 and in a board meeting from 12:30 to 13:30. She did not ring the service desk. She has her phone with her. She does not know the device name DESKTOP-7Q2F. She has sent nothing to Accounts Payable today."
+     }
+    ],
+    "opt": [
+     "SD-48213 shows that the caller used an AI copy of the CFO's voice to get her password reset at 12:47.",
+     "SD-48213 shows that the CFO's password was reset at her own request at 12:47, before her account was misused.",
+     "The agent broke the rules at 12:47 and gave the CFO's account away to an attacker without a thought.",
+     "SD-48213 records questions answered on the caller's own call, and no other check before the reset at 12:47.",
+     "The person who rang the service desk is the same person who signed in from DESKTOP-7Q2F at 12:55."
+    ],
+    "ans": 3,
+    "why": "The ticket shows exactly that: four questions asked on the call, then the reset. \"No call-back was made\" is evidence in the same way, because the ticket has a place for it and it is not there. The first sentence may well be true, but nobody has examined the recording and the SOC has no tool that could, so it is not proven. The second is contradicted by the owner. The third judges a person. The last is likely, but no record ties the voice to the device; two people could have shared the work. An analyst proves the sequence of events, not that the voice was fake.",
+    "how": {
+     "work": "At work, an L1 analyst does this when a case is written up for people outside the SOC: goes through each sentence and strikes out anything that no record supports.",
+     "job": "Choose the one sentence about the call that a record supports in full.",
+     "cards": [
+      {
+       "k": "do",
+       "x": "You will choose one sentence for the permanent record of this incident.\nPeople who were not there will read it, perhaps in a year, and may ask where it came from."
+      },
+      {
+       "k": "where",
+       "x": "Read what has been done with the recording, and what has not.\nEach line is a fact you hold, including the lines that say something has not happened.",
+       "on": "data:1"
+      },
+      {
+       "k": "where",
+       "x": "Compare this with each option, claim by claim.\nThe ticket is a record of what one person wrote down at the time.",
+       "on": "data:0"
+      },
+      {
+       "k": "example",
+       "x": "Invented: 'The driver fell asleep and hit the gate at 05:50.'\nThe camera shows the van hit the gate at 05:50, so that half has a record.\nNothing shows that he was asleep. Take the half with no record out, and the sentence can go in the file."
+      },
+      {
+       "k": "you",
+       "x": "Read one option at a time and split it into its separate claims.\nFor every claim, say which block shows it.\nWhere you cannot name a block, the option is out, however sure you feel."
+      }
+     ],
+     "try": {
+      "kind": "pick",
+      "q": "Practise on another record. The backup log shows: 02:10, job stopped, error 'disk full'. Which sentence belongs in the file?",
+      "opt": [
+       "The backup stopped at 02:10 with the error 'disk full'. Why the disk filled is not known.",
+       "The backup stopped at 02:10 because someone saved private films on the server.",
+       "The storage team forgot to order disks, so the backup stopped at 02:10."
+      ],
+      "key": 0,
+      "yes": "Both halves can be shown: the log gives the time and the error, and it gives no reason. The other two add a cause and a culprit that no line mentions.",
+      "no": "Hold each sentence against the one log line. Which words in it does the log not support?"
+     }
+    }
+   }
+  ]
+ },
+ "task": {
+  "title": "Follow a service desk reset that the CFO never asked for",
+  "obj": "The events that belong to the takeover are separated from the owner's own, the case is judged and escalated, and the record says only what can be shown.",
+  "owner": "Shift Lead",
+  "hrs": 1.25,
+  "skill": "Tracing an account takeover that began with a phone call, and writing it up from evidence.",
+  "card": {
+   "do": "You take over an alert on the CFO's account at American Media Networks Corp. You copy the key facts, sort the day's events, find the gap in the service desk's checks, judge the alert and write the P1. Last, you choose what the incident record says about the call.",
+   "read": "Concepts and Worked example in this chapter. The evidence is the service desk ticket, the sign-in and audit log, the shift lead's note, the email to Accounts Payable and the telephony record.",
+   "deliver": "A P1 escalation that two teams can act on, and one sentence for the incident record."
+  },
+  "subs": [
+   {
+    "code": "ATO-TRAIL",
+    "name": "Events of the takeover, in order",
+    "fmt": "Platform (automatic)"
+   },
+   {
+    "code": "P1-ESC",
+    "name": "P1 escalation",
+    "fmt": "Platform (automatic)"
+   }
+  ],
+  "krs": [
+   {
+    "t": "The day's events are read closely and sorted by whose they were",
+    "steps": [
+     1,
+     2
+    ]
+   },
+   {
+    "t": "The gap in the service desk's checks is named and the alert is judged",
+    "steps": [
+     3,
+     4
+    ]
+   },
+   {
+    "t": "The P1 is written, and the record says only what can be shown",
+    "steps": [
+     5,
+     6
+    ]
+   }
+  ],
+  "msg": {
+   "at": 5,
+   "role": "Client Service Desk",
+   "text": "Accounts Payable is on my other line. They have the email from the CFO's own mailbox about a supplier's new bank account, and they waited because it looked rushed. Ten minutes ago she rang them herself to confirm it. They are sure it was her voice, and she knew the supplier and the amount. She left a mobile number in case of questions. The payment run closes soon and they do not want to upset her. Can they process the change?",
+   "opt": [
+    "Not on one call. Ask them to ring the mobile number she left and have her repeat the request. If the details match the email, they can make the change.",
+    "No. Keep the old details and hold anything due to the new account. Check with the CFO and the supplier, each on a number you already held.",
+    "Not without a written record. Ask them to reply to her email and have her confirm the new account there. If she does, they can make the change."
+   ],
+   "ans": 1,
+   "why": "The email came from a mailbox that somebody else controls, and a voice on an incoming call is not an identity check. The change stays frozen until both the CFO and the supplier confirm it on numbers the company held before today.",
+   "reasons": [
+    "The number was given by the caller, so the caller answers it. The details match because one person wrote the email and made the call.",
+    "The money stays where it is. The supplier says that its bank has not changed, and the loss does not happen. If the change had been real, it would cost a day.",
+    "The reply goes to the mailbox the intruder is using, and the inbox rule hides it from the owner. The confirmation comes back in minutes, and it is worthless."
+   ],
+   "ref": "Concepts"
+  }
+ },
+ "written": [
+  "This whole chapter (reading, diagram, evidence, options, answers, guides, task brief and Inbox message) was written for the platform on 24 December 2026. The programme's author has written a longer chapter under the id V1-C06A that the platform does not hold; this one stands in for it and should be replaced or merged when that file arrives.",
+  "The task follows the sample in the first-time learner review of 23 December 2026, 'the CFO who never called': the same six steps, points (10, 20, 15, 20, 20, 15), Inbox question and lesson.",
+  "The client is American Media Networks Corp. h.marsh, desk.agent04, SD-48213, ALR-7820, MEDIA-LT-0118, DESKTOP-7Q2F, Northlight Print and every time are invented; external addresses are documentation ranges.",
+  "ATT&CK: T1656 Impersonation was moved to T1684.001 in the current version (checked on attack.mitre.org on 24 December 2026, v20.2), so the task uses T1684.001 and the reading names the old id once.",
+  "For a practitioner to check: that no second factor is asked at the first sign-in after an authenticator is removed (written as 'none was registered'); that a session can outlive a password change ('in many systems'); the order of containment; and the line between the reset being part of the takeover and the owner's failed sign-in being an effect of it.",
+  "The practice items and worked examples of the guides (SD-51007, t.lund, r.imre, the parcel, the laptop swap, the badge, l.benko, the server room, WEB-14, the van, the backup log) are invented and belong to no step."
+ ]
+}

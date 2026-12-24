@@ -1,0 +1,33 @@
+# Chapter: V1-C06 Phishing (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Inbox Rule Forwards or Redirects Mail Externally
+id: 5a04dda2-5e0d-4c82-885d-57e2024ed200
+status: experimental
+description: Detects creation or change of an inbox rule that forwards or redirects mail to an address outside the tenant, the classic post-BEC persistence. Tenant domain is a placeholder to set in an overlay.
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.persistence
+- attack.collection
+- attack.t1114.003
+logsource:
+  product: m365
+  service: exchange
+detection:
+  selection_op:
+    Operation:
+    - New-InboxRule
+    - Set-InboxRule
+    - UpdateInboxRules
+  selection_fwd:
+  - ForwardTo|contains: '@'
+  - ForwardAsAttachmentTo|contains: '@'
+  - RedirectTo|contains: '@'
+  filter_internal:
+  - ForwardTo|endswith: '@university.example'
+  - ForwardAsAttachmentTo|endswith: '@university.example'
+  - RedirectTo|endswith: '@university.example'
+  condition: selection_op and selection_fwd and not filter_internal
+falsepositives:
+- Users forwarding to a personal address where policy allows it; shared-mailbox arrangements with partner domains
+level: high

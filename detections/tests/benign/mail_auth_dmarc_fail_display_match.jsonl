@@ -1,0 +1,4 @@
+{"FromDisplayName": "HR Director", "FromAddress": "hr.director@university.example", "FromDomain": "university.example", "DmarcResult": "pass", "Subject": "Benefits open enrolment"}
+{"FromDisplayName": "Research Seminar List", "FromAddress": "seminar@lists.partner.example", "FromDomain": "lists.partner.example", "DmarcResult": "fail", "Subject": "Seminar on Friday"}
+{"FromDisplayName": "Payroll Team", "FromAddress": "payroll@university.example", "FromDomain": "university.example", "DmarcResult": "fail", "Subject": "Misconfigured internal relay"}
+{"FromDisplayName": "HR Director", "FromAddress": "noreply@vendor.example", "FromDomain": "vendor.example", "DmarcResult": "pass", "Subject": "Vendor notice"}

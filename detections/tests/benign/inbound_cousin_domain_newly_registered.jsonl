@@ -1,0 +1,4 @@
+{"FromDomain": "univ-payroll-old.example", "SenderDomainAgeDays": 400, "SenderDomainLookalike": true, "Subject": "Newsletter"}
+{"FromDomain": "newvendor.example", "SenderDomainAgeDays": 5, "SenderDomainLookalike": false, "Subject": "Quote request"}
+{"FromDomain": "partner.example", "SenderDomainAgeDays": 900, "SenderDomainLookalike": false, "Subject": "Meeting notes"}
+{"FromDomain": "enrichment-missing.example", "Subject": "No enrichment fields present"}

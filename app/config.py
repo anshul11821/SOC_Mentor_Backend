@@ -38,7 +38,7 @@ class Settings:
     secret: str = ""
     db_path: Path = ROOT / "data" / "soc.db"
     database_url: str = ""
-    rules_dir: Path = ROOT.parent / "detections" / "rules"
+    rules_dir: Path = ROOT / "detections" / "rules"  # inside this repo, so a deploy ships them
     cors_origins: list[str] = field(default_factory=lambda: ["http://localhost:3100"])
     public_site_url: str = "http://localhost:3100"
     public_api_url: str = "http://localhost:8100"

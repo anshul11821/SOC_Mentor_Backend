@@ -33,6 +33,15 @@
   ]
  },
  {
+  "id": "ai-agent",
+  "name": "AI agent",
+  "def": "An AI model that has been given tools, such as file search, email or web requests, so it can act and not only write. It acts with the access of the person or account it works for.",
+  "forms": [
+   "AI agent",
+   "AI agents"
+  ]
+ },
+ {
   "id": "alert",
   "name": "Alert",
   "def": "A notice raised by a detection rule or security tool saying that something matched. It is a claim to be checked, not a finding.",
@@ -281,6 +290,15 @@
   "def": "At an MSSP, applying one client's baseline to another client's alert, or mentioning one client's incident in another client's ticket.",
   "forms": [
    "cross-tenant"
+  ]
+ },
+ {
+  "id": "deepfake",
+  "name": "Deepfake",
+  "def": "Audio, video or a picture made or changed by software so that a real person seems to say or do something they did not.",
+  "forms": [
+   "deepfake",
+   "deepfakes"
   ]
  },
  {
@@ -556,6 +574,15 @@
   ]
  },
  {
+  "id": "infostealer",
+  "name": "Infostealer",
+  "def": "Malware that copies what a browser has saved, such as passwords and sessions, and sends it to the attacker. It often runs once and is gone in minutes.",
+  "forms": [
+   "infostealer",
+   "infostealers"
+  ]
+ },
+ {
   "id": "ingest-lag",
   "name": "Ingest lag",
   "def": "The delay between an event happening and it being searchable in the SIEM. A search run too soon finds nothing.",
@@ -673,6 +700,17 @@
    "legacy protocols",
    "legacy-protocol",
    "IMAP"
+  ]
+ },
+ {
+  "id": "llm",
+  "name": "LLM",
+  "def": "Large language model: software that writes text by predicting the next words. It can be fluent and wrong, so check what it says against the source.",
+  "forms": [
+   "LLM",
+   "LLMs",
+   "large language model",
+   "large language models"
   ]
  },
  {
@@ -847,6 +885,15 @@
   ]
  },
  {
+  "id": "prompt-injection",
+  "name": "Prompt injection",
+  "def": "Text written to make an AI model follow an attacker's orders. It can be typed in directly, or hidden in a document, email or web page that the model reads later.",
+  "forms": [
+   "prompt injection",
+   "prompt injections"
+  ]
+ },
+ {
   "id": "proxy",
   "name": "Proxy",
   "def": "A server that web traffic passes through on its way out. Its log shows which machine visited which address and what came back.",
@@ -1002,6 +1049,7 @@
   "name": "Session token",
   "def": "What a service gives you after sign-in so you are not asked again. Anyone who copies it holds the session, with no password and no MFA prompt.",
   "forms": [
+   "session token",
    "token",
    "tokens",
    "session tokens",
@@ -1014,6 +1062,14 @@
   "def": "How much harm an alert would mean if it were real. It is set separately from the verdict and from confidence.",
   "forms": [
    "severity"
+  ]
+ },
+ {
+  "id": "shadow-ai",
+  "name": "Shadow AI",
+  "def": "AI tools that staff use for work without the organisation's approval, so nobody has checked where the data goes.",
+  "forms": [
+   "shadow AI"
   ]
  },
  {
@@ -1251,6 +1307,16 @@
   "forms": [
    "verdict",
    "verdicts"
+  ]
+ },
+ {
+  "id": "voice-cloning",
+  "name": "Voice cloning",
+  "def": "Copying a person's voice with software, from a short recording, so that it can say anything. A familiar voice on the phone is therefore not proof of who is calling.",
+  "forms": [
+   "voice cloning",
+   "voice clone",
+   "cloned voice"
   ]
  },
  {

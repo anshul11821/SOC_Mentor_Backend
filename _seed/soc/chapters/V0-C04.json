@@ -704,6 +704,35 @@
       "yes": "The account belongs to someone who left on 3 June and was never closed, and the first logon since then came from an outside address. A leaver cannot approve a prompt, and the account is a named one, not a shared login.",
       "no": "Read every line: whose account it is, what its status is, and where the logon came from."
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "02:30",
+     "to": "04:15",
+     "rows": [
+      {
+       "label": "Failed passwords",
+       "note": "about 3,000 lines from 203.0.113.45",
+       "from": "02:41",
+       "to": "03:58"
+      }
+     ],
+     "marks": {
+      "label": "What followed",
+      "items": [
+       {
+        "at": "03:58:36",
+        "label": "Password accepted",
+        "note": "deploy, from 203.0.113.45"
+       },
+       {
+        "at": "04:03:17",
+        "label": "Key file changed",
+        "note": "authorized_keys"
+       }
+      ]
+     }
     }
    },
    {
@@ -1037,6 +1066,32 @@
   "Round 2 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 3: the example is a cron.d file with an account field and the practice asks for the download tool and the folder on another layout; step 4: the practice has its own entry ideas (a closed account, a prompt, the console, a shared login) and none of the step's; step 5: the cards and the practice teach 'shows, or rules out, the way in', and the practice log is five lines; step 6: the example asks the host and the outcome, the practice keeps the real field order (time, host, result, for, account) and the long where line is split. No question, option, key or points changed.",
   "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 5's practice first line shortened to fit a phone; step 6's practice lines shortened, with the host in the title. No question, option, key or points changed.",
   "Final pass on V0-C04 (23 Dec 2026): guide content only. Step 2 job, where card, example, you card and hint no longer give the test that separates the right ticks (what a line runs, the register, ordinary jobs and results); step 3 where, example and you cards no longer say where each box's value sits; step 4 job, cards and hints no longer give the order-of-events test, the approved list or the bracket line's count; step 5 reading card replaced by a read-every-line card, and the practice swaps its persistence decoy (a cron file) for a transfer and moves the right ticks; step 6 you card and hint no longer describe the entry line; step 1 do card no longer lists the three facts. No question, option, key, points, step id or order changed. Specialist review lists no error for V0-C04. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Repair round for V0-C04 (23 Dec 2026): the reading no longer says nothing legitimate executes from /tmp or /dev/shm (now rare, and worth explaining) or that a missing .bash_history is evidence of deletion (now an anomaly to explain), in the Concepts table, failure mode 2 and the recap. The done-when lines of steps 2 and 4 now state the outcome only. The where cards of steps 3 and 6 no longer point at the block title or at where each value sits in a line. The six options of step 5 were reworded to 91 to 104 characters, with no new fact beyond the dates already in the log, so the two right ticks no longer stand out by length; the key is unchanged. No step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst."
- ]
+  "Repair round for V0-C04 (23 Dec 2026): the reading no longer says nothing legitimate executes from /tmp or /dev/shm (now rare, and worth explaining) or that a missing .bash_history is evidence of deletion (now an anomaly to explain), in the Concepts table, failure mode 2 and the recap. The done-when lines of steps 2 and 4 now state the outcome only. The where cards of steps 3 and 6 no longer point at the block title or at where each value sits in a line. The six options of step 5 were reworded to 91 to 104 characters, with no new fact beyond the dates already in the log, so the two right ticks no longer stand out by length; the key is unchanged. No step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Upgrade of 24 December 2026: a diagram, and a timeline of the guessing and the first logon shown after step 4 is answered. Written by the platform; not reviewed by a practising SOC analyst."
+ ],
+ "diagram": {
+  "title": "Following an intruder on Linux",
+  "boxes": [
+   {
+    "name": "Sign-in log",
+    "text": "Who logged in, from where and how"
+   },
+   {
+    "name": "Entry",
+    "text": "The first access that was not theirs"
+   },
+   {
+    "name": "Persistence",
+    "text": "What lets them run again or come back"
+   },
+   {
+    "name": "Processes",
+    "text": "What is running now"
+   },
+   {
+    "name": "Timeline",
+    "text": "Put the facts in order, then write them"
+   }
+  ]
+ }
 }

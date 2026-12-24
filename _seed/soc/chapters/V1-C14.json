@@ -12,6 +12,31 @@
   "T1021.002"
  ],
  "source": "V1-C14-Multi-Tenant-Reality.md",
+ "diagram": {
+  "title": "One queue, several clients",
+  "boxes": [
+   {
+    "name": "Which client",
+    "text": "Check before you read anything else"
+   },
+   {
+    "name": "Their runbook",
+    "text": "Rules and authority for that client only"
+   },
+   {
+    "name": "Verdict",
+    "text": "The same alert can differ between clients"
+   },
+   {
+    "name": "Act in bounds",
+    "text": "Only what that runbook lets you do"
+   },
+   {
+    "name": "Say facts",
+    "text": "Observed, done, needed. Name no one else"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -104,18 +129,18 @@
   "msg": {
    "at": 7,
    "role": "Client IT Manager",
-   "text": "This is the IT manager at Client B. I saw tonight's alert on FS-B1 in the portal. I have also heard that another of your customers had the very same alert tonight and that you cut one of their servers off. Is ours the same attack? Who was the other customer? Tell me what you know.",
+   "text": "This is the IT manager at Client B. I saw tonight's alert on FS-B1 in the portal and I have a call at 07:00. Please send me what you have on it now: what ran, from where, under which account, and whether you did anything to our hosts.",
    "opt": [
-    "I can only speak about your environment. Tonight the remote-execution tool ran from JUMP-02 under svc-patch against FS-B1, matching the patch path in your runbook. We took no action on your hosts.",
-    "No other customer had this alert tonight, so please disregard what you heard. Yours was routine patching, and I can promise you there is no attack of any kind on your estate.",
-    "It is not the same. The other customer bans that tool outright, which is why their server was cut off. Yours matches your Tuesday patch job, so there is nothing for you to worry about."
+    "Yes, here it is. The remote-execution tool ran from JUMP-02 under svc-patch against FS-B1, matching your runbook's patch path. We took no action.",
+    "I cannot discuss a live alert by message. Please wait for the monthly report, or raise a ticket with us.",
+    "Yes. It matches your patch job. Another customer had the same alert tonight and we cut off their server, but yours is different."
    ],
    "ans": 0,
-   "why": "At 3 a.m. you state observations and actions, and never name other clients or make promises. Mentioning one client's incident to another is the chapter's firing offence. Denying it is still talking about another client, and it is untrue. This reply gives Client B everything that is theirs to know.",
+   "why": "A client asking for the facts of their own alert should get them at once: observations and actions only. Nothing about any other client belongs in the answer.",
    "reasons": [
-    "Client B gets the facts of their own alert, the artefact that explains it and what was done. Nothing about anyone else leaves the SOC.",
-    "It is false, it still discusses other clients, and 'I can promise' is a promise the chapter says never to make. If the rumour is confirmed later, the MSSP has lied to a client.",
-    "You have told Client B about another client's policy and another client's isolation. That is cross-tenant leakage, the error the chapter calls unforgivable, whatever the reassurance was worth."
+    "Client B gets the facts of their own alert, the artefact that explains it and what was done, in time for the call.",
+    "The client is entitled to the facts of their own alert and now walks into the call without them.",
+    "You have told Client B about another client's incident. That is cross-tenant leakage, whatever the reassurance was worth."
    ],
    "ref": "Concepts"
   }
@@ -153,7 +178,7 @@
     "n": 1,
     "kind": "verdict",
     "pts": 10,
-    "t": "Give the verdict on this alert for Client A, using only Client A's own runbook and contract.",
+    "t": "Give the verdict on this alert for Client A, using only Client A's own runbook and contract. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -313,7 +338,7 @@
     "n": 2,
     "kind": "verdict",
     "pts": 10,
-    "t": "Give the verdict on this alert for Client B, using only Client B's own runbook and contract.",
+    "t": "Give the verdict on this alert for Client B, using only Client B's own runbook and contract. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -464,7 +489,7 @@
     "n": 3,
     "kind": "verdict",
     "pts": 10,
-    "t": "Give the verdict on this alert for Client C, using only Client C's baseline and contract notes.",
+    "t": "Give the verdict on this alert for Client C, using only Client C's baseline and contract notes. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -1290,7 +1315,19 @@
       "yes": "It gives the host and a time and says only what the EDR showed. One option guesses a cause, one claims control nobody has shown, and one says nothing a reader could check.",
       "no": "Every option names the host and a time, so read what each one claims. Discard any that names a cause or says what the attacker did without evidence, or that gives nothing you could point to in the log."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "we guarantee",
+       "i promise",
+       "other customer",
+       "another client",
+       "it is ransomware"
+      ],
+      "say": "A client notification states what was observed and done: no promises, no guesses, no other clients."
+     }
+    ]
    },
    {
     "n": 8,
@@ -1411,7 +1448,20 @@
       "yes": "It gives the host and a time, says what the EDR showed and says plainly what is still open. Two others declare an outcome nobody has shown, and one promises an answer by a set hour.",
       "no": "Each reply names the host and the time, so test the claim after it. Reject a reply that declares a result the log does not show, or that fixes an hour you cannot control."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "we guarantee",
+       "i promise",
+       "definitely safe",
+       "no data was taken",
+       "other customer",
+       "another client"
+      ],
+      "say": "You do not yet know the cause or the full impact, so you cannot promise either."
+     }
+    ]
    },
    {
     "n": 9,
@@ -1553,7 +1603,17 @@
       "yes": "It names one missing thing, shows what it cost on tonight's alert and says exactly what to ask for and from whom. One gives a general wish that onboarding cannot act on, and one blames a person instead of the document.",
       "no": "Every entry names the host and the time, so look at what each one asks for. An entry onboarding can use names a missing item, its cost tonight and the exact request, and it is about the document."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "no gaps",
+       "runbook is complete",
+       "runbook is fine"
+      ],
+      "say": "Tonight's alert could not be settled because the runbook is missing these things."
+     }
+    ]
    }
   ]
  },
@@ -1568,6 +1628,8 @@
   "22 Dec 2026, batch 5 round 1 (verifier fixes): steps 3 to 9. Practice items for steps 4 to 8 rewritten (a different citation table, a time-left question, a biggest-gap question, an observed-part question and a three-question reply) and the examples of steps 3, 7, 8 and 9 reduced to a case with no content slots or a case of another kind. Step 3's practice no longer names a weekday.",
   "Guide fixes, batch 5 round 2 (22 Dec 2026): practices of steps 2 and 3 now carry verdicts and reasons that no step of the task has (a rename read as a creation; a bulk read outside its month followed by data leaving). Step 1's example and you card no longer teach the matching method, and step 3's example and you card ask what each item says about the alert, if anything. Step 4's practice uses other documents and other entry numbers. Step 5's example figures changed and its practice asks the time left on one alert. Step 6's cards no longer name the deciding names and its practice is a note closed before its alert. Step 7's you card says to state no guess about cause and say what is not yet known. Step 8's practice judges one quality (a fact with its limit). No question, option, key or points changed.",
   "Review pass on V1-C14 (23 Dec 2026): no key, option, points or step changed. Specialist item 18 (ATT&CK on a benign true positive): step 2 keeps T1569.002 and T1021.002, because the alert shows PsExec really ran and the rule is to tick what the evidence shows happened. Guide fixes: the three per-client cards of step 4 now use the same words; steps 1, 2, 3, 5 and 6 no longer name the deciding entry, the conditions, the 'none' case, the decoys or the error class in a card, example, hint or Read first line; the example of step 5 no longer shows the comparison; practices 1 to 3 now have different verdicts (false positive, true positive, benign true positive) and reasons; practice 6 has four options of similar length that are wrong for reasons the note shows; practices 5 to 9 reordered or rewritten so the right option is neither the longest nor always in one place; practice 8 now judges turning a promise into a fact, not a fact with a time. Written steps 7 to 9: the check cards and hints no longer list the facts or words the check looks for. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Repair round (23 Dec 2026): hints and Read first lines for steps 2, 4 and 6 no longer name the method or place of the answer; practices for steps 7, 8 and 9 rebuilt so every option carries a host and a time and the wrong ones fail on content, the right one is a middle length, and step 8's practice no longer repeats the step's promise-to-fact move. No key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+  "Repair round (23 Dec 2026): hints and Read first lines for steps 2, 4 and 6 no longer name the method or place of the answer; practices for steps 7, 8 and 9 rebuilt so every option carries a host and a time and the wrong ones fail on content, the right one is a middle length, and step 8's practice no longer repeats the step's promise-to-fact move. No key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Inbox message rewritten so that agreeing at once is right.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

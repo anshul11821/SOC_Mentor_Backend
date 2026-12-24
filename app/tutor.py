@@ -126,7 +126,11 @@ def build_messages(chapter: dict | None, step: dict | None, answered: bool, ques
                 + [{"role": "user" if t["role"] == "learner" else "assistant", "content": t["text"]} for t in history]
                 + [{"role": "user", "content": question}])
     reading = "\n\n".join(f"## {s.get('h', '')}\n{s.get('md', '')}" for s in chapter.get("read") or [])[:READING_CHARS]
+    if d := chapter.get("diagram"):  # drawn in the reading, so the learner may ask about it
+        reading += f"\n\nDIAGRAM: {d['title']}\n" + " -> ".join(f"{b['name']}: {b['text']}" for b in d["boxes"]) + (f"\n{d['note']}" if d.get("note") else "")
     ctx = f"CHAPTER {chapter['id']}: {chapter['title']}\n\nREADING\n{reading}\n\nLAB: {chapter['lab']['title']}\n{chapter['lab'].get('brief', '')}"
+    if soc.is_extra(chapter):
+        ctx += "\n\nThis is an extra practice task: it is optional, no later task waits for it, and it does not count towards a certificate."
     if step:
         ctx += (f"\n\nTHE STEP THE LEARNER IS ON (step {step['n']}, kind {step['kind']})\n"
                 f"STEP STATE: {'answered' if answered else 'not answered'}\n{json.dumps(step, ensure_ascii=False)[:STEP_CHARS]}")

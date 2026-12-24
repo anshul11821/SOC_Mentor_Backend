@@ -30,7 +30,7 @@ SRC = SEED / "soc" / "chapters"
 KINDS = ("read", "pick", "multi", "fill", "verdict", "write", "query")
 QUERY_ROWS = (12, 60)  # a table worth searching, and one the desk can still show whole
 VERDICTS = ("TP", "BTP", "FP", "IND")
-KEY_FIELDS = ("ans", "why", "model", "must", "critical")
+KEY_FIELDS = ("ans", "why", "model", "must", "critical", "wrong", "reveal_chart")
 BLOCKS = {"alert": ("alert",), "table": ("h", "r"), "log": ("lines",), "text": ("md",)}
 TIERS = {0: "soc100", 1: "soc101"}
 LAB_POINTS = 100
@@ -42,6 +42,8 @@ TASK_REQUIRED = True
 # READ_ALLOWED off once every step has a guide and no read-and-tick step is left.
 HOW_REQUIRED = True
 READ_ALLOWED = False
+# docs/CHAPTER_CONTRACT.md "Diagram": a warning while the diagrams land; turn it on once every chapter has one.
+DIAGRAM_REQUIRED = False
 HOW_SHAPE = re.compile(r"do( where){1,3} example you( check)?")
 # docs/desk-parity/GUIDE_PATTERN.md: the practice item of a step guide, and the places a `where` card can point at.
 TRY_KINDS = {"pick": ("pick", "write", "query"), "multi": ("multi",), "fill": ("fill",), "verdict": ("verdict",)}  # practice kind -> the step kinds it serves
@@ -66,14 +68,19 @@ def validate(ch: dict, name: str) -> list[str]:
         return e
     if ch["id"] != name:
         e.append(f"id {ch['id']!r} does not match the file name {name!r}")
-    if not re.fullmatch(r"V\d-C\d\d", ch["id"]):
-        e.append("id must look like V1-C02")
+    if not re.fullmatch(r"V\d-C\d\d[A-Z]?", ch["id"]):
+        e.append("id must look like V1-C02 (an extra task: V1-C06A)")
+    # A letter on the id and extra: true go together, so a chapter put between two others can never be a counted one.
+    if not isinstance(ch.get("extra", False), bool) or soc.is_extra(ch) != ch["id"][-1:].isalpha():
+        e.append("extra must be true on a chapter whose id ends in a letter, and left out on every other")
     if TIERS.get(ch["volume"]) != ch["tier"]:
         e.append(f"tier must be {TIERS.get(ch['volume'])} for volume {ch['volume']}")
     if not isinstance(ch.get("written", []), list):
         e.append("written must be a list of strings")
     for i, sec in enumerate(ch["read"]):
         need(sec, ("h", "md"), f"read[{i}]")
+    if "diagram" in ch:
+        e += diagram_errors(ch["diagram"])
 
     lab = ch["lab"]
     if not need(lab, ("id", "title", "brief", "artifact", "steps"), "lab"):
@@ -107,6 +114,12 @@ def validate(ch: dict, name: str) -> list[str]:
                 need(b, BLOCKS[b["type"]], f"{w} {b['type']} block")
                 if b["type"] == "table" and any(len(r) != len(b.get("h", [])) for r in b.get("r", [])):
                     e.append(f"{w}: a table row does not have one cell per column")
+                if "chart" in b:
+                    e += [f"{w}: {x}" for x in (chart_errors(b["chart"], evidence(s)) if b["type"] in ("table", "log") else ["chart: only on a table or log block"])]
+        if "reveal_chart" in s:
+            e += [f"{w}: reveal_{x}" for x in chart_errors(s["reveal_chart"])]
+        if "wrong" in s:
+            e += [f"{w}: {x}" for x in wrong_errors(s)]
         if kind in ("pick", "multi", "fill", "verdict", "query") and not s.get("why"):
             e.append(f"{w}: missing why (shown after the answer is checked)")
         if kind in ("pick", "multi"):
@@ -144,6 +157,105 @@ def validate(ch: dict, name: str) -> list[str]:
         if not e:  # the leak check reads the answers, so it needs a chapter that is otherwise well formed
             e += leaks(ch)
     return e
+
+
+def diagram_errors(d: object) -> list[str]:
+    """docs/CHAPTER_CONTRACT.md "Diagram"."""
+    if not isinstance(d, dict) or not isinstance(d.get("title"), str) or not d["title"].strip() or not isinstance(d.get("boxes"), list):
+        return ["diagram: needs a title and boxes"]
+    e: list[str] = []
+    if not 3 <= len(d["boxes"]) <= 7:
+        e.append(f"diagram: 3 to 7 boxes, not {len(d['boxes'])}")
+    for i, b in enumerate(d["boxes"]):
+        for f, most in (("name", 24), ("text", 70)):
+            v = b.get(f) if isinstance(b, dict) else None
+            if not isinstance(v, str) or not v.strip() or len(v) > most:
+                e.append(f"diagram.boxes[{i}].{f}: 1 to {most} characters" + (f", it has {len(v)}" if isinstance(v, str) else ""))
+    if "note" in d and (not isinstance(d["note"], str) or not d["note"].strip()):
+        e.append("diagram.note: text, or leave it out")
+    if "\u2014" in json.dumps(d, ensure_ascii=False):
+        e.append("diagram: no em dashes")
+    return e
+
+
+# ── Charts: a second view of facts already in the step's evidence (docs/CHAPTER_CONTRACT.md "Charts") ────────────────
+
+_TIME = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?")
+
+
+def evidence(s: dict) -> str:
+    """Everything a step's data blocks say, without their charts."""
+    return json.dumps([{k: v for k, v in b.items() if k != "chart"} for b in s.get("data", []) if isinstance(b, dict)], ensure_ascii=False)
+
+
+def _in_evidence(v: object, text: str) -> bool:
+    """A time or a value as the evidence writes it, never as part of a longer one: 12 is not in 120, 3.12 or 0:12:30,
+    and 05:12 is in 05:12:44. A number is found with or without its thousands commas."""
+    v = f"{v:g}" if isinstance(v, float) else str(v)
+    plain = lambda x: re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", x)  # noqa: E731
+    rx = rf"(?<![\w.:]){re.escape(v)}(?![\w]|\.\d)" if not _TIME.fullmatch(v) else rf"(?<![\d:.]){re.escape(v)}(?!\d)"
+    return bool(re.search(rx, text, re.I) or re.search(rx.replace(re.escape(v), re.escape(plain(v))), plain(text), re.I))
+
+
+def chart_errors(c: object, seen: str | None = None) -> list[str]:
+    """`seen` is the step's evidence for a public chart: every time, value and number the chart prints must stand in it.
+    None for a reveal_chart, which is sent only after the answer and so may work something out."""
+    if not isinstance(c, dict) or c.get("kind") not in ("timeline", "bars") or not isinstance(c.get("unit"), str) or not c["unit"].strip():
+        return ["chart: needs kind (timeline or bars) and unit"]
+    e: list[str] = []
+    said: list[str] = []  # the times and values it draws
+    text = lambda o, f: isinstance(o, dict) and isinstance(o.get(f), str) and bool(o[f].strip())  # noqa: E731
+    is_time = lambda v: isinstance(v, str) and bool(_TIME.fullmatch(v))  # noqa: E731
+    if c["kind"] == "bars":
+        bars = c.get("bars")
+        if not isinstance(bars, list) or len(bars) < 2 or any(not text(b, "label") or isinstance(b.get("value"), bool)
+                                                              or not isinstance(b.get("value"), (int, float)) or b["value"] < 0 for b in bars):
+            return ["chart.bars: two or more, each with a label and a value (a number, 0 or more)"]
+        said = [b["value"] for b in bars]
+        named = bars
+    else:
+        lo, hi = c.get("from"), c.get("to")
+        if not is_time(lo) or not is_time(hi) or not lo < hi:
+            return ["chart: from and to are times on one day (HH:MM or HH:MM:SS), from before to"]
+        rows, marks = c.get("rows", []), c.get("marks", {"label": "-", "items": []})
+        items = marks.get("items") if isinstance(marks, dict) else None
+        if not isinstance(rows, list) or not isinstance(items, list) or not (rows or items):
+            return ["chart: a timeline needs rows, or marks with a label and items"]
+        if not text(marks, "label"):
+            e.append("chart.marks: missing label")
+        for i, r in enumerate(rows):
+            if not text(r, "label") or not is_time(r.get("from")) or not is_time(r.get("to")) or not lo <= r["from"] <= r["to"] <= hi:
+                e.append(f"chart.rows[{i}]: a label, and from and to as times inside the chart's own")
+            else:
+                said += [r["from"], r["to"]]
+        for i, m in enumerate(items):
+            if not text(m, "label") or not is_time(m.get("at")) or not lo <= m["at"] <= hi:
+                e.append(f"chart.marks.items[{i}]: a label, and at as a time inside the chart's own")
+            else:
+                said.append(m["at"])
+        if any(isinstance(m, dict) and m.get("hollow") for m in items) and not (text(marks, "hollowMeans") or text(c, "hollowMeans")):
+            e.append("chart: a hollow mark needs hollowMeans, the words that say what it stands for")
+        named = [x for x in rows + items if isinstance(x, dict)]
+    if "\u2014" in json.dumps(c, ensure_ascii=False):
+        e.append("chart: no em dashes")
+    if seen is not None:
+        # ponytail: a number inside a label or a note is held to the same rule, so a count nobody was given is refused
+        # wherever it is printed. A number written as a word is not seen.
+        said += [t.strip(".,:;()'\"") for x in named for f in ("label", "note") for t in str(x.get(f) or "").split() if re.search(r"\d", t)]
+        e += [f"chart: {v} is not in this step's evidence (a chart that works something out goes in reveal_chart)"
+              for v in dict.fromkeys(said) if not _in_evidence(v, seen)]
+    return e
+
+
+def wrong_errors(s: dict) -> list[str]:
+    """docs/CHAPTER_CONTRACT.md "Steps": the phrases that say the opposite of the method. The model answer may hold none."""
+    ws = s["wrong"]
+    if s.get("kind") != "write" or not isinstance(ws, list) or not ws or any(
+            not isinstance(g, dict) or not isinstance(g.get("any"), list) or not g["any"] or any(not isinstance(p, str) or not p.strip() for p in g["any"])
+            or not isinstance(g.get("say"), str) or not g["say"].strip() for g in ws):
+        return ["wrong: only on a write step, a list of {any: [phrases], say: one sentence}"]
+    e = ["wrong: no em dashes"] if "\u2014" in json.dumps(ws, ensure_ascii=False) else []
+    return e + [f"wrong: the model answer is marked down by its own list ({x!r})" for x in soc.contradicts(str(s.get("model") or ""), ws)]
 
 
 def query_errors(s: dict) -> list[str]:
@@ -402,7 +514,10 @@ def _answers(s: dict) -> list[tuple[str, str]]:
 def leaks(ch: dict) -> list[str]:
     """Every place a learner-visible help or task text states an answer, naming the step and the field. The step's own
     help (o, help.*, src[].find) is checked against that step; the task's text against every step (the message's text
-    only against the steps not yet answered when it arrives); and the best reply against all of it."""
+    only against the steps not yet answered when it arrives); and the best reply against all of it.
+    The diagram is checked against every step for an option, a technique, a search or a value (a host, a time); not for
+    a word the reading itself teaches ("true positive", "contain", "spraying"), so a reviewer still reads each diagram
+    beside its lab. A chart is checked against its own step for what the step's evidence does not already say."""
     e: list[str] = []
     t = ch.get("task") or {}
     m = t.get("msg") or {}
@@ -411,7 +526,8 @@ def leaks(ch: dict) -> list[str]:
     always += [(f"task.subs[{i}].name", x.get("name")) for i, x in enumerate(t.get("subs") or [])]
     always += [(f"task.krs[{i}].t", x.get("t")) for i, x in enumerate(t.get("krs") or [])]
     msg = [("task.msg.text", m.get("text")), ("task.msg.ref", m.get("ref"))] + [(f"task.msg.opt[{i}]", x) for i, x in enumerate(m.get("opt") or [])]
-    helps: list[tuple[str, object]] = []
+    drawn = [(f"diagram.{'.'.join(map(str, at))}", v) for at, v in _at(ch.get("diagram"))]
+    helps: list[tuple[str, object]] = drawn[:]
     for s in ch["lab"]["steps"]:
         h = s.get("help") or {}
         own = [("o", s.get("o"))] + [(f"help.{f}", h.get(f)) for f in ("why", "h1", "h3")]
@@ -421,7 +537,15 @@ def leaks(ch: dict) -> list[str]:
         if isinstance(how.get("try"), dict):  # the practice item's question, data, options, key and reasons
             own.append(("how.try", _try_text(how["try"])))
         helps += [(f"step {s['n']} {f}", v) for f, v in own]
+        charts = [(f"data[{i}].chart.{'.'.join(map(str, at))}", v) for i, b in enumerate(s.get("data") or []) for at, v in _at(b.get("chart"))]
         for what, needle in _answers(s):
+            shown = [] if _found(needle, evidence(s)) else charts
+            taught = what in ("the verdict code", "the verdict's name", "a required phrase") or (s["kind"] == "fill" and not re.search(r"[\d._:/\\@%-]", needle))
+            if not taught:
+                shown = shown + drawn
+            for f, v in shown:
+                if _found(needle, v):
+                    e.append(f"step {s['n']}: {f} gives away its answer ({what}: {needle!r})")
             for f, v in own:
                 if isinstance(v, str) and _found(needle, v):
                     e.append(f"step {s['n']}: {f} gives away the answer ({what}: {needle!r})")
@@ -434,6 +558,15 @@ def leaks(ch: dict) -> list[str]:
             if isinstance(v, str) and best in _norm(v):
                 e.append(f"task.msg: {f} contains the best reply")
     return e
+
+
+def _at(o: object, at: tuple = ()):
+    """(path, text) of every string inside a chart or a diagram."""
+    if isinstance(o, str):
+        yield at, o
+    elif isinstance(o, (dict, list)):
+        for k, v in (o.items() if isinstance(o, dict) else enumerate(o)):
+            yield from _at(v, (*at, k))
 
 
 def split(ch: dict) -> tuple[dict, dict]:
@@ -510,7 +643,7 @@ def org_errors(name: str, ch: dict, m: dict | None = None, clients: dict | None 
             e.append(f"{w}: the renamed chapter does not read back to the chapter as written (two terms share a form, or one of the new forms is already in the chapter)")
         e += [f"{w}: {x.group(0)!r} still names the chapter's own client, in {s[max(0, x.start() - 30):x.end() + 30]!r}"
               for s in soc._strings(out) for pat in org_left(m, cfg) for x in re.finditer(pat, s, re.I)]
-        e += [f"{w}: {x}" for x in leaks(out)]
+        e += [f"{w}: {x}" for x in leaks(out) + (diagram_errors(out["diagram"]) if "diagram" in out else [])]  # a longer name must still fit its box
         pub, ks = split(out)
         for n, key in ks.items():
             step = next((s for s in pub["lab"]["steps"] if str(s["n"]) == n), None)
@@ -549,9 +682,12 @@ def load(name: str) -> dict:
 
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--check") + 1 :] if "--check" in argv else None
+    if only == []:
+        print("--check needs a chapter id, such as V1-C06")
+        return 2
     names = only or sorted(p.stem for p in SRC.glob("V*-C*.json"))
     bad = 0
-    content, keys, written, no_task = {}, {}, [], []
+    content, keys, written, no_task, no_diagram = {}, {}, [], [], []
     for name in names:
         try:
             ch = load(name)
@@ -565,6 +701,10 @@ def main(argv: list[str]) -> int:
             no_task.append(name)
             if TASK_REQUIRED:
                 errs.append("no task block (docs/TASKS.md section 2)")
+        if "diagram" not in ch:
+            no_diagram.append(name)
+            if DIAGRAM_REQUIRED:
+                errs.append("no diagram (docs/CHAPTER_CONTRACT.md)")
         for err in errs:
             print(f"{name}: {err}")
         bad += bool(errs)
@@ -593,6 +733,8 @@ def main(argv: list[str]) -> int:
         bad += bool(errs)
     if no_task and not TASK_REQUIRED:
         print(f"warning: {len(no_task)} chapter(s) have no task block yet (docs/TASKS.md): {' '.join(no_task)}")
+    if no_diagram and not DIAGRAM_REQUIRED:
+        print(f"warning: {len(no_diagram)} chapter(s) have no diagram yet (docs/CHAPTER_CONTRACT.md): {' '.join(no_diagram)}")
     if bad:
         print(f"{bad} of {len(names) + (g is not None)} file(s) failed")
         return 1

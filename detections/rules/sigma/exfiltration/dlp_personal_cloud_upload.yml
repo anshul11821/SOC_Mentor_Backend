@@ -1,0 +1,27 @@
+# Chapter: V1-C10 Insider and Data Movement (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: 'DLP: Upload to Personal Cloud or Webmail'
+id: 8c4abe66-5f77-4ebb-b938-f0af580f7c33
+status: experimental
+description: Detects a DLP-observed upload or send to a personal cloud storage, personal webmail or consumer file-sharing destination
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  category: dlp
+  product: dlp
+detection:
+  selection:
+    Action:
+    - upload
+    - send
+    DestinationCategory:
+    - personal-cloud-storage
+    - personal-webmail
+    - file-sharing-consumer
+  condition: selection
+falsepositives:
+- Staff sending their own non-work files; approved exceptions with a ticket
+level: medium

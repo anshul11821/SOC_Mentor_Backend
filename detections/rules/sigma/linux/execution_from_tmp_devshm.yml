@@ -1,0 +1,30 @@
+# Chapter: V0-C04 Linux in One Sitting (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Execution From /tmp or /dev/shm
+id: d2a099d8-1ca1-489d-bd51-8cb65a1c67f7
+status: experimental
+description: Detects a process whose binary lives in /tmp or /dev/shm; nothing legitimate executes from either
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1059.004
+- attack.t1036.005
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    Image|startswith:
+    - /tmp/
+    - /dev/shm/
+  filter_pkgmgr:
+    ParentImage|endswith:
+    - /dpkg
+    - /rpm
+  condition: selection and not filter_pkgmgr
+falsepositives:
+- Package maintainer scripts unpacked to /tmp (filtered by parent)
+- Build or test harnesses that execute from /tmp (baseline per tenant)
+level: high

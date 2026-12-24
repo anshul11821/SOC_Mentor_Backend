@@ -1,0 +1,22 @@
+# Chapter: V1-C09 Web and Edge (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Web Tier Host Connects to a Never-Seen Destination
+id: 0a1ca080-f7b3-462c-a9d0-af4cd84a3af9
+status: experimental
+description: Detects the first-ever outbound destination for a web-tier host
+x_not_run: needs a per-host first-seen baseline; statistical (V3-C14 pattern)
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.command_and_control
+- attack.t1071.001
+logsource:
+  category: network_connection
+detection:
+  selection:
+    Initiated: 'true'
+    DestinationPort: 443
+  condition: selection
+falsepositives:
+- New legitimate update or API endpoints
+level: high

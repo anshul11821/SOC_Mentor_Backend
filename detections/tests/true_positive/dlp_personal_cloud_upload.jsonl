@@ -1,0 +1,3 @@
+{"User": "m.haddad", "Action": "upload", "DestinationCategory": "personal-cloud-storage", "DestinationApp": "PersonalDrive", "FileCount": 212, "Host": "SAC-WS-031"}
+{"User": "d.cole", "Action": "send", "DestinationCategory": "personal-webmail", "DestinationApp": "WebMail", "FileCount": 1, "Host": "SAC-WS-044"}
+{"User": "a.farah", "Action": "upload", "DestinationCategory": "file-sharing-consumer", "DestinationApp": "QuickShare", "FileCount": 9, "Host": "SAC-WS-012"}

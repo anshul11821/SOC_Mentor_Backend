@@ -165,7 +165,7 @@ def maps() -> dict[str, dict]:
 def pairs(cid: str, label: str | None) -> dict[str, str] | None:
     """The chapter's forms -> this client's forms. None when there is nothing to swap: the chapter has no term file,
     the client is the chapter's own, or the file has no complete list for this client."""
-    m = _file(cid) if re.fullmatch(r"V\d-C\d\d", cid) else None
+    m = _file(cid) if re.fullmatch(r"V\d-C\d\d[A-Z]?", cid) else None
     if not m or not label or label == m["native"] or any(label not in v for v in m["terms"].values()):
         return None
     return {t: v[label] for t, v in m["terms"].items()}

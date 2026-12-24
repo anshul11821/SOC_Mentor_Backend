@@ -1,0 +1,4 @@
+{"EventID": 7045, "Provider_Name": "Service Control Manager", "ServiceName": "Spooler2", "ImagePath": "C:\\Windows\\System32\\spoolsv.exe", "Computer": "WIN-FIN-014.corp.example"}
+{"EventID": 7045, "Provider_Name": "Service Control Manager", "ServiceName": "WinDefend", "ImagePath": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.2401\\MsMpEng.exe", "Computer": "WIN-MKT-007.corp.example"}
+{"EventID": 7045, "Provider_Name": "Service Control Manager", "ServiceName": "AcmeAgent", "ImagePath": "C:\\Program Files\\Acme\\agent.exe", "Computer": "WIN-HR-031.corp.example"}
+{"EventID": 7036, "Provider_Name": "Service Control Manager", "ServiceName": "UpdateSvc", "ImagePath": "C:\\Users\\p.novak\\AppData\\Local\\Temp\\update.exe", "Computer": "WIN-MKT-007.corp.example"}

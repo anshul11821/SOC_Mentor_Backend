@@ -24,9 +24,10 @@ def seed(sid: str, verdicts: str, handover: dict | None = None) -> dict:
     rows = [{"T": ("TP", "P1"), "B": ("BTP", "P4"), "F": ("FP", "P4")}[v] for v in verdicts]
     refs = [f"{sid}-{n:02d}" for n in range(1, len(rows) + 1)]
     return {"id": sid, "client": {"name": f"Client of {sid}"},
-            "alerts": [{"ref": r, "alert": {"id": f"id-{r}", "rule": {"description": f"alert {r}"}, "data": {"verdict": "clean", "reason": "policy"}}} for r in refs],
+            "alerts": [{"ref": r, "alert": {"id": f"id-{r}", "timestamp": f"2027-01-18T01:{n:02d}:36.500+0000", "rule": {"description": f"alert {r}"}, "data": {"verdict": "clean", "reason": "policy"}}} for n, r in enumerate(refs, 1)],
             "key": {r: {"id": f"id-{r}", "verdict": v, "priority": p, "cause": CAUSE[v], "step": "Chain step 1" if v == "TP" else None,
-                        "reason": f"WHY-{r}", "evidence": f"EVID-{r}"} for r, (v, p) in zip(refs, rows)}} | ({"handover": handover} if handover else {})
+                        "reason": f"WHY-{r}", "evidence": f"EVID-{r}"} for r, (v, p) in zip(refs, rows)}} | (
+                {"handover": handover, "story": {"title": f"TOLD-{sid}", "events": {r: f"TOLD-{r}" for r, v in zip(refs, verdicts) if v == "T"}}} if handover else {})
 
 
 HAND = {"hosts": ["mnl-ws-01"], "users": ["maria.santos"], "watch": ["203.0.113.58", "forwarding rule", "svc_crm"]}
@@ -39,7 +40,7 @@ ITEMS = [build_queues._item("TQ1", "practice", "Queue 1", 1, "week", None, None,
 PUB, KEYS = build_queues.split(SEEDS, ITEMS, {})
 NOTE = ("Handover for the next shift. I escalated {ref} as a true positive: the account maria.santos signed in from 203.0.113.58 and a "
         "forwarding rule was added to her mailbox. Please keep watching that address and the mailbox, and call the client contact if it signs in again today.")
-SECRETS = ("WHY-", "EVID-", "k_verdict", "k_priority", "k_cause", "k_reason", "k_evidence", "k_step", '"must"', '"handover"', "Chain step")
+SECRETS = ("WHY-", "EVID-", "k_verdict", "k_priority", "k_cause", "k_reason", "k_evidence", "k_step", "k_also", "k_story", "TOLD-", '"must"', '"handover"', "Chain step")
 
 
 @pytest.fixture(autouse=True)
@@ -245,7 +246,7 @@ def test_a_missed_high_severity_true_positive_fails_the_exam_at_95_percent_and_t
     r = send(h, p, sheet(p, but={"L1A-01": ["BTP", "P1", "hostile"]}), "L1")
     rev = r.json()["review"]
     assert (rev["accuracy"], rev["right"], rev["hostile"], rev["cause"], rev["total"], rev["passed"], rev["missed_count"]) == (95, 19, 19, 20, 20, False, 1)
-    assert (rev["rules"], rev["pass_rule"]) == (2, queues.PASS_RULE["exam"])
+    assert (rev["rules"], rev["pass_rule"], rev["story"]) == (3, queues.PASS_RULE["exam"], None)
     # The reasons, one row a condition, exact: 19 of 20 meets the 95%, the miss is what failed it.
     assert rev["conditions"] == [{"key": "hostile", "ok": True, "got": 19, "of": 20, "needs": 95}, {"key": "cause", "ok": True, "got": 20, "of": 20, "needs": 80},
                                  {"key": "missed", "ok": False, "got": 1, "of": None, "needs": 0}]
@@ -378,29 +379,100 @@ def test_the_handover_note_check_accepts_a_good_note_and_rejects_an_empty_one():
     day = rev["parts"][0]
     assert r.json()["next_part"] == 2 and (rev["score"], rev["passed"]) == (None, None) and (day["score"], day["accuracy"], day["missed_count"]) == (100, 100, 0)
     assert (day["note"]["note_points"], day["note"]["short"]) == (500, False)
-    # The same chain runs through all three days, so no day's key is shown until day 3 is in.
-    assert rev["held"] == queues.HELD["capstone"] and day["sets"] is None and day["missed"] is None and day["note"]["covered"] is None and day["note"]["must"] is None
+    # The same chain runs through all three days and through every attempt, so no key and no story of it is shown yet.
+    assert rev["held"] == queues.HELD["capstone"] and rev["story"] is None and day["sets"] is None and day["missed"] is None and day["note"]["covered"] is None and day["note"]["must"] is None
     assert not [s for s in SECRETS if s in r.text.replace('"must":null', "")]
     # Day 2 opens with its own alerts only. A long note that names none of the facts earns 0 of the 500.
     p = c.get("/me/queues/CAP", headers=h).json()["paper"]
     assert (p["part"], p["parts_done"], [s["id"] for s in p["sets"]]) == (2, [1], ["CAP2"])
     r = send(h, p, sheet(p), "CAP", note="word " * 45)
     assert r.json()["review"]["parts"][1]["note"]["note_points"] == 0 and r.json()["review"]["parts"][1]["score"] == 38  # 300 of 800
-    # Day 3: the right facts in under 40 words earn 0 too. The attempt is now marked and every day's key opens.
+    # Day 3: the right facts in under 40 words earn 0 too. The attempt is marked and not passed, so with attempts left the
+    # score and the counts are shown and the key is not (rules 3, spec M).
     p = c.get("/me/queues/CAP", headers=h).json()["paper"]
     r = send(h, p, sheet(p), "CAP", note="CAP3-03 maria.santos 203.0.113.58")
     rev, q = r.json()["review"], r.json()["queue"]
-    assert r.json()["next_part"] is None and rev["held"] is None and [d["note"]["short"] for d in rev["parts"]] == [False, False, True]
+    assert r.json()["next_part"] is None and rev["held"] == queues.HELD["capstone"] and [d["note"]["short"] for d in rev["parts"]] == [False, False, True]
     # 900 alert points and 500 of 1,500 note points: 1,400 of 2,400 is 58%, under the 80% bar.
     assert (rev["score"], rev["passed"], rev["accuracy"], rev["right"], rev["total"]) == (58, False, 100, 9, 9)
-    assert rev["parts"][0]["note"]["covered"] == [True, True, True] and rev["parts"][1]["note"]["covered"] == [False, False, False]
-    assert rev["parts"][0]["note"]["must"][0] == ["CAP1-01", "id-CAP1-01"] and rev["parts"][2]["sets"][0]["alerts"][2]["reason"] == "WHY-CAP3-03"
+    assert not [s for s in SECRETS if s in r.text.replace('"must":null', "")] and (rev["story"], rev["missed"], rev["missed_count"]) == (None, None, 0)
+    assert [x["key"] for x in rev["conditions"]] == ["points", "missed"]
     assert (q["attempts_used"], q["attempts_left"], q["best_score"], q["passed"]) == (1, 2, 58, False)
     # A second attempt with a good note every day passes; the best is kept.
     for n in (1, 2, 3):
         p = start(h, "CAP")
         r = send(h, p, sheet(p), "CAP", note=NOTE.format(ref=f"CAP{n}-0{n}"))
     assert (r.json()["review"]["score"], r.json()["review"]["passed"], r.json()["queue"]["best_score"], r.json()["queue"]["passed"]) == (100, True, 100, True)
+    # The pass opens the answers of every attempt, the first one's too, and with them the attack told day by day.
+    rev = c.get("/me/queues/CAP/attempts/1", headers=h).json()["review"]
+    assert rev["held"] is None and rev["parts"][0]["note"]["covered"] == [True, True, True] and rev["parts"][1]["note"]["covered"] == [False, False, False]
+    assert rev["parts"][0]["note"]["must"][0] == ["CAP1-01", "id-CAP1-01"] and rev["parts"][2]["sets"][0]["alerts"][2]["reason"] == "WHY-CAP3-03"
+    assert rev["story"] == r.json()["review"]["story"] == [
+        {"day": n, "title": f"TOLD-CAP{n}", "total": 3, "events": [{"ref": f"CAP{n}-0{n}", "pos": n, "time": f"01:0{n}", "text": f"TOLD-CAP{n}-0{n}"}]} for n in (1, 2, 3)]
+
+
+def test_the_capstone_answers_open_on_the_last_attempt_and_an_older_attempt_keeps_its_promise():
+    h, email = account()
+
+    def shift() -> dict:
+        for n in (1, 2, 3):
+            p = start(h, "CAP")
+            if p["attempt"] == 1 and n == 1:  # as an attempt started before rules 3 is stored
+                con = raw()
+                con.execute("UPDATE results SET detail = json_set(detail, '$.rules', 2) WHERE kind = 'soc_queue' AND key = 'CAP#1' AND user_id = (SELECT id FROM users WHERE email = ?)", (email,))
+                con.commit()
+                con.close()
+            r = send(h, p, sheet(p, "wrong"), "CAP", note="word " * 45)
+            if n < 3:
+                assert r.json()["review"]["held"] == (queues.HELD_2 if p["attempt"] == 1 else queues.HELD["capstone"])
+        return r.json()["review"]
+
+    first = shift()  # it was told its answers open after day 3, so they do
+    assert (first["rules"], first["passed"], first["held"], len(first["story"])) == (2, False, None, 3) and first["missed"] == ["CAP1-01", "CAP2-02", "CAP3-03"]
+    second = shift()
+    assert (second["rules"], second["passed"], second["held"], second["missed"], second["missed_count"]) == (3, False, queues.HELD["capstone"], None, 3)
+    assert second["story"] is None and all(p["sets"] is None for p in second["parts"])
+    assert shift()["held"] is None  # the last attempt is used
+    assert c.get("/me/queues/CAP/attempts/2", headers=h).json()["review"]["missed"] == ["CAP1-01", "CAP2-02", "CAP3-03"]
+
+
+def test_a_second_cause_is_marked_right_and_shown_only_in_the_review(monkeypatch):
+    monkeypatch.setattr(build_queues, "ALSO_CAUSE", {"TQ1-02": ("business_normal", "noisy_rule"), "TQ1-01": ("scanner", "noisy_rule")})  # the second does not fit its key
+    pub, keys = build_queues.split(SEEDS, ITEMS, {})
+    assert "k_also_cause" not in json.dumps(pub)
+    monkeypatch.setattr(queues, "keys", lambda: keys)
+    h, _ = account()
+    r = start(h)
+    rev = send(h, r, sheet(r, but={"TQ1-02": ["BTP", "P4", "noisy_rule"], "TQ1-03": ["BTP", "P4", "noisy_rule"]})).json()["review"]
+    got = rev["parts"][0]["sets"][0]["alerts"]
+    assert got[1]["right"] == [True] * 3 and got[1]["key"]["also_cause"] == "noisy_rule" and "also_cause" not in got[0]["key"]
+    assert got[2]["right"][2] is False
+
+
+def test_a_changed_alert_never_reaches_an_attempt_made_before_it(monkeypatch):
+    """An edition (build_queues.EDITIONS) keeps the references and changes one alert. A stored attempt, finished or open,
+    reads the alerts it was made on; the next attempt gets the edition and records it."""
+    h, email = account()
+    old = start(h, "L1")
+    monkeypatch.setitem(build_queues.EDITIONS, "L1BX", ("L1B", "L1B-02"))
+    new = json.loads(json.dumps(SEEDS["L1B"])) | {"id": "L1BX"}
+    new["alerts"][1]["alert"]["rule"]["description"] = "the changed alert"
+    new["key"]["L1B-02"] |= {"verdict": "TP", "priority": "P2", "cause": "hostile", "reason": "WHY-CHANGED"}
+    items = json.loads(json.dumps(ITEMS))
+    items[3]["parts"][0]["now"] = ["L1A", "L1BX"]
+    pub, keys = build_queues.split(SEEDS | {"L1BX": new}, items, {})
+    assert keys["L1BX"]["alerts"]["L1B-02"]["k_also"] == "P1" and not [r for s, ks in keys.items() for r, k in ks["alerts"].items() if "k_also" in k and s != "L1BX"]
+    monkeypatch.setattr(queues, "public", lambda: pub)
+    monkeypatch.setattr(queues, "keys", lambda: keys)
+    monkeypatch.setitem(SEEDS, "L1BX", new)
+    p = start(h, "L1")
+    assert p["attempt"] == old["attempt"] and p["sets"] == old["sets"]  # the sitting that was open is untouched
+    send(h, p, sheet(p, "wrong"), "L1")
+    p = start(h, "L1")
+    assert [s["id"] for s in p["sets"]] == ["L1A", "L1BX"] and p["sets"][1]["alerts"][1]["alert"]["rule"]["description"] == "the changed alert"
+    assert send(h, p, sheet(p), "L1").json()["review"]["score"] == 100
+    ids = [[s["id"] for s in c.get(f"/me/queues/L1/attempts/{n}", headers=h).json()["review"]["parts"][0]["sets"]] for n in (1, 2)]
+    assert ids == [["L1A", "L1B"], ["L1A", "L1BX"]]
 
 
 def test_a_missed_high_severity_true_positive_fails_the_capstone_whatever_the_points():
@@ -414,7 +486,8 @@ def test_a_missed_high_severity_true_positive_fails_the_capstone_whatever_the_po
 
     # Day 2's true positive closed as benign, everything else right: 2,340 of 2,400 points (98%) and not passed.
     got = shift({"CAP2-02": ["BTP", "P1", "hostile"]})
-    assert (got["review"]["score"], got["review"]["missed"], got["review"]["passed"], got["review"]["pass_rule"]) == (98, ["CAP2-02"], False, queues.PASS_RULE["capstone"])
+    assert (got["review"]["score"], got["review"]["missed_count"], got["review"]["passed"], got["review"]["pass_rule"]) == (98, 1, False, queues.PASS_RULE["capstone"])
+    assert got["review"]["missed"] is None  # how many, not which: the retake is the same alerts
     assert got["review"]["conditions"] == [{"key": "points", "ok": True, "got": 2340, "of": 2400, "needs": 80}, {"key": "missed", "ok": False, "got": 1, "of": None, "needs": 0}]
     assert (got["queue"]["best_score"], got["queue"]["passed"]) == (98, False)
     # Nothing missed and every priority wrong: 2,220 points (92%), a pass. The best kept is the pass, not the higher score.
@@ -527,12 +600,34 @@ def test_the_real_sets_are_valid_and_build_without_a_key_in_the_public_file(monk
     # A full key answers every real queue at 100, and each capstone day's own facts make a full-marks note. (The
     # practice queues here are the items' own sets, TQ1 and TQ2; test_orgs.py answers every client's set.)
     for q in pub["items"].values():
-        for part in q["parts"]:
-            ans = {ref: [k["k_verdict"], k["k_priority"], k["k_cause"]] for s in part["sets"] for ref, k in keys[s]["alerts"].items()}
-            note = " ".join(g[0] for g in keys[part["sets"][0]]["note"]["must"]) + " word" * 40 if part["note"] else ""
+        for part, sets in [(p, s) for p in q["parts"] for s in (p["sets"], p.get("now", p["sets"]))]:
+            ans = {ref: [k["k_verdict"], k["k_priority"], k["k_cause"]] for s in sets for ref, k in keys[s]["alerts"].items()}
+            note = " ".join(g[0] for g in keys[sets[0]]["note"]["must"]) + " word" * 40 if part["note"] else ""
             monkeypatch.setattr(queues, "keys", lambda: keys)  # the fixture's sample keys are swapped for the real ones here
-            m = queues.mark(part, part["sets"], ans, note)
+            m = queues.mark(part, sets, ans, note)
             assert m["points"] == m["max"] and m["right"] == m["total"] and m["missed"] == [], (q["id"], part["n"])
+
+
+@pytest.mark.skipif(any(not (REAL_SEEDS / f"{s}.json").exists() for s in build_queues.SETS), reason="the seed files are not all built")
+def test_the_ai_cases_are_one_changed_alert_a_set_and_claim_no_proof_of_a_voice():
+    seeds = {s: json.loads((REAL_SEEDS / f"{s}.json").read_text(encoding="utf-8")) for s in build_queues.SETS}
+    pub, keys = build_queues.split(seeds)
+    assert [p["now"] for q in ("CAP", "L1") for p in pub["items"][q]["parts"] if "now" in p] == [["CAP2R2"], ["CAP3R2"], ["L1AR2", "L1BR2"]]
+    tps = lambda s: [r for r, k in keys[s]["alerts"].items() if k["k_verdict"] == "TP"]  # noqa: E731
+    assert [len(tps(s)) for s in ("CAP1", "CAP2R2", "CAP3R2", "L1AR2", "L1BR2")] == [3, 4, 4, 3, 3]
+    # Each day tells every true positive once, in order, and the chain's steps run 1 to 11 across the three days.
+    assert all([r for r, k in keys[s]["alerts"].items() if "k_story" in k] == tps(s) for s in build_queues.CAPS)
+    assert [keys[s]["alerts"][r]["k_step"] for s in ("CAP1", "CAP2R2", "CAP3R2") for r in tps(s)] == [f"Chain step {n}" for n in range(1, 12)]
+    # The two Copilot alerts differ where the evidence is, the address, and not in the rule.
+    a, b = (x["alert"] for x in seeds["CAP3R2"]["alerts"][18:20])
+    assert a["rule"] | {"firedtimes": 2} == b["rule"] and a["data"]["office365"]["ClientIP"] == "192.0.2.20" and b["data"]["office365"]["ClientIP"] == "198.51.100.73"
+    # No key says a voice was cloned.
+    for sid, ref in (("CAP2R2", "CAP2-25"), ("TQ1EB", "TQ1EB-09")):
+        assert "cannot show" in keys[sid]["alerts"][ref]["k_reason"], ref
+    # An edition that touches anything else is refused.
+    bad = json.loads(json.dumps(seeds["L1BR2"]))
+    bad["key"]["L1B-03"]["priority"] = "P2"
+    assert "L1BR2: every alert" in " ".join(build_queues.cross(seeds | {"L1BR2": bad}))
 
 
 @pytest.mark.skipif(not (OUT / "TQ1").is_dir(), reason="tools/range/out is not here (a deployed backend has no tools/)")

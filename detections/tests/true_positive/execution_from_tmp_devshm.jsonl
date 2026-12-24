@@ -1,0 +1,3 @@
+{"Image": "/tmp/.X11/kworker", "ParentImage": "/usr/sbin/cron", "CommandLine": "/tmp/.X11/kworker --donate-level 1", "User": "deploy", "Computer": "apex-build-01"}
+{"Image": "/dev/shm/a.out", "ParentImage": "/bin/bash", "CommandLine": "/dev/shm/a.out", "User": "www-data", "Computer": "apex-web-02"}
+{"Image": "/tmp/xmrig", "ParentImage": "/bin/sh", "CommandLine": "/tmp/xmrig -o pool.example:3333", "User": "deploy", "Computer": "apex-db-01"}

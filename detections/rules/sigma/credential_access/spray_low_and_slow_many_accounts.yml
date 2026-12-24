@@ -1,0 +1,24 @@
+# Chapter: V1-C08 Credential Attacks (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: 'Password Spray: Few Failures Across Many Accounts'
+id: 2f8cb92e-3762-456b-a10b-0cab7b8af01e
+status: experimental
+description: Detects one failure pattern spread across many accounts at low per-account counts
+x_not_run: needs aggregation (distinct accounts per window); threshold 100 is a placeholder
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.credential_access
+- attack.t1110.003
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection:
+    ResultType: '50126'
+  timeframe: 1h
+  condition: selection | count(UserPrincipalName) > 100
+falsepositives:
+- Help-desk password-reset storms look spray-shaped
+- Mass password expiry events
+level: medium

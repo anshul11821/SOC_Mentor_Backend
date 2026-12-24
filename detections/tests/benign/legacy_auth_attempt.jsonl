@@ -1,0 +1,4 @@
+{"UserPrincipalName": "s.mendez@globalconnect.example", "ClientAppUsed": "Browser", "ResultType": "0", "IPAddress": "198.51.100.23"}
+{"UserPrincipalName": "c.mensah@globalconnect.example", "ClientAppUsed": "Mobile Apps and Desktop clients", "ResultType": "0", "IPAddress": "203.0.113.88"}
+{"UserPrincipalName": "r.gupta@globalconnect.example", "ClientAppUsed": "Exchange ActiveSync", "ResultType": "0", "IPAddress": "192.0.2.60"}
+{"UserPrincipalName": "j.varga@globalconnect.example", "ClientAppUsed": "Browser", "ResultType": "50126", "IPAddress": "192.0.2.77"}

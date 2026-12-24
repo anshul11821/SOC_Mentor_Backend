@@ -1,0 +1,28 @@
+# Chapter: V1-C11A When the Assistant Takes Orders From a Document (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: AI Assistant Sends Data to an Address Not on the Approved List
+id: faf72b24-a56f-5c5e-9335-5de4a2a3745f
+status: experimental
+description: Detects a request that carries data from the company's own AI assistant to a web address its owner has not approved. Injected text in a document or page is one cause
+author: SOC Operator Program
+date: 2026/12/24
+tags:
+- attack.execution
+- attack.exfiltration
+- attack.t1698
+- attack.t1700
+logsource:
+  category: application
+  product: ai_assistant
+detection:
+  selection:
+    Action: web_request
+    Method:
+    - POST
+    - PUT
+    BytesSent|gt: 0
+    DestinationApproved: false
+  condition: selection
+falsepositives:
+- A new service that IT connected before the approved list was updated; look for the change record
+level: high

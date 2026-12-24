@@ -14,6 +14,31 @@
   "T1547"
  ],
  "source": "V1-C07-Malware-Execution.md",
+ "diagram": {
+  "title": "A script on an endpoint",
+  "boxes": [
+   {
+    "name": "Parent",
+    "text": "What started the process"
+   },
+   {
+    "name": "Command",
+    "text": "What it was told to do"
+   },
+   {
+    "name": "Effects",
+    "text": "Files, registry keys, connections"
+   },
+   {
+    "name": "Prevalence",
+    "text": "How many hosts do this, and since when"
+   },
+   {
+    "name": "Decide",
+    "text": "Verdict, escalation and any tuning"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -25,7 +50,7 @@
   },
   {
    "h": "Concepts",
-   "md": "**Process ancestry is your primary instrument** (T2.1, now weaponised). The questions in order: *what spawned it* (Office/browser/PDF reader spawning script engines is presumptively hostile; services.exe spawning them is presumptively operational) · *what's the full chain* (three generations minimum: the parent may itself be a child of something damning) · *what did it spawn and touch* (children, file writes, registry sets, network: the reconstruction step from T6.1).\n\n**LOLBins: presence is never the verdict.** `rundll32`, `regsvr32`, `mshta`, `certutil`, `wmic`, `msiexec` all have daily legitimate work. The triage weight sits in the *arguments and origins*: `certutil -urlcache -f http://...` (downloading) vs certificate maintenance; `rundll32` loading from `System32` vs from `ProgramData`/`Temp`/user profile; `regsvr32 /i:http://...` (scriptlet fetch) vs local COM registration. Learn argument patterns, not binary names.\n\n**Signed doesn't mean safe; unsigned doesn't mean malicious.** Signature verdicts: valid-and-expected (baseline), valid-but-*abused* (attackers ship signed-but-vulnerable drivers and use signed interpreters: the signature verdicts the *file*, not the *use*), invalid/revoked (strong signal), unsigned (context decides: half of enterprise line-of-business software is unsigned).\n\n**Reading a sandbox report without being fooled.** Sandbox says *what the file did in the sandbox*. Traps: evasive samples detect analysis and sleep (clean report ≠ clean file); short runtimes miss delayed detonation; environment mismatches (sample needs a DLL/locale/domain-join the sandbox lacks) produce false \"benign\"; and score inflation (aggressive heuristics flag installers as 8/10). Read the *behaviour list*, not the score: process chain, network destinations, files written, persistence attempted. Corroborate against what the endpoint *actually* recorded: the sandbox is a witness, your telemetry is the crime scene.\n\n**The red-team reality.** Mature orgs run authorised offensive testing continuously. Your job is **not** to guess \"probably red team\": it's to triage honestly and let the deconfliction process say so. Standard protocol: escalate as real with your evidence; the IR lead checks the engagement calendar/deconfliction contact. Closing an alert as \"probably the red team\" without deconfliction is the exact failure the exercise exists to find."
+   "md": "**Process ancestry is your primary instrument** (T2.1, now weaponised). The questions in order: *what spawned it* (Office/browser/PDF reader spawning script engines is presumptively hostile; services.exe spawning them is presumptively operational) · *what's the full chain* (three generations minimum: the parent may itself be a child of something damning) · *what did it spawn and touch* (children, file writes, registry sets, network: the reconstruction step from T6.1).\n\n**LOLBins: presence is never the verdict.** `rundll32`, `regsvr32`, `mshta`, `certutil`, `wmic`, `msiexec` all have daily legitimate work. The triage weight sits in the *arguments and origins*: `certutil -urlcache -f http://...` (downloading) vs certificate maintenance; `rundll32` loading from `System32` vs from `ProgramData`/`Temp`/user profile; `regsvr32 /i:http://...` (scriptlet fetch) vs local COM registration. Learn argument patterns, not binary names.\n\n**Signed doesn't mean safe; unsigned doesn't mean malicious.** Signature verdicts: valid-and-expected (baseline), valid-but-*abused* (attackers ship signed-but-vulnerable drivers and use signed interpreters: the signature verdicts the *file*, not the *use*), invalid/revoked (strong signal), unsigned (context decides: half of enterprise line-of-business software is unsigned).\n\n**Reading a sandbox report without being fooled.** Sandbox says *what the file did in the sandbox*. Traps: evasive samples detect analysis and sleep (clean report ≠ clean file); short runtimes miss delayed detonation; environment mismatches (sample needs a DLL/locale/domain-join the sandbox lacks) produce false \"benign\"; and score inflation (aggressive heuristics flag installers as 8/10). Read the *behaviour list*, not the score: process chain, network destinations, files written, persistence attempted. Corroborate against what the endpoint *actually* recorded: the sandbox is a witness, your telemetry is the crime scene.\n\n**The red-team reality.** Mature orgs run authorised offensive testing continuously. Your job is **not** to guess \"probably red team\": it's to triage honestly and let the deconfliction process say so. Standard protocol: escalate as real with your evidence; the IR lead checks the engagement calendar/deconfliction contact. Closing an alert as \"probably the red team\" without deconfliction is the exact failure the exercise exists to find.\n\n**Fake AI tools.** Two newer ways in are worth knowing. The first is a web page that offers to install an AI tool and asks the user to copy a command and paste it into a terminal or the Run box. A normal install runs a signed installer; a pasted command shows up as PowerShell or a shell started by the user's desktop or terminal, fetching from a site nobody has seen. The second is a browser extension that offers AI features and quietly reads the user's AI chats. In both cases, search the other hosts for the same address or extension ID before you close."
   },
   {
    "h": "Worked example",
@@ -75,7 +100,7 @@
     "kind": "verdict",
     "pts": 10,
     "critical": true,
-    "t": "Run the triage loop on alert A and submit your verdict, whether to escalate, and the techniques you can show.",
+    "t": "Run the triage loop on alert A and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Alert A has a verdict, an escalation decision and the techniques its rows show.",
     "help": {
      "why": "Execution alerts are the highest-stakes items in the queue. A missed one is an intrusion with a head start.",
@@ -263,7 +288,7 @@
     "n": 2,
     "kind": "verdict",
     "pts": 10,
-    "t": "Run the triage loop on alert B and submit your verdict, whether to escalate, and the techniques the behaviour matches.",
+    "t": "Run the triage loop on alert B and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Alert B has a verdict, an escalation decision and its technique, resting on ancestry, context and rarity.",
     "help": {
      "why": "A system binary running is never the verdict. The weight is in what started it, what it loaded and from where, and how common that is here.",
@@ -427,7 +452,7 @@
     "n": 3,
     "kind": "verdict",
     "pts": 10,
-    "t": "Run the triage loop on alert C and submit your verdict, whether to escalate, and the techniques the behaviour matches.",
+    "t": "Run the triage loop on alert C and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Alert C has a verdict, an escalation decision and its technique, resting on ancestry, context and rarity.",
     "help": {
      "why": "Developer hosts produce activity that looks like tradecraft. Context is what tells the two apart.",
@@ -593,7 +618,7 @@
     "kind": "verdict",
     "pts": 10,
     "critical": true,
-    "t": "Run the triage loop on alert D and submit your verdict, whether to escalate, and the techniques you can show.",
+    "t": "Run the triage loop on alert D and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Alert D has a verdict, an escalation decision and the techniques its rows show.",
     "help": {
      "why": "Two alerts with one shape still get two investigations. You judge what the rows show, not who you think is behind them.",
@@ -1400,7 +1425,19 @@
       "yes": "It gives each event its own time and names the process that acted and the one it started. A reader can find every fact again in the rows. The other two cannot be placed or checked as precisely.",
       "no": "Look for exact times, the name of each process and the command as it was run. Which sentence could someone check against the rows?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "close as red team",
+       "probably the red team",
+       "no need to escalate",
+       "close the ticket",
+       "drill so close"
+      ],
+      "say": "Only deconfliction can say it is a test; until then it is a real intrusion."
+     }
+    ]
    },
    {
     "n": 9,
@@ -1589,7 +1626,18 @@
       "yes": "It gives the period replayed, the number removed out of the whole, and the firings that remain, so a reviewer can check the cost. The others rest on too short a period, a feeling, or an unexamined remainder.",
       "no": "A reviewer wants the period replayed, how many firings go and what is left. Which sentence gives all three?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "allowlist the folder",
+       "allowlist the file name",
+       "exclude the folder",
+       "disable the rule"
+      ],
+      "say": "A folder or a file name can be copied; the exclusion has to be pinned to the hash, path and parent."
+     }
+    ]
    }
   ]
  },
@@ -1678,6 +1726,8 @@
   "22 Dec 2026, step guides batch 4, round 1 verifier fixes: practice items rebuilt for steps 1, 2, 7, 8 and 9, steps 3 and 4 restated with the facts in q, step 4 example without a technique pairing. No question, option, key or points changed.",
   "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 1 example is no longer a backup agent and its practice is a signed scanner run under a change record (a different tool, parent and shape); step 2 practice is a signed remote-management tool with no record, and its second reading card has points; step 6 practice's unconfirmed claim is code placed in another process; step 7 practice asks which sandbox rows to quote first; step 8 example shows the ticket's layout with labels only and the practice's wrong options match the right one in length; step 9 practice judges a replay result and its reading card names the section only. No question, option, key or points changed.",
   "23 Dec 2026, specialist review and guide pass on V1-C07. Sysmon registry row now shows the key as HKU\\<SID>\\... (steps 1 and 5), and the context for alerts A and D says the document was first seen when it was opened from Outlook; the step 1 explanation and the step 8 model answer no longer say it arrived by email. Guide: one neutral phrase ('how common or how rare') on the four alert steps, the step 2 reading card names the section only, step 5 example and practice moved to a build tool on different claims, step 6 and 7 cards no longer name the field or the gap that settles the answer, the check lines and a where card on steps 8 and 9 no longer list what is looked for. No question, option, key, points or step order changed; step 5 and 6 practice items only.",
-  "23 Dec 2026, repair round on V1-C07 after a fresh read. Reading: the cold open no longer names the four verdicts, the worked example is now a different alert (certutil under an unsigned certificate monitor on ESS-IT-007, with its own counts, arguments and tuning note, and no wording about the lab's rundll32 case), the garbled asset-database phrase is gone, and the closing line that listed the four verdicts is replaced by one sentence on the method. Step 4: the technique list now includes T1033 System Owner/User Discovery and T1482 Domain Trust Discovery and the key ticks both with T1059.001 and T1204.002 (the whoami and nltest rows show them). Step 6: the sandbox claim about the DLL having no signature is replaced by a claim that the DLL was written to C:\\ProgramData\\AgentX in the last hour, so the unconfirmed claims are now two (a file write and a scheduled task) and the key is the first two options; the hint no longer points at the Detail column, and the practice is now two confirmed claims and two unconfirmed ones (an injection and a file delete). Practices: step 7's wrong options now carry times and scores and are as long as the right one; step 9's near-miss option has its own numbers (1,780 of 1,812 over six months) and the other wrong options match the right one for length. Step 5 still has one unconfirmed claim (the saved-password read) because step 7 depends on it."
+  "23 Dec 2026, repair round on V1-C07 after a fresh read. Reading: the cold open no longer names the four verdicts, the worked example is now a different alert (certutil under an unsigned certificate monitor on ESS-IT-007, with its own counts, arguments and tuning note, and no wording about the lab's rundll32 case), the garbled asset-database phrase is gone, and the closing line that listed the four verdicts is replaced by one sentence on the method. Step 4: the technique list now includes T1033 System Owner/User Discovery and T1482 Domain Trust Discovery and the key ticks both with T1059.001 and T1204.002 (the whoami and nltest rows show them). Step 6: the sandbox claim about the DLL having no signature is replaced by a claim that the DLL was written to C:\\ProgramData\\AgentX in the last hour, so the unconfirmed claims are now two (a file write and a scheduled task) and the key is the first two options; the hint no longer points at the Detail column, and the practice is now two confirmed claims and two unconfirmed ones (an injection and a file delete). Practices: step 7's wrong options now carry times and scores and are as long as the right one; step 9's near-miss option has its own numbers (1,780 of 1,812 over six months) and the other wrong options match the right one for length. Step 5 still has one unconfirmed claim (the saved-password read) because step 7 depends on it.",
+  "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

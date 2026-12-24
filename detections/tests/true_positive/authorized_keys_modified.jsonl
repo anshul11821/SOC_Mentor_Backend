@@ -1,0 +1,3 @@
+{"TargetFilename": "/home/deploy/.ssh/authorized_keys", "Image": "/bin/bash", "User": "deploy", "Computer": "apex-build-01"}
+{"TargetFilename": "/root/.ssh/authorized_keys", "Image": "/usr/bin/tee", "User": "root", "Computer": "apex-web-02"}
+{"TargetFilename": "/home/svc-ci/.ssh/authorized_keys2", "Image": "/usr/bin/vim.basic", "User": "svc-ci", "Computer": "apex-db-01"}

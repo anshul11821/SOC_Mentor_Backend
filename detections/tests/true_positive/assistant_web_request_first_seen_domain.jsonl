@@ -1,0 +1,3 @@
+{"Action": "web_request", "Assistant": "Learn Assist", "User": "e.kaya", "Method": "POST", "Destination": "intake.tutor-docs.example", "BytesSent": 49152, "Status": 200, "DestinationApproved": false}
+{"Action": "web_request", "Assistant": "Learn Assist", "User": "b.lang", "Method": "PUT", "Destination": "files.collect-notes.example", "BytesSent": 2210, "Status": 201, "DestinationApproved": false}
+{"Action": "web_request", "Assistant": "Desk Helper", "User": "n.bauer", "Method": "POST", "Destination": "203.0.113.140", "BytesSent": 730, "Status": 403, "DestinationApproved": false}

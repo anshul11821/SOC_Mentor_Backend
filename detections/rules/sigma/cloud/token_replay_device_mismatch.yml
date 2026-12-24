@@ -1,0 +1,29 @@
+# Chapter: V1-C11 Cloud and SaaS (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Successful Sign-in With Token-Anomaly Risk and No Registered Device
+id: 9b42c0fc-9756-4023-a623-c3393dbf7c2b
+status: experimental
+description: Detects a successful sign-in flagged by identity protection for token anomalies from a session with no registered device, the cloud token-replay shape
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.credential_access
+- attack.defense_evasion
+- attack.t1550.001
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection_ok:
+    ResultType: '0'
+  selection_risk:
+    RiskEventTypes|contains:
+    - anomalousToken
+    - tokenIssuerAnomaly
+    - attackerinTheMiddle
+  selection_nodevice:
+    DeviceDetail.DeviceId: null
+  condition: selection_ok and selection_risk and selection_nodevice
+falsepositives:
+- Browser sessions on unmanaged personal devices that identity protection scores as anomalous
+level: high

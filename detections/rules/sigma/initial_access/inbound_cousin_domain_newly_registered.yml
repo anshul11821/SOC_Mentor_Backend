@@ -1,0 +1,22 @@
+# Chapter: V1-C06 Phishing (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Inbound Mail From a Newly Registered Look-alike Domain
+id: a10647a6-062b-43f2-9a90-690299200aaa
+status: experimental
+description: Detects inbound mail whose sender domain is less than 30 days old and flagged as a look-alike of a protected domain. Needs gateway enrichment fields (SenderDomainAgeDays, SenderDomainLookalike).
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.initial_access
+- attack.t1566.002
+logsource:
+  category: email
+  product: mail_gateway
+detection:
+  selection:
+    SenderDomainAgeDays|lt: 30
+    SenderDomainLookalike: true
+  condition: selection
+falsepositives:
+- New legitimate vendor or partner domains that resemble a protected name
+level: medium

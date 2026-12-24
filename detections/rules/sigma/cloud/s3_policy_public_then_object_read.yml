@@ -1,0 +1,28 @@
+# Chapter: V1-C11 Cloud and SaaS (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: S3 Bucket Made Public Then Objects Read Anonymously
+id: a151cb73-7537-439a-9b29-c83609467dcd
+status: experimental
+description: Detects a bucket policy or ACL opened to the public followed by object reads inside the exposure window
+x_not_run: needs correlation (policy change then reads on the same bucket); single-event condition could never be true
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.collection
+- attack.t1530
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_open:
+    eventName:
+    - PutBucketPolicy
+    - PutBucketAcl
+  selection_read:
+    eventName: GetObject
+    userIdentity.type: AWSAccount
+    userIdentity.accountId: ANONYMOUS_PRINCIPAL
+  condition: selection_open and selection_read
+falsepositives:
+- Intentionally public buckets (static sites), pen-test buckets
+level: high

@@ -1,0 +1,36 @@
+# Chapter: V1-C08 Credential Attacks (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Legacy-Protocol Success After Failures
+id: c3b0926c-c314-43a6-8024-4aa95860cfdd
+status: experimental
+description: Detects a successful legacy-protocol sign-in following failures for the same account, the spray that worked
+x_not_run: needs correlation (failure then success for one account); as a single-event rule the condition could never be true
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.credential_access
+- attack.initial_access
+- attack.t1110.003
+- attack.t1078
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection_fail:
+    ClientAppUsed:
+    - IMAP4
+    - POP3
+    - SMTP
+    - Authenticated SMTP
+    ResultType: '50126'
+  selection_success:
+    ClientAppUsed:
+    - IMAP4
+    - POP3
+    - SMTP
+    - Authenticated SMTP
+    ResultType: '0'
+  condition: selection_fail and selection_success
+falsepositives:
+- Legacy devices with a stale saved password that finally gets updated
+level: high

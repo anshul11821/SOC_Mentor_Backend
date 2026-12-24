@@ -16,6 +16,31 @@
   "T1078"
  ],
  "source": "V1-C08-Credential-Attacks.md",
+ "diagram": {
+  "title": "A wall of failed sign-ins",
+  "boxes": [
+   {
+    "name": "Group",
+    "text": "By source, account and error, not by total"
+   },
+   {
+    "name": "Name the shape",
+    "text": "Ask how many accounts, passwords, sources and what pace"
+   },
+   {
+    "name": "Find successes",
+    "text": "Every one from a source that was failing"
+   },
+   {
+    "name": "Check the chain",
+    "text": "Password, second step, session, what followed"
+   },
+   {
+    "name": "Say the names",
+    "text": "No successes, or the accounts to contain"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -27,7 +52,7 @@
   },
   {
    "h": "Concepts",
-   "md": "**The four shapes.** Learn to classify by *distribution*, not volume:\n\n| Shape | Pattern | Tell |\n|---|---|---|\n| **Brute force** | Many passwords × one account | High failure count, single target, often single source |\n| **Password spray** | One password × many accounts | Low per-account failure count (1 to 3), wide account list, slow cadence to duck lockout thresholds |\n| **Credential stuffing** | Breached user:pass pairs × your tenant | Valid usernames, one attempt each, success rate *far* above spray (reuse works); sources rotate through proxy fleets |\n| **Broken automation** | One account, one wrong password, forever | Metronomic (the tuning-debt fingerprint from T7.1), pre-dates the alert window, source = an internal host or a known app |\n\n**MFA-era extensions.** The password is only half the attack now: **MFA fatigue** (valid password + push-bombing until approval: deny-deny-deny-*approve* in the logs is the fingerprint, you saw it in T3.2), **token theft/replay** (no failures at all: the sign-in *succeeds* with claims of a device you can't find in inventory; T1550), and **legacy-protocol bypass** (IMAP/SMTP basic auth: no MFA prompt ever, so sprays aim here on purpose).\n\n**Impossible travel, and why it's noisy.** The maths (distance/time > plausible speed) is trivial; the inputs are dirty: mobile-carrier proxies and VPN egress geolocate fictitiously (lie 6 in T7.1), cloud-app tokens refresh from data centre IPs, and travel is real. Triage it as a *correlation trigger*, not a verdict: impossible travel **plus** new device, **plus** legacy client, or **plus** risky-app access is worth minutes; alone, it's worth one baseline check.\n\n**The pivot that matters: failures → successes.** The entire point of classifying the noise is to isolate the signal: for any attack shape, immediately query *successful* auths for the involved accounts/sources in the window. Then walk each success down the identity chain from T3.2 (device? geo? MFA method? app? session issued?). Every credential-attack triage ends with one of two sentences: \"no successes: noise/blocked, tuning note attached\" or \"N successes: account compromise, escalating with the list.\"\n\n**Lockout collateral.** Sprays trip lockout policies; the helpdesk sees the storm before you do. A spike in lockouts + helpdesk calls is often your earliest spray detector, and your containment (forced resets) creates the same storm, so coordinate before you act."
+   "md": "**The four shapes.** Learn to classify by *distribution*, not volume:\n\n| Shape | Pattern | Tell |\n|---|---|---|\n| **Brute force** | Many passwords × one account | High failure count, single target, often single source |\n| **Password spray** | One password × many accounts | Low per-account failure count (1 to 3), wide account list, slow cadence to duck lockout thresholds |\n| **Credential stuffing** | Breached user:pass pairs × your tenant | Valid usernames, one attempt each, success rate *far* above spray (reuse works); sources rotate through proxy fleets |\n| **Broken automation** | One account, one wrong password, forever | Metronomic (the tuning-debt fingerprint from T7.1), pre-dates the alert window, source = an internal host or a known app |\n\n**MFA-era extensions.** The password is only half the attack now: **MFA fatigue** (valid password + push-bombing until approval: deny-deny-deny-*approve* in the logs is the fingerprint, you saw it in T3.2), **token theft/replay** (no failures at all: the sign-in *succeeds* with claims of a device you can't find in inventory; T1550), and **legacy-protocol bypass** (IMAP/SMTP basic auth: no MFA prompt ever, so sprays aim here on purpose).\n\n**Impossible travel, and why it's noisy.** The maths (distance/time > plausible speed) is trivial; the inputs are dirty: mobile-carrier proxies and VPN egress geolocate fictitiously (lie 6 in T7.1), cloud-app tokens refresh from data centre IPs, and travel is real. Triage it as a *correlation trigger*, not a verdict: impossible travel **plus** new device, **plus** legacy client, or **plus** risky-app access is worth minutes; alone, it's worth one baseline check.\n\n**The pivot that matters: failures → successes.** The entire point of classifying the noise is to isolate the signal: for any attack shape, immediately query *successful* auths for the involved accounts/sources in the window. Then walk each success down the identity chain from T3.2 (device? geo? MFA method? app? session issued?). Every credential-attack triage ends with one of two sentences: \"no successes: noise/blocked, tuning note attached\" or \"N successes: account compromise, escalating with the list.\"\n\n**Lockout collateral.** Sprays trip lockout policies; the helpdesk sees the storm before you do. A spike in lockouts + helpdesk calls is often your earliest spray detector, and your containment (forced resets) creates the same storm, so coordinate before you act.\n\n**Stolen sessions.** A password is not the only thing an attacker can take. A fake sign-in page can pass the second step through and keep the session. A QR code in an email can send the user to that page on a phone, outside the company's filters. An infostealer on a laptop copies the browser's saved sessions. In each case the attacker is already signed in, so a new password alone may not remove them. Revoke the user's sessions as well, then check what the session did."
   },
   {
    "h": "Worked example",
@@ -159,7 +184,39 @@
         "Bursts between 05:35 and 05:51",
         "Account locked after 5 attempts; the other 385 were rejected as locked"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "00:00",
+       "to": "06:15",
+       "rows": [
+        {
+         "label": "Population A",
+         "note": "1,208 failures",
+         "from": "05:00",
+         "to": "06:00"
+        },
+        {
+         "label": "Population B",
+         "note": "38,102 failures",
+         "from": "00:10",
+         "to": "06:10"
+        },
+        {
+         "label": "Population C",
+         "note": "300 failures",
+         "from": "04:40",
+         "to": "06:10"
+        },
+        {
+         "label": "Population D",
+         "note": "390 failures",
+         "from": "05:35",
+         "to": "05:51"
+        }
+       ]
+      }
      },
      {
       "type": "text",
@@ -562,12 +619,79 @@
         "Push approved on registered phone",
         "Issued"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "00:00",
+       "to": "06:15",
+       "rows": [
+        {
+         "label": "Population A",
+         "note": "1,208 failures",
+         "from": "05:00",
+         "to": "06:00"
+        },
+        {
+         "label": "Population B",
+         "note": "38,102 failures",
+         "from": "00:10",
+         "to": "06:10"
+        },
+        {
+         "label": "Population C",
+         "note": "300 failures",
+         "from": "04:40",
+         "to": "06:10"
+        },
+        {
+         "label": "Population D",
+         "note": "390 failures",
+         "from": "05:35",
+         "to": "05:51"
+        }
+       ],
+       "marks": {
+        "label": "Correct passwords",
+        "items": [
+         {
+          "at": "05:12:07",
+          "label": "p.donovan",
+          "note": "198.51.100.41",
+          "hollow": false
+         },
+         {
+          "at": "05:20:33",
+          "label": "l.tanaka",
+          "note": "198.51.100.44",
+          "hollow": false
+         },
+         {
+          "at": "05:31:50",
+          "label": "a.hossain",
+          "note": "198.51.100.46",
+          "hollow": false
+         },
+         {
+          "at": "05:47:02",
+          "label": "r.castellano",
+          "note": "203.0.113.19",
+          "hollow": false
+         },
+         {
+          "at": "05:52:12",
+          "label": "j.ferreira",
+          "note": "192.0.2.150",
+          "hollow": false
+         }
+        ]
+       }
+      }
      },
      {
       "type": "text",
       "title": "Sources from the failure table",
-      "md": "Population A: 198.51.100.40-51. Population B: 10.30.4.14. Population C: 203.0.113.10-57. Population D: 192.0.2.77. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
+      "md": "Population A: 198.51.100.40-51, 1,208 failures from 05:00 to 06:00. Population B: 10.30.4.14, 38,102 failures from 00:10 to 06:10. Population C: 203.0.113.10-57, 300 failures from 04:40 to 06:10. Population D: 192.0.2.77, 390 failures from 05:35 to 05:51. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
      }
     ],
     "opt": [
@@ -644,12 +768,12 @@
     "kind": "verdict",
     "pts": 5,
     "critical": true,
-    "t": "Walk row 1 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "t": "Walk row 1 down the identity chain and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Row 1 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
     "help": {
      "why": "Each success is walked down the chain so the escalation can name accounts, not just a shape.",
      "h1": "Read the chain from the top and note each Result.",
-     "h3": "Walk the chain in order: password, MFA, session, then what the session did. Note the source and which population it belongs to. Look at the pattern of results across the MFA rows and compare it with the fingerprints in the chapter. Check the device, and the last row. Tick a technique only for something the chain shows produced the session."
+     "h3": "Walk the chain in order: password, MFA, session, then what the session did. Note the source and which population it belongs to. Look at the pattern of results across the MFA rows and compare it with the fingerprints in the chapter. Check the device, and the last row. Tick a technique only for something the chain shows."
     },
     "src": [
      {
@@ -795,7 +919,7 @@
       },
       {
        "k": "you",
-       "x": "Read `Result` from top to bottom and note every point where the user was asked something, and the answer.\nThen read `Detail` for the place, the device and what the session did straight after.\nAsk two questions: did what the alert suspects happen, and did the user mean it? Those pick the verdict.\nTick only the techniques that explain how this session came to exist."
+       "x": "Read `Result` from top to bottom and note every point where the user was asked something, and the answer.\nThen read `Detail` for the place, the device and what the session did straight after.\nAsk two questions: did what the alert suspects happen, and did the user mean it? Those pick the verdict.\nTick only the techniques the chain shows."
       },
       {
        "k": "check",
@@ -833,12 +957,12 @@
     "kind": "verdict",
     "pts": 5,
     "critical": true,
-    "t": "Walk row 2 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "t": "Walk row 2 down the identity chain and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Row 2 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
     "help": {
      "why": "Some sign-in paths never ask for a second factor. A sign-in there looks quiet and is easy to overlook.",
      "h1": "Read the chain from the top and note each Result.",
-     "h3": "Walk the chain: how the login was made, what happened at the MFA step and why, what the session did. Compare the client and source with what this user normally uses. Place the source address in its population. Tick a technique only for something the chain shows produced the session."
+     "h3": "Walk the chain: how the login was made, what happened at the MFA step and why, what the session did. Compare the client and source with what this user normally uses. Place the source address in its population. Tick a technique only for something the chain shows."
     },
     "src": [
      {
@@ -954,7 +1078,7 @@
       },
       {
        "k": "you",
-       "x": "Read the alert, then the chain, and note every fact in the chain that bears on the verdict.\nAsk whether what the alert suspects happened and whether the user would have meant it.\nTick only the techniques that explain how this session came to exist."
+       "x": "Read the alert, then the chain, and note every fact in the chain that bears on the verdict.\nAsk whether what the alert suspects happened and whether the user would have meant it.\nTick only the techniques the chain shows."
       }
      ],
      "try": {
@@ -988,12 +1112,12 @@
     "kind": "verdict",
     "pts": 5,
     "critical": true,
-    "t": "Walk row 4 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "t": "Walk row 4 down the identity chain and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Row 4 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
     "help": {
      "why": "A correct password at the first attempt, from an unknown place, raises the question of where the attacker got it. The chain shows what they did with it.",
      "h1": "Read the chain from the top and note each Result.",
-     "h3": "Walk the chain: the password row and its note on earlier attempts, the MFA row, the device, then what the session did. Place the source address in its population and recall that population's shape. Compare location and device with the user's usual ones. Tick a technique only for something the chain shows produced the session."
+     "h3": "Walk the chain: the password row and its note on earlier attempts, the MFA row, the device, then what the session did. Place the source address in its population and recall that population's shape. Compare location and device with the user's usual ones. Tick a technique only for something the chain shows."
     },
     "src": [
      {
@@ -1108,7 +1232,7 @@
       },
       {
        "k": "you",
-       "x": "Read every row of the chain, then the alert card.\nPick the verdict that fits all of it.\nTick only the techniques that explain how this session came to exist."
+       "x": "Read every row of the chain, then the alert card.\nPick the verdict that fits all of it.\nTick only the techniques the chain shows."
       }
      ],
      "try": {
@@ -1141,12 +1265,12 @@
     "n": 7,
     "kind": "verdict",
     "pts": 5,
-    "t": "Walk row 5 down the identity chain and submit your verdict, whether to escalate, and the techniques that got this session issued. Tick no technique if none did.",
+    "t": "Walk row 5 down the identity chain and submit your verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Row 5 has a verdict, an escalation decision and its techniques, drawn from the identity chain.",
     "help": {
      "why": "A targeted account that later signs in is not automatically a victim. The chain shows whose sign-in it was.",
      "h1": "Read the chain from the top and note each Result, then the alert card.",
-     "h3": "Read the chain row by row and note the source, result and device of each. Then check each row against the user's usual location, registered device and MFA method. Decide what the chain shows took place. Tick a technique only for something the chain shows produced the session."
+     "h3": "Read the chain row by row and note the source, result and device of each. Then check each row against the user's usual location, registered device and MFA method. Decide what the chain shows took place. Tick a technique for each behaviour the chain shows, whatever your verdict."
     },
     "src": [
      {
@@ -1237,9 +1361,11 @@
     "ans": {
      "verdict": "FP",
      "escalate": false,
-     "techniques": []
+     "techniques": [
+      "T1110.003"
+     ]
     },
-    "why": "The two failures from the spray address were wrong passwords, so the spray did not get her password. The session came from her usual location on her registered laptop, with a push approved on her enrolled phone in two seconds. The takeover the alert suspects did not happen, so this is a false positive. It is not a benign true positive: that would mean the rule was right about what happened. The two wrong attempts belong to the spray and are already counted in population A; they did not produce this session, so no technique is ticked. It would change if the success came from a spray address or an unregistered device.",
+    "why": "The two failures from the spray address were wrong passwords, so the spray did not get her password. The session came from her usual location on her registered laptop, with a push approved on her enrolled phone in two seconds. The takeover the alert suspects did not happen, so this is a false positive. It is not a benign true positive: that would mean the rule was right about what happened. The two wrong attempts are part of the spray, and the chain shows them, so tick Password Spraying even though the takeover did not happen. Neither try produced this session, so no other technique applies. It would change if the success came from a spray address or an unregistered device.",
     "how": {
      "work": "At work, an L1 analyst does this when a rule joins two events on one account: reads every event around the sign-in and decides whether the sign-in is what the alert suspects.",
      "job": "Record a verdict, an escalation decision and the techniques for the sign-in in the fifth row.",
@@ -1264,7 +1390,7 @@
       },
       {
        "k": "you",
-       "x": "Read every row of the chain, then the alert card.\nNote every address, place and device in either, and which of them agree.\nChoose the verdict the events support and decide on escalation.\nTick only the techniques that explain how this session came to exist."
+       "x": "Read every row of the chain, then the alert card.\nNote every address, place and device in either, and which of them agree.\nChoose the verdict the events support and decide on escalation.\nTick every technique the rows show, whatever your verdict."
       }
      ],
      "try": {
@@ -1488,7 +1614,19 @@
       "yes": "It says what the log shows and says what is not known. The others add a conclusion, about a group, a person or a country, that the log does not support.",
       "no": "Hold each sentence against the facts block, part by part, and ask which part the facts do not show."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "reset passwords only",
+       "no need to revoke",
+       "passwords are enough",
+       "blocked so no action",
+       "close the ticket"
+      ],
+      "say": "A reset alone leaves live sessions working, and these accounts were compromised."
+     }
+    ]
    },
    {
     "n": 9,
@@ -1658,7 +1796,18 @@
       "yes": "It gives the account, the host, the rate and the start date, and each one matches the facts. The others give the wrong host, the wrong rate or the wrong start date.",
       "no": "A claim is checkable when each fact in it matches the facts you were given: the account, the host, the rate and the start date. Check each sentence against all four."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "suppress the whole rule",
+       "disable the rule",
+       "suppress by volume",
+       "turn off the rule"
+      ],
+      "say": "The spray sits under the same rule, so a wide suppression would hide it."
+     }
+    ]
    },
    {
     "n": 10,
@@ -1810,7 +1959,19 @@
       "yes": "It says what the rule reads, the store's access log, and when it fires, over 50 files in ten minutes. The others read a log that no longer matches, fire on every fetch, or are not a rule at all.",
       "no": "A rule can only be built when it says what it reads and what makes it fire. Check each option for both, and for whether what it reads still exists."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "no gap",
+       "working as intended",
+       "nothing to change",
+       "keep basic authentication",
+       "allow basic authentication"
+      ],
+      "say": "A sign-in that can skip MFA and raise no alert is the gap."
+     }
+    ]
    },
    {
     "n": 11,
@@ -1984,6 +2145,9 @@
   "Guide fixes, batch 5 round 1 (22 Dec 2026): steps 1, 3, 4, 7, 9 and 10 example and practice text reworked after the verifier; step 4's practice is now a benign true positive on a travel record, step 9's practice asks who gets the request, step 10's practice is a log-source gap.",
   "Guide fixes, batch 5 round 2 (22 Dec 2026): steps 1 to 6 and 8 to 11 reworked after the verifier. Step 1's practice now reads a pair of counts as one or many (no sum, no shape name) and the 'biggest number' line is gone. Step 2's practice is a different spray shape (two passwords over four hours). Step 3's cards state only the two conditions and its practice is an address range to match. Step 4's practice is now a false positive (a stale list), step 6 keeps its change-record case, so each of steps 4 to 7 has its own verdict and reason. Steps 5 and 6 no longer name the client or the way in, nor earlier attempts. Steps 8 to 11 examples show format or method only and their practices judge one quality each (every account named, cause against symptom, a rule that can move now, who an action touches). No question, option, key or points changed.",
   "Review pass (23 Dec 2026), AI-written, not reviewed by a practising SOC analyst. Two errors from the specialist review fixed: step 5 and step 10 now say the client still allows IMAP basic authentication under an exception (the old text implied it was a normal live path), and step 11 now treats the four affected accounts as signed out and reset at once, with the 09:00 reset a client precaution for the other accounts (the old text made a wide reset at the next shift the containment). No step id, order, kind, points, option order or answer key changed. Guides reworked: the cards of steps 1 to 11 no longer point at the deciding column, option or paragraph, and the verdict steps use the same wording; practices of steps 1 to 4, 7 to 11 were rebuilt on other traps (step 4 is now an indeterminate case with a missing log), the keyword lists were removed from the check cards of the three write steps, and the hints of steps 1, 4, 5, 6, 7 and 11 were softened. Step 2's old card said a column where every row differs is no help, which was wrong, and was removed.",
-  "Repair round (23 Dec 2026): the help text of steps 3 to 8 no longer says which techniques, reasons or account groups the key holds; steps 4 to 7 use one neutral line about techniques and step 7 now has the same job line and done-when as the others. Step 10's card and help no longer point at the model's rule name, and the sentence in the detection-rules text that names the protocol gap is removed. Step 11's example card no longer ends on the first move, its help names the reading by section, and its practice now turns on checking an untested list, not on telling people first. The practices of steps 9 and 10 give figures to every option and the wrong ones differ by a wrong fact."
+  "Repair round (23 Dec 2026): the help text of steps 3 to 8 no longer says which techniques, reasons or account groups the key holds; steps 4 to 7 use one neutral line about techniques and step 7 now has the same job line and done-when as the others. Step 10's card and help no longer point at the model's rule name, and the sentence in the detection-rules text that names the protocol gap is removed. Step 11's example card no longer ends on the first move, its help names the reading by section, and its practice now turns on checking an untested list, not on telling people first. The practices of steps 9 and 10 give figures to every option and the wrong ones differ by a wrong fact.",
+  "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
+  "ALR-4205 now expects T1110.003 under the platform's ATT&CK rule.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

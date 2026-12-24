@@ -1,0 +1,43 @@
+# Chapter: V1-C02 The Seven-Step Triage Loop (Detection corner) - printed in the chapter, copied as printed
+title: Office Application Spawning Encoded PowerShell
+id: 4c2a9f31-3f7e-4c2b-9a54-6b1f5d8e2a17
+status: stable
+description: Detects Office applications spawning PowerShell with encoded or hidden execution flags
+references:
+  - https://attack.mitre.org/techniques/T1566/001/
+author: SOC Operator Program
+date: 2026/07/31
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.initial_access
+  - attack.t1566.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '\winword.exe'
+      - '\excel.exe'
+      - '\powerpnt.exe'
+      - '\outlook.exe'
+      - '\msaccess.exe'
+  selection_child:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  selection_flags:
+    CommandLine|contains:
+      - ' -enc'
+      - ' -EncodedCommand'
+      - ' -w hidden'
+      - ' -windowstyle hidden'
+      - ' -nop'
+  filter_known_addins:
+    ParentCommandLine|contains: '\Program Files\Contoso\ReportAddin\'
+  condition: selection_parent and selection_child and selection_flags and not filter_known_addins
+falsepositives:
+  - Office add-ins and document-automation tooling that shell out to PowerShell
+  - Macro-enabled templates used by finance reporting teams (baseline before deploying)
+level: high

@@ -1,0 +1,27 @@
+# Chapter: V1-C10 Insider and Data Movement (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Bulk File Access Outside Own Baseline and Assignment History
+id: 319bce37-86b6-4df9-9156-4a2b5cf28056
+status: experimental
+description: Detects bulk file access where volume is far above the account baseline and most matters touched are outside the account assignment history
+x_not_run: needs aggregation plus an external per-user baseline and assignment history; 500 is a placeholder
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.collection
+- attack.exfiltration
+- attack.t1039
+- attack.ta0010
+logsource:
+  category: file_access
+  product: windows
+detection:
+  selection:
+    ObjectType: File
+  timeframe: 1h
+  condition: selection | count() by User > 500
+falsepositives:
+- E-discovery exports
+- Migration and backup tooling
+- Sync clients re-downloading a re-permissioned share
+level: high

@@ -1,0 +1,3 @@
+{"Operation": "MailItemsAccessed", "ActorType": "application", "AppName": "Mail Summary", "AppCategory": "ai-tool", "AppApproved": true, "MailboxOwner": "adm.okoro@cloudtech.example", "ClientIP": "198.51.100.12", "NetworkType": "hosting"}
+{"Operation": "MailItemsAccessed", "ActorType": "user", "MailboxOwner": "t.lindholm@learntech.example", "ClientIP": "192.0.2.61", "NetworkType": "corporate"}
+{"Operation": "MailItemsAccessed", "ActorType": "application", "AppName": "Mail Archive", "AppCategory": "backup", "AppApproved": true, "MailboxOwner": "t.lindholm@learntech.example", "ClientIP": "198.51.100.30", "NetworkType": "hosting"}

@@ -1,0 +1,24 @@
+# Chapter: V1-C08 Credential Attacks (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: MFA Push Denied Repeatedly Then Approved
+id: 4764afae-9545-470b-b868-491fe32c000e
+status: experimental
+description: 'Detects the MFA-fatigue fingerprint: several denied MFA prompts for one user followed by an approval'
+x_not_run: needs aggregation plus sequence (>=3 denies then an approve for one user in 10 minutes)
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.credential_access
+- attack.t1621
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection_deny:
+    ResultType: '500121'
+  timeframe: 10m
+  condition: selection_deny | count(UserPrincipalName) by UserPrincipalName >= 3
+falsepositives:
+- Users fumbling an authenticator prompt
+- Broken or misconfigured authenticator apps
+level: high

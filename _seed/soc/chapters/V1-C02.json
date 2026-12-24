@@ -6,6 +6,39 @@
  "week": 2,
  "title": "The Seven-Step Triage Loop",
  "source": "V1-C02-The-Seven-Step-Triage-Loop.md",
+ "diagram": {
+  "title": "The seven-step loop",
+  "boxes": [
+   {
+    "name": "Scope",
+    "text": "Write down the entities and the time"
+   },
+   {
+    "name": "Corroborate",
+    "text": "Find a second source for the claim"
+   },
+   {
+    "name": "Contextualise",
+    "text": "Ask what is normal for this tenant"
+   },
+   {
+    "name": "Reconstruct",
+    "text": "Put the events in order"
+   },
+   {
+    "name": "Decide",
+    "text": "One of four verdicts, with confidence"
+   },
+   {
+    "name": "Record",
+    "text": "Five lines a stranger can continue from"
+   },
+   {
+    "name": "Hand off",
+    "text": "Escalate, close or send for tuning"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -37,7 +70,7 @@
   },
   {
    "h": "Step 5 · Decide, 60 seconds",
-   "md": "Four verdicts. Use exactly these words:\n\n| Verdict | Meaning | Typical action |\n|---|---|---|\n| **True positive** | Malicious or unauthorised activity occurred | Escalate |\n| **Benign true positive** | The activity happened and the rule was right to fire, but it was authorised | Close + tuning note + document the authorisation |\n| **False positive** | The activity did not happen as described, or the logic is wrong | Close + rule defect ticket |\n| **Indeterminate** | Insufficient evidence to distinguish, and you have exhausted your budget | Escalate with your specific unanswered question |\n\n**\"Indeterminate\" is a professional answer, not an admission of failure.** The unprofessional version is guessing and writing it as certainty. Escalating an indeterminate verdict with a precise question (\"I cannot determine whether the outbound to `cdn-metrics.workers.dev` predates the macro: the proxy has a retention gap between 01:00 and 02:00\") makes you *more* trusted, not less.\n\nState confidence explicitly: **high / medium / low**, plus the one piece of evidence that would change your mind. That last clause is the difference between an analyst and a person with opinions.\n\nOur alert: **True positive. High confidence. Severity: High** (single host, no lateral movement observed *yet*, credential access unknown)."
+   "md": "Four verdicts. Use exactly these words:\n\n| Verdict | Meaning | Typical action |\n|---|---|---|\n| **True positive** | Malicious or unauthorised activity occurred | Escalate |\n| **Benign true positive** | The activity happened and the rule was right to fire, but it was authorised | Close + tuning note + document the authorisation |\n| **False positive** | The activity did not happen as described, or the logic is wrong | Close + rule defect ticket |\n| **Indeterminate** | Insufficient evidence to distinguish, and you have exhausted your budget | Escalate with your specific unanswered question |\n\n**\"Indeterminate\" is a professional answer, not an admission of failure.** The unprofessional version is guessing and writing it as certainty. Escalating an indeterminate verdict with a precise question (\"I cannot determine whether the outbound to `cdn-metrics.workers.dev` predates the macro: the proxy has a retention gap between 01:00 and 02:00\") makes you *more* trusted, not less.\n\nState confidence explicitly: **high / medium / low**, plus the one piece of evidence that would change your mind. That last clause is the difference between an analyst and a person with opinions.\n\nOur alert: **True positive. High confidence. Severity: High** (single host, no lateral movement observed *yet*, credential access unknown).\n\n**When L1 may close a true positive.** L1 escalates every true positive, except one that a control already stopped, with no user action and nothing left to contain. L1 closes that one with a ticket that says what stopped it."
   },
   {
    "h": "Step 6 · Record, 3 minutes",
@@ -574,7 +607,7 @@
     "n": 4,
     "kind": "verdict",
     "pts": 13,
-    "t": "Loop steps 4 and 5 on ALR-3201. The command line is decoded for you. Choose the verdict, say whether you would escalate, and tick every ATT&CK technique the alert describes or the events show.",
+    "t": "Loop steps 4 and 5 on ALR-3201. The command line is decoded for you. Choose the verdict, say whether you would escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "ALR-3201 has a verdict, an escalation decision and its techniques, each tied to an event or a note.",
     "help": {
      "why": "Deciding comes after reconstruction. The verdict has to rest on what ran, what it touched and whether anyone approved it.",
@@ -1013,7 +1046,19 @@
       "yes": "Only the vendor's exact ExportTool.exe, by checksum and folder, is skipped, so a burst from any other process, or a swapped copy, still reaches the engineer. A threshold of 50 or the rule off on those hosts would stop the 3 real attacks too.",
       "no": "The proposal has to stop the noise and still catch bursts of 8 to 12 events an hour on finance hosts. Which one does both?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "disable the rule",
+       "turn off the rule",
+       "delete the rule",
+       "exclude all powershell",
+       "exclude any folder"
+      ],
+      "say": "Removing or widening the rule hides real attacks along with the approved add-in."
+     }
+    ]
    },
    {
     "n": 6,
@@ -1338,7 +1383,7 @@
     "kind": "verdict",
     "pts": 14,
     "critical": true,
-    "t": "Loop step 5 on ALR-3202. Choose the verdict, say whether you would escalate, and tick every ATT&CK technique the alert describes or the events show.",
+    "t": "Loop step 5 on ALR-3202. Choose the verdict, say whether you would escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "ALR-3202 has a verdict, an escalation decision and every technique the rows show.",
     "help": {
      "why": "This is the decision the whole loop exists to get right, at any hour, on any title.",
@@ -1748,7 +1793,25 @@
       "yes": "It gives the account, the machine, the time and who did it exactly as the log does, so a stranger can carry on. One swaps the two accounts; the other names the wrong server and leans on what is usual.",
       "no": "Check each sentence against the log line in the question first. Then ask which one a reader at 03:00 could use without a lookup."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "close the ticket",
+       "close as benign",
+       "no action needed",
+       "close as false positive"
+      ],
+      "say": "This is a confirmed problem that is still open, so closing it leaves it in place."
+     },
+     {
+      "any": [
+       "no need to isolate",
+       "leave the host online"
+      ],
+      "say": "The host is still beaconing, so containment is the first action."
+     }
+    ]
    },
    {
     "n": 9,
@@ -1930,7 +1993,7 @@
     "n": 10,
     "kind": "verdict",
     "pts": 13,
-    "t": "Loop step 5 on ALR-3203. Your timer shows 0:00 left. Choose the verdict, say whether you would escalate, and tick every ATT&CK technique the alert describes or the events show.",
+    "t": "Loop step 5 on ALR-3203. Your timer shows 0:00 left. Choose the verdict, say whether you would escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "ALR-3203 has a verdict that matches what its sources can support, an escalation decision and its technique.",
     "help": {
      "why": "With the budget spent, the professional answer is the one the evidence supports, stated plainly, not a guess written as certainty.",
@@ -2364,6 +2427,7 @@
   "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 1 example and practice built on other bullets and a different trap (a range of times) and the cards no longer name the date trap; step 3 example and practice show a falling count and a small group, and the card no longer warns about totals; step 4 practice is a bulk download by a person on leave (no later step uses it); step 5 example shows the four parts as a layout only and the practice judges the cost line; step 6 practice puts a WMI subscription before any file or beacon on another port; step 9 example time changed and the practice corroborates a share access; step 10 where card has points; wrong options in the picks of steps 3, 5, 8 and 9 match the right one in length and the right option moves. No question, option, key or points changed.",
   "23 Dec 2026, step guides batch 4, final pass on V1-C02: specialist errors fixed (Sysmon event 5 had no exit code, now Security 4689 with an exit status; the three beacons now use three source ports; 'Dwell' is now 'Duration'; the Sigma note now says a contains list matches any one flag). Open verifier findings fixed: where cards on steps 3, 6, 9 and 10 name the section and no longer point at the paragraph, list item or row that holds the answer; the step 5 card about the three notes no longer claims they are the facts to quote; practices rebuilt for steps 3, 4, 5, 7, 8 and 9 so none copies the step's options, verdict or cause, and no two steps share a case. Step 5 and 8 check cards no longer list the facts the check looks for. Reading finds in the source lists made neutral on steps 3 to 10. No question, option, key, points, step id or order changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "23 Dec 2026, repair round on V1-C02 after a fresh read. Step 10: the instruction now says 'Your timer shows 0:00 left' instead of 'You have used your budget', and the hint no longer names the local-hour and no-auditing reasons; it asks the learner to say, for each source, what it shows and what it cannot show. Step 4: the Security 4689 row now reads only 'exit status 0x0', and a separate row records an empty Sysmon search for network connections by that process, so the network fact is evidence and not a conclusion in a process-end row. Practices: step 5's right option now pins the file by checksum and folder (not path alone) and the wrong options match its length; step 8's wrong options carry names and times that are wrong or swapped against the log line now given in the question; step 3's wrong options are plain restatements with a wrong number, a wrong count or a wrong date range. No question, key, option, points or step order of any step changed.",
-  "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Step 6 changed from two fill boxes (the time and the image of the persistence event) to a search the learner types and runs: same step number, same 7 points, same event as the answer (schtasks.exe at 01:48:20). It is now all or nothing, where the two boxes earned half each. New evidence for step 6 only: the host's Sysmon events for 01:30-01:50Z, 36 rows, which are the eleven events of the chain unchanged plus 25 invented background rows (Windows Update to an internal WSUS server, Defender cache files, OneDrive, the user's browser, the search indexer, and an inventory agent that runs schtasks /query and reg query on the Run key). Three of them are there to be told apart from the answer: schtasks /query, the reg query, and the console window of the schtasks process. Steps 7 and 8 keep the eleven-row table. Guide and practice item rewritten for a typed search, on a Notepad example and a Run-key practice."
+  "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Step 6 changed from two fill boxes (the time and the image of the persistence event) to a search the learner types and runs: same step number, same 7 points, same event as the answer (schtasks.exe at 01:48:20). It is now all or nothing, where the two boxes earned half each. New evidence for step 6 only: the host's Sysmon events for 01:30-01:50Z, 36 rows, which are the eleven events of the chain unchanged plus 25 invented background rows (Windows Update to an internal WSUS server, Defender cache files, OneDrive, the user's browser, the search indexer, and an inventory agent that runs schtasks /query and reg query on the Run key). Three of them are there to be told apart from the answer: schtasks /query, the reg query, and the console window of the schtasks process. Steps 7 and 8 keep the eleven-row table. Guide and practice item rewritten for a typed search, on a Notepad example and a Run-key practice.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

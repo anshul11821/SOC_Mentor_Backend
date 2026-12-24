@@ -1,0 +1,5 @@
+{"Operation": "New-InboxRule", "UserId": "k.osei@university.example", "ForwardTo": "grants.team@university.example", "Name": "team"}
+{"Operation": "New-InboxRule", "UserId": "j.varga@university.example", "MoveToFolder": "Newsletters", "Name": "news"}
+{"Operation": "Get-InboxRule", "UserId": "m.haddad@university.example", "Name": "list"}
+{"Operation": "Set-Mailbox", "UserId": "m.haddad@university.example", "ForwardingSmtpAddress": "", "Name": "x"}
+{"Operation": "New-InboxRule", "UserId": "f.tanaka@cloudtech.example", "DeleteMessage": "True", "SubjectOrBodyContainsWords": "unsubscribe;newsletter", "Name": "clean"}

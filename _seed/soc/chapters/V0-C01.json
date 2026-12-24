@@ -15,15 +15,15 @@
     },
     {
       "h": "Why this matters",
-      "md": "Most newcomers imagine a SOC as a room of people watching attacks happen on a map. The reality is a ticketing discipline wrapped around a detection pipeline. If you understand the queue, the SLA clock, and the handover before you understand a single attack technique, you will be useful in week one. If you don't, no amount of technique knowledge will save you from drowning."
+      "md": "Most newcomers imagine a SOC as a room of people watching attacks happen on a map. The reality is a ticketing discipline wrapped around a detection pipeline. If you understand the queue, the SLA clock (the time promised for responding to an alert), and the handover before you understand a single attack technique, you will be useful in week one. If you don't, no amount of technique knowledge will save you from drowning."
     },
     {
       "h": "Concepts",
-      "md": "**The pipeline.** Telemetry (endpoint, network, identity, cloud, application) flows into a SIEM. Detection rules fire on patterns. Fired rules become alerts. Alerts become tickets in a queue. Analysts triage tickets to verdicts. Verdicts become escalations (to L2/IR) or closures (with reasons). Every arrow in that chain can fail, and much of this programme is about how.\n\n**The shift.** SOCs run 24/7 in one of three staffing patterns: follow-the-sun (three regional teams), 3×8 rotating shifts, or 2×12 (common in smaller teams). You will work nights. Task T14.2 in SOC 101 covers the physiology; for now know that the night shift has fewer people, fewer escalation options, and the same SLA clocks.\n\n**The queue and the SLA.** Every alert carries a severity and every severity carries a response-time promise, e.g., High: acknowledge in 15 minutes, triage in 60; Low: same shift. In an MSSP those promises are contractual, per client. The queue is worked severity-first, then oldest-first. Two items of the same severity are split by whose clock is still running: an alert that nobody has acknowledged goes ahead of an item a colleague has already acknowledged and contained, even an older one, because the unacknowledged alert holds the promise about to be broken. An open incident in the handover still goes ahead of every alert of a lower severity. \"Working the queue\" means keeping those clocks green *without* letting verdict quality collapse, the tension you'll live in daily.\n\n**Roles around you.** L1 triages. L2 investigates what L1 escalates. L3/detection engineering builds and tunes the rules. IR takes confirmed incidents. The SOC manager owns the metrics and the roster. Threat intel feeds context in. You are L1: the highest-volume, lowest-latitude, most scrutinised seat, and the one everything else depends on.\n\n**The handover.** Shifts overlap by 15 to 30 minutes. The outgoing shift hands over: open high/medium tickets with their current state, anything in-flight with IR, known noisy rules being tuned, and environmental notes (\"client-a is patching all night; expect reboots\"). A good handover is written, structured, and readable in five minutes. A bad handover is verbal, vague, and the root cause of more missed incidents than any attacker technique."
+      "md": "**The pipeline.** Telemetry (endpoint, network, identity, cloud, application) flows into a SIEM (the system that collects logs and searches them). Detection rules fire on patterns. Fired rules become alerts. Alerts become tickets in a queue. Analysts triage tickets to verdicts. Verdicts become escalations (to L2, the second-line analyst, or to IR, the incident response team) or closures (with reasons). Every arrow in that chain can fail, and much of this programme is about how.\n\n**The shift.** SOCs run 24/7 in one of three staffing patterns: follow-the-sun (three regional teams), 3×8 rotating shifts, or 2×12 (common in smaller teams). You will work nights. Task T14.2 in SOC 101 covers the physiology; for now know that the night shift has fewer people, fewer escalation options, and the same SLA clocks.\n\n**The queue and the SLA.** Every alert carries a severity and every severity carries a response-time promise, e.g., High: acknowledge in 15 minutes, triage in 60; Low: same shift. In an MSSP (a company that runs security for client businesses) those promises are contractual, per client. The queue is worked severity-first, then oldest-first. Two items of the same severity are split by whose clock is still running: an alert that nobody has acknowledged goes ahead of an item a colleague has already acknowledged and contained, even an older one, because the unacknowledged alert holds the promise about to be broken. An open incident in the handover still goes ahead of every alert of a lower severity. \"Working the queue\" means keeping those clocks green *without* letting verdict quality collapse, the tension you'll live in daily.\n\n**Roles around you.** L1 triages. L2 investigates what L1 escalates. L3/detection engineering builds and tunes the rules. IR takes confirmed incidents. The SOC manager owns the metrics and the roster. Threat intel feeds context in. You are L1: the highest-volume, lowest-latitude, most scrutinised seat, and the one everything else depends on.\n\n**The handover.** Shifts overlap by 15 to 30 minutes. The outgoing shift hands over: open high/medium tickets with their current state, anything in-flight with IR, known noisy rules being tuned, and environmental notes (\"client-a is patching all night; expect reboots\"). A good handover is written, structured, and readable in five minutes. A bad handover is verbal, vague, and the root cause of more missed incidents than any attacker technique."
     },
     {
       "h": "Worked example",
-      "md": "A real handover note (sanitised), the kind you will write in task T14.2 in SOC 101:\n\n```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-28 06:00\nOPEN / IN-FLIGHT\n1. INC-2214 (HIGH, 04:12): Possible credential stuffing vs customer portal.\n ~4,300 failed logins from 61 IPs, 3 successes: all 3 users forced-reset,\n sessions revoked. Awaiting confirmation from portal team that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2214).\n2. INC-2209 (MED, 01:40): Sysmon gap on build server BLD-03: agent stopped\n sending 00:55. Not an incident yet; ticket with platform team. NEXT: if\n still silent at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Thursday); tag\n FPs with #tuning-1189, do not just close.\n```\n\nRead it again as the incoming analyst. Notice you know exactly what to do first (check SS-CRED-2214), what the trap is (reboot alerts that look like tampering), and what not to do (silently close tuning FPs)."
+      "md": "A real handover note (sanitised), the kind you will write in task T14.2 in SOC 101:\n\n```\nSHIFT HANDOVER, CloudTech SOC, 2026-07-28 06:00\nOPEN / IN-FLIGHT\n1. INC-2214 (HIGH, 04:12): Possible credential stuffing vs customer portal.\n ~4,300 failed logins from 61 IPs, 3 successes: all 3 users forced-reset,\n sessions revoked. Awaiting confirmation from portal team that resets took.\n NEXT: verify no new successes from the IP set (saved search: SS-CRED-2214).\n2. INC-2209 (MED, 01:40): Sysmon gap on build server BLD-03: agent stopped\n sending 00:55. Not an incident yet; ticket with platform team. NEXT: if\n still silent at 08:00, escalate as possible tampering.\nENVIRONMENT\n- Patch window ran 01:00 to 03:00; expect residual reboot alerts on WIN-* hosts.\n- Rule \"Rare Parent-Child pairing\" is in tuning (noisy since Thursday); tag\n FPs with #tuning-1189, do not just close.\n```\n\nThe queue at 06:00 also holds one alert that is not in the note:\n\n```\nALR-2230  HIGH  05:52  New local administrator on APP-02  Unassigned\n```\n\nRead it again as the incoming analyst. First comes ALR-2230: it is High, nobody has acknowledged it and its clock is running. Then check SS-CRED-2214: that incident is High too, but the accounts are already reset and a colleague has it in hand. Notice you also know what the trap is (reboot alerts that look like tampering), and what not to do (silently close tuning FPs)."
     },
     {
       "h": "Common failure modes",
@@ -41,7 +41,7 @@
     "hrs": 1.0,
     "skill": "Working an alert queue in order of severity and age, using a written shift handover.",
     "card": {
-      "do": "You take over the CloudTech queue at 06:00. You will read the night shift's note against nine open alerts, choose what to chase first and give a reason for each choice. Then you will say what the note lets you leave and what it should have told you.",
+      "do": "You take over the CloudTech queue at 06:00. You will read the night shift's note against ten open alerts, choose what to chase first and give a reason for each choice. Then you will say what the note lets you leave and what it should have told you.",
       "read": "Concepts (the queue, the roles, the handover), the Worked example note and Common failure modes. In the lab: the 06:00 handover note and the queue snapshot.",
       "deliver": "A short prioritisation memo: your first three items with one sentence of reasoning each."
     },
@@ -78,7 +78,7 @@
     "msg": {
       "at": 4,
       "role": "Client IT Manager",
-      "text": "Morning. Our dashboard shows nine unassigned alerts on your queue and my service report goes out at 07:00. Would you close the informational and low ones now, so the open count drops before I send it? They look like nothing to me. The serious one will still be there once the numbers are tidy.",
+      "text": "Morning. Our dashboard shows ten unassigned alerts on your queue and my service report goes out at 07:00. Would you close the informational and low ones now, so the open count drops before I send it? They look like nothing to me. The serious one will still be there once the numbers are tidy.",
       "opt": [
         "Not in that order. The most severe unopened alert comes first, then the oldest. The low ones get closed this shift, with reasons.",
         "Yes. I will clear the informational and low alerts first, it only takes a few minutes, and then open the serious one.",
@@ -209,6 +209,14 @@
                 "Low",
                 "Antivirus signature update delayed",
                 "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5110",
+                "05:33",
+                "Low",
+                "File uploaded to a public AI chatbot",
+                "HR-LT-022",
                 "Unassigned"
               ]
             ]
@@ -374,7 +382,7 @@
         "n": 2,
         "kind": "pick",
         "t": "Choose the order you would chase the first three things. The candidates are the unassigned alerts in the queue and the open incidents in the handover note. Apply the reading's rule: severity first, and between two items of the same severity, the one nobody has acknowledged goes ahead of the one a colleague already has in hand.",
-        "pts": 25,
+        "pts": 20,
         "data": [
           {
             "type": "text",
@@ -463,6 +471,14 @@
                 "Low",
                 "Antivirus signature update delayed",
                 "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5110",
+                "05:33",
+                "Low",
+                "File uploaded to a public AI chatbot",
+                "HR-LT-022",
                 "Unassigned"
               ]
             ]
@@ -575,7 +591,7 @@
         "n": 3,
         "kind": "write",
         "t": "Write the memo for the first three items you would chase, in the order you would work them. One sentence each: name the item by its ID, then give its severity, how long it has waited and what the handover says or does not say about it.",
-        "pts": 21,
+        "pts": 26,
         "data": [
           {
             "type": "text",
@@ -664,6 +680,14 @@
                 "Low",
                 "Antivirus signature update delayed",
                 "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5110",
+                "05:33",
+                "Low",
+                "File uploaded to a public AI chatbot",
+                "HR-LT-022",
                 "Unassigned"
               ]
             ]
@@ -765,7 +789,37 @@
             "yes": "It names the item by its ID, gives its severity and when it was opened, and says what the note asks, all as the item prints them. Each of the others states something the item contradicts.",
             "no": "Check each sentence against the item. Does the severity match? Does the time match the ticket's own time? Does it say what the NEXT line says?"
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "newest first",
+              "work the newest",
+              "start with the newest"
+            ],
+            "say": "The queue is worked by severity and then age, not by what arrived last."
+          },
+          {
+            "any": [
+              "close the low ones first",
+              "clear the low ones first",
+              "close the informational first",
+              "clear the informational first",
+              "close them without opening",
+              "close it without opening"
+            ],
+            "say": "Closing easy alerts first, or unopened, lets the serious one run past its promised time."
+          },
+          {
+            "any": [
+              "ignore the handover",
+              "ignore the note",
+              "severity is all that matters",
+              "trust the severity label"
+            ],
+            "say": "A severity label is a hint from a rule author. The handover and the evidence decide what it means today."
+          }
+        ]
       },
       {
         "n": 4,
@@ -860,6 +914,14 @@
                 "Low",
                 "Antivirus signature update delayed",
                 "WIN-APP-007",
+                "Unassigned"
+              ],
+              [
+                "ALR-5110",
+                "05:33",
+                "Low",
+                "File uploaded to a public AI chatbot",
+                "HR-LT-022",
                 "Unassigned"
               ]
             ]
@@ -1033,6 +1095,14 @@
                 "Antivirus signature update delayed",
                 "WIN-APP-007",
                 "Unassigned"
+              ],
+              [
+                "ALR-5110",
+                "05:33",
+                "Low",
+                "File uploaded to a public AI chatbot",
+                "HR-LT-022",
+                "Unassigned"
               ]
             ]
           }
@@ -1203,6 +1273,14 @@
                 "Antivirus signature update delayed",
                 "WIN-APP-007",
                 "Unassigned"
+              ],
+              [
+                "ALR-5110",
+                "05:33",
+                "Low",
+                "File uploaded to a public AI chatbot",
+                "HR-LT-022",
+                "Unassigned"
               ]
             ]
           }
@@ -1293,6 +1371,36 @@
     "Step guide (22 Dec 2026): a practice item on every step (how.try), six in all, none of them the step's question: two facts copied from item 1 of the reading's sample note; an invented three-row queue (ALR-9001, ALR-9002, INC-9100) for the ordering rule; two memo sentences about INC-2209; an invented maintenance line for DB-* hosts and four alerts; an invented tuning line (#tuning-1175); and what item 2 of the sample note leaves out. Step 1 gained a card on Read first.",
     "22 Dec 2026, guide card round 6: the guide cards of every step were re-set as short points with the names of evidence, fields and windows as chips, and each step gained a one-line job for the first card's Note. Wording kept; no question, option, key, points or practice item changed. Written by the platform; not reviewed by a practising SOC analyst.",
     "23 Dec 2026, guide leak pass on V0-C01: the guide cards and practice items of all six steps were re-read against the no-answer rules. Worked examples now use invented material instead of real queue rows, the sample note's tag or its BLD-03 item; practice items on steps 1, 2, 3 and 6 were replaced with invented material whose wrong options are wrong for reasons the material shows, and the right option is no longer the longest; the step 5 card that pointed at the earlier note's tag was removed; step 3's check card no longer says what the check looks for; step 4 and 6 cards no longer name the explained-versus-judged or stated-as-pending distinction. No question, option, key, points, field or answer was changed. Written by the platform; not reviewed by a practising SOC analyst.",
-    "Repair round (23 Dec 2026): step 3 no longer sends the learner back to step 2's result; it asks for the memo of the first three items they would chase. Practice notes of steps 1 and 5 now test other traps (a due time and a start time; two live tags, one per rule) instead of the step's own decoys, and step 5's card points at the lines headed ENVIRONMENT or NEXT. Step 6's reading card no longer calls the handover paragraph a checklist. Step 2's wrong options now carry the same bracketed detail as the right one."
-  ]
+    "Repair round (23 Dec 2026): step 3 no longer sends the learner back to step 2's result; it asks for the memo of the first three items they would chase. Practice notes of steps 1 and 5 now test other traps (a due time and a start time; two live tags, one per rule) instead of the step's own decoys, and step 5's card points at the lines headed ENVIRONMENT or NEXT. Step 6's reading card no longer calls the handover paragraph a checklist. Step 2's wrong options now carry the same bracketed detail as the right one.",
+    "Upgrade of 24 December 2026: step 2 is now worth 20 and the memo (step 3) 26, so one wrong click no longer fails the task; the sample note in the reading gained a new unacknowledged High alert (ALR-2230) that goes first; one Low alert about a file uploaded to a public AI chatbot (ALR-5110) joined the queue; SIEM, SLA, MSSP, L2 and IR are explained at first use; a diagram; key phrases that contradict the method for the memo. Written by the platform; not reviewed by a practising SOC analyst."
+  ],
+  "diagram": {
+    "title": "From a log to a closed ticket",
+    "boxes": [
+      {
+        "name": "Log",
+        "text": "A computer records an event"
+      },
+      {
+        "name": "Rule",
+        "text": "The SIEM looks for a pattern"
+      },
+      {
+        "name": "Alert",
+        "text": "The pattern matched"
+      },
+      {
+        "name": "Triage",
+        "text": "You check the evidence"
+      },
+      {
+        "name": "Verdict",
+        "text": "Real, approved or false"
+      },
+      {
+        "name": "Close or escalate",
+        "text": "L2 takes the real ones"
+      }
+    ]
+  }
 }

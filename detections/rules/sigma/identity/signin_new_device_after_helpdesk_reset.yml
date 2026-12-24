@@ -1,0 +1,28 @@
+# Chapter: V1-C06A The CFO Who Never Called (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: First Sign-In From a New Device Soon After a Service Desk Reset
+id: 908b6530-48bf-5dcb-a7f1-c1df829d9993
+status: experimental
+description: Detects a successful sign-in from a device never seen for the account within an hour of a service desk password reset
+x_not_run: needs correlation (a reset, then a sign-in from a new device, for one account within 60 minutes); a single event cannot show it
+author: SOC Operator Program
+date: 2026/12/24
+tags:
+- attack.initial_access
+- attack.t1078.004
+- attack.t1684.001
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection_reset:
+    Operation: Reset user password
+    InitiatedByRole: service_desk
+  selection_signin:
+    ResultType: '0'
+    DeviceFirstSeen: true
+  timeframe: 60m
+  condition: selection_reset and selection_signin
+falsepositives:
+- A member of staff who lost a laptop, asked for a reset and signed in on the replacement
+level: high

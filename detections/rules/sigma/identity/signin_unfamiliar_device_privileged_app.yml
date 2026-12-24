@@ -1,0 +1,31 @@
+# Chapter: V0-C06 Identity (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Successful Sign-in From Unknown Device to Privileged App
+id: 1014de80-e81c-4b62-8d97-f07418863686
+status: experimental
+description: Detects a successful sign-in to an administrative or money-adjacent application from a device with no device ID and no compliance
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.initial_access
+- attack.t1078.004
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection_result:
+    ResultType: '0'
+  selection_app:
+    AppDisplayName:
+    - Azure Portal
+    - Microsoft Azure PowerShell
+    - Microsoft Graph Command Line Tools
+    - Payroll SaaS
+  selection_device:
+    DeviceDetail.DeviceId: null
+    DeviceDetail.IsCompliant: false
+  condition: selection_result and selection_app and selection_device
+falsepositives:
+- Administrators working from a personal or unmanaged device under an approved exception
+- New device enrolment before the device record syncs
+level: medium

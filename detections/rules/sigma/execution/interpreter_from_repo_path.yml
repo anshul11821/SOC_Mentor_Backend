@@ -1,0 +1,32 @@
+# Chapter: V1-C07 Malware Execution (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Script Interpreter Running From a Developer Repository Path
+id: 61428cbe-1b17-4b30-919d-18a046f9b135
+status: experimental
+description: Detects python or node running a script from a repository-style folder. Ships experimental because developer noise is expected; the chapter uses it for the developer-context benign true positive.
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.execution
+- attack.t1059.006
+- attack.t1059.007
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith:
+    - \python.exe
+    - \pythonw.exe
+    - \node.exe
+  selection_path:
+    CommandLine|contains:
+    - \repos\
+    - \source\repos\
+    - \git\
+    - \gitlab\
+  condition: selection_img and selection_path
+falsepositives:
+- Developers running their own scripts (expected; hence experimental)
+- Build agents checking out into a repos folder
+level: low

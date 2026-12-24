@@ -14,6 +14,31 @@
   "TA0010"
  ],
  "source": "V1-C10-Insider-and-Data-Movement.md",
+ "diagram": {
+  "title": "A bulk file alert",
+  "boxes": [
+   {
+    "name": "Baseline",
+    "text": "What is normal for this person"
+   },
+   {
+    "name": "Selection",
+    "text": "Which files, and are they theirs to work on"
+   },
+   {
+    "name": "Destination",
+    "text": "Where the copies went"
+   },
+   {
+    "name": "Records",
+    "text": "Transfers, changes and tickets that explain it"
+   },
+   {
+    "name": "Route",
+    "text": "Facts only, to the named contact"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -25,7 +50,7 @@
   },
   {
    "h": "Concepts",
-   "md": "**The insider alert taxonomy.** DLP hits (content patterns leaving via mail/web/USB), volume anomalies (mass download/print/copy), destination anomalies (personal cloud, personal email, USB, new external recipients), and access-pattern anomalies (first-time repository access, off-hours pulls, systematic browsing outside role). Each is a *behaviour*, not an intent. Intent is a conclusion humans (HR, legal, management) draw from behaviour plus context you may not have.\n\n**Legitimate explanations first-class, not afterthought.** For every data-movement alert, enumerate the innocent stories *before* pivoting: role-based need (e-discovery, audits, migrations, backups), tooling artefacts (sync clients re-downloading, backup agents, DLP misclassifying templates: T7.1 applies fully here), and instructed work (the manager who said \"take a copy of your matter files\"). Your job is to *discriminate between stories with evidence*, not to adjudicate character.\n\n**The evidence that discriminates.** Timing vs baseline (her own 90-day pattern, not your intuition, T6.1 Step 3); selection shape (own matters vs systematic sweep across clients she never touched, the single strongest discriminator); destination (corporate device/share vs personal cloud/USB/external mail); sequence (download → USB mount → deletion of originals tells one story; download → nothing tells almost none); and concurrent signals (resignation is context, not evidence: treat it as a *prior* that raises diligence, never as proof).\n\n**Escalation discipline: the read-aloud test.** Insider escalations go to humans with power over the subject's livelihood, and they may be read verbatim in an HR meeting, a tribunal, or a court. Rules: describe **behaviour, never intent** (\"downloaded 1,847 files spanning 14 client matters, 11 outside her assignment history\", not \"stealing client data\"); no adjectives, no speculation, no character commentary; state the innocent explanations you checked and their status; route per policy (insider cases typically go to a *named* escalation contact, not the general IR channel: smaller audience, tighter need-to-know); and never contact the subject, their manager, or their colleagues for \"context\" without direction: you may be tipping the subject or smearing the innocent.\n\n**The privacy symmetry.** You are investigating a person; the person has rights, and jurisdictions differ on workplace monitoring. At L1 the operational rule is: collect from systems, not from people; log your own access; keep the case need-to-know."
+   "md": "**The insider alert taxonomy.** DLP hits (content patterns leaving via mail/web/USB), volume anomalies (mass download/print/copy), destination anomalies (personal cloud, personal email, USB, new external recipients), and access-pattern anomalies (first-time repository access, off-hours pulls, systematic browsing outside role). Each is a *behaviour*, not an intent. Intent is a conclusion humans (HR, legal, management) draw from behaviour plus context you may not have.\n\n**Legitimate explanations first-class, not afterthought.** For every data-movement alert, enumerate the innocent stories *before* pivoting: role-based need (e-discovery, audits, migrations, backups), tooling artefacts (sync clients re-downloading, backup agents, DLP misclassifying templates: T7.1 applies fully here), and instructed work (the manager who said \"take a copy of your matter files\"). Your job is to *discriminate between stories with evidence*, not to adjudicate character.\n\n**The evidence that discriminates.** Timing vs baseline (her own 90-day pattern, not your intuition, T6.1 Step 3); selection shape (own matters vs systematic sweep across clients she never touched, the single strongest discriminator); destination (corporate device/share vs personal cloud/USB/external mail); sequence (download → USB mount → deletion of originals tells one story; download → nothing tells almost none); and concurrent signals (resignation is context, not evidence: treat it as a *prior* that raises diligence, never as proof).\n\n**Escalation discipline: the read-aloud test.** Insider escalations go to humans with power over the subject's livelihood, and they may be read verbatim in an HR meeting, a tribunal, or a court. Rules: describe **behaviour, never intent** (\"downloaded 1,847 files spanning 14 client matters, 11 outside her assignment history\", not \"stealing client data\"); no adjectives, no speculation, no character commentary; state the innocent explanations you checked and their status; route per policy (insider cases typically go to a *named* escalation contact, not the general IR channel: smaller audience, tighter need-to-know); and never contact the subject, their manager, or their colleagues for \"context\" without direction: you may be tipping the subject or smearing the innocent.\n\n**The privacy symmetry.** You are investigating a person; the person has rights, and jurisdictions differ on workplace monitoring. At L1 the operational rule is: collect from systems, not from people; log your own access; keep the case need-to-know.\n\n**Client files in an AI tool.** A member of staff pasting client documents into a public AI tool is moving client data outside the firm, even when the aim is only to get a summary. Triage it the same way: which files, which tool, is the tool approved, and what does the record show. Describe what happened and send it to the named contact. Do not guess at intent."
   },
   {
    "h": "Worked example",
@@ -156,7 +181,7 @@
     "kind": "verdict",
     "pts": 12,
     "critical": true,
-    "t": "Triage this alert. Compare the activity with the user's own baseline, look at which matters were touched and where the files went, check whether any record approves the copy, then give your verdict, whether it goes to the insider-risk contact, and the techniques you can support.",
+    "t": "Triage this alert. Compare the activity with the user's own baseline, look at which matters were touched and where the files went, check whether any record approves the copy, then give your verdict, whether it goes to the insider-risk contact. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -342,7 +367,60 @@
         "explorer.exe (PID 5120)",
         "C:\\Users\\a.novak\\Staging\\, 1,512 files"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "01:30",
+       "to": "03:30",
+       "marks": {
+        "label": "Events on SAC-LT-0231",
+        "items": [
+         {
+          "at": "01:48:02",
+          "label": "File reads begin",
+          "note": "",
+          "hollow": false
+         },
+         {
+          "at": "02:31:44",
+          "label": "USB mass storage mounted",
+          "note": "",
+          "hollow": false
+         },
+         {
+          "at": "02:52:06",
+          "label": "File reads end",
+          "note": "",
+          "hollow": false
+         },
+         {
+          "at": "02:58:20",
+          "label": "Copy to E:\\ begins",
+          "note": "",
+          "hollow": false
+         },
+         {
+          "at": "03:06:41",
+          "label": "Copy to E:\\ ends",
+          "note": "",
+          "hollow": false
+         },
+         {
+          "at": "03:07:15",
+          "label": "USB mass storage unmounted",
+          "note": "",
+          "hollow": false
+         },
+         {
+          "at": "03:09:33",
+          "label": "Folder deleted",
+          "note": "",
+          "hollow": false
+         }
+        ]
+       }
+      }
      },
      {
       "type": "text",
@@ -579,7 +657,7 @@
    {
     "kind": "verdict",
     "pts": 8,
-    "t": "Triage this alert in the same way: baseline, selection, destination, then your verdict, whether it escalates, and the techniques you can support.",
+    "t": "Triage this alert in the same way: baseline, selection, destination, then your verdict, whether it escalates. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -766,15 +844,17 @@
     "ans": {
      "verdict": "BTP",
      "escalate": false,
-     "techniques": []
+     "techniques": [
+      "T1052.001"
+     ]
     },
-    "why": "The copy is real and off the 30 to 75 files a day baseline, but every matter is on t.mensah's assignment history and all five are on the transfer register. The destination is a corporate encrypted drive issued to t.mensah, in business hours, with no deletion of originals. It would change if any matter were outside the assignment history, if the drive were not on the asset register, or if the originals were deleted. It is not a false positive, because the copy really happened as the alert says. A USB device alone does not make it exfiltration: the drive is the firm's own and the data did not leave the firm's control, so no technique is ticked.",
+    "why": "The copy is real and off the 30 to 75 files a day baseline, but every matter is on t.mensah's assignment history and all five are on the transfer register. The destination is a corporate encrypted drive issued to t.mensah, in business hours, with no deletion of originals. It would change if any matter were outside the assignment history, if the drive were not on the asset register, or if the originals were deleted. It is not a false positive, because the copy really happened as the alert says. The rows still show client files copied to a USB drive, so tick Exfiltration over USB even though the copy was approved: the technique names what happened, and the verdict says whether it was allowed.",
     "n": 3,
     "o": "Done when: your verdict says whether the copy happened and whether the records give it a legitimate role, using the same three discriminators.",
     "help": {
      "why": "The same rule fires on a sweep and on approved work. Running the identical checks on both is what makes the difference defensible.",
      "h1": "Run the same three checks as before and notice which ones come out differently this time.",
-     "h3": "Baseline first: is the volume off the person's normal, and is the hour? Selection: how many of the matters are on the assignment history? Destination: look the device up in the Detail column and check what happened to the originals. Then read the HR feed and the register together: do they give these exact matters a reason to move? If the activity is real and the records account for it, choose the verdict for that case. Tick a technique only where the evidence shows data leaving the company's control."
+     "h3": "Baseline first: is the volume off the person's normal, and is the hour? Selection: how many of the matters are on the assignment history? Destination: look the device up in the Detail column and check what happened to the originals. Then read the HR feed and the register together: do they give these exact matters a reason to move? If the activity is real and the records account for it, choose the verdict for that case. Then tick the techniques the rows show, whether or not the copy was allowed."
     },
     "src": [
      {
@@ -967,7 +1047,7 @@
    {
     "kind": "verdict",
     "pts": 7,
-    "t": "Triage this alert. Decide who or what made the copies, then give your verdict, whether it escalates, and the techniques you can support.",
+    "t": "Triage this alert. Decide who or what made the copies, then give your verdict, whether it escalates. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -1154,7 +1234,7 @@
    {
     "kind": "verdict",
     "pts": 8,
-    "t": "Triage this alert. Look at what actually matched, what the file is, and who received it, then give your verdict, whether it escalates, and the techniques you can support.",
+    "t": "Triage this alert. Look at what actually matched, what the file is, and who received it, then give your verdict, whether it escalates. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -1546,7 +1626,23 @@
       "yes": "It gives the account, the counts, the times and the place, says what was checked, and states the contact position. One adds a guess at motive, one contacted a colleague, and one leaves out what was checked and who has been asked.",
       "no": "Strike every word about why the person did it. Then ask which sample also says what was checked and who has been asked."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "stole",
+       "stolen by",
+       "theft",
+       "thief",
+       "stealing",
+       "guilty",
+       "malicious insider",
+       "intends to take",
+       "post it in the general"
+      ],
+      "say": "An insider escalation states what the systems show, never intent, and goes only to the named contact."
+     }
+    ]
    },
    {
     "kind": "pick",
@@ -1626,6 +1722,9 @@
   "Guide content (batch 3, round 1 fixes, 22 Dec 2026): examples of steps 5, 6 and 9 no longer relate to the step's answer; cards of steps 3, 5, 6, 7 and 9 no longer name the deciding rows or cross out options; practices rebuilt for steps 2, 4, 8 and 9; step 8's practice has other figures and the right option moved. No person has reviewed it.",
   "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practices of steps 1, 2, 6, 7, 8 rebuilt on other causes, checks and distractors; examples of steps 3, 5, 6, 7, 8 and 9 and the cards that listed the deciding parts rewritten; the step 9 test names no variable the options mention. No person has reviewed it.",
   "Guide content (batch 3, round 3 pass, 23 Dec 2026): reading corrected so the worked example says 1,847 files in 55 min (02:20 to 03:15, as its escalation does) and the copy job completes at 03:15. Guide cards rewritten for steps 1 to 4 and 6 to 9: examples on other material and traps, cards no longer name the deciding block or the test for the right row, step 2 no longer says what to do with a row no system could answer, step 8's cards and hint no longer list what the check looks for. Practices rebuilt for steps 4, 6 (now a benign true positive), 7, 8 and 9, with options of similar length and a specific fault in each wrong one. No key, point, step or order changed. No person has reviewed it.",
-  "23 Dec 2026, repair round (V1-C10): step 7's question no longer states a verbal instruction as fact (it says nothing records why or how the copy was taken and a verbal instruction cannot be ruled out) and its five options are of similar length; its practice now keys a required owner tag on scheduled jobs, not a register entry, with the reason reworded. Step 9's four options rebalanced to one length and shape. Step 3's second guide card now says to read every block that comes with the alert and lights the alert, not the register. Step 2's check line no longer says that ticking all four scores less. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+  "23 Dec 2026, repair round (V1-C10): step 7's question no longer states a verbal instruction as fact (it says nothing records why or how the copy was taken and a verbal instruction cannot be ruled out) and its five options are of similar length; its practice now keys a required owner tag on scheduled jobs, not a register entry, with the reason reworded. Step 9's four options rebalanced to one length and shape. Step 3's second guide card now says to read every block that comes with the alert and lights the alert, not the register. Step 2's check line no longer says that ticking all four scores less. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
+  "ALR-5102 now expects T1052.001 under the platform's ATT&CK rule.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

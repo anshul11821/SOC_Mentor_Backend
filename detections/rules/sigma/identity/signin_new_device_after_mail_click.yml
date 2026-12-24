@@ -1,0 +1,28 @@
+# Chapter: V1-C06 Phishing (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: New-Device Sign-in Shortly After a Phishing Click
+id: d0b1127a-38ab-43dc-bb9e-031cc2e04455
+status: experimental
+description: Detects a successful sign-in from a new device soon after the same user clicked a link in a delivered phishing message
+x_not_run: needs correlation across mail-click and sign-in sources for one user within minutes
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.credential_access
+- attack.initial_access
+- attack.t1566.002
+- attack.t1078
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection_click:
+    EventType: url_click
+    Verdict: phish
+  selection_signin:
+    ResultType: '0'
+    DeviceDetail.DeviceId: null
+  condition: selection_click and selection_signin
+falsepositives:
+- Users who click a reported phish for training and then sign in normally
+level: high

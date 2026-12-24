@@ -5,15 +5,15 @@ the exam are the same sets for everyone.
 The contract is docs/range/QUEUE_SPEC.md; this module follows app/checks.py and says only where a queue differs.
 Alerts and keys are built by scripts/build_queues.py into _seed/soc_queues.json (what a learner may be sent: no key in
 it) and _seed/soc_queue_keys.json. A key leaves this module only in review(), and only once the spec says it may:
-at once for practice, after day 3 for the capstone, after a pass or the last sitting for the exam.
+at once for practice, after a pass or the last attempt for the capstone and the exam (rules 3, spec M).
 
 Marking is deterministic against the key (no model call, no person). Nothing is generated at run time. No result gates
 a task. The practice queues gate nothing; a passed capstone and a passed L1 triage exam are needed for the SOC 101
 certificate (programme.queue_needs, spec J4).
 
 Storage: no table of its own. One `results` row per attempt, kind 'soc_queue', key '<item>#<n>', created_at = start;
-score and passed are NULL until the last part is marked. detail = {"rules": 2, "sets": {"1": [set id]} (a practice
-attempt started since 23 Dec 2026: the set it was served, read by _sets ever after), "draft": {"answers": {ref: [verdict,
+score and passed are NULL until the last part is marked. detail = {"rules": 3, "sets": {"1": [set id]} (every attempt
+started since 24 Dec 2026 and practice ones since 23 Dec: the sets it was served, by part, read by _sets ever after), "draft": {"answers": {ref: [verdict,
 priority, cause]}, "note"}, "parts": {"1": {"at", "answers", "note"?, "points", "max", "right", "total", "hostile",
 "cause", "missed", ...}}, and once marked "at", "points", "max", "right", "total", "hostile", "cause", "missed",
 "timed_out"?}. A stored `passed` is never worked out again: it stands as the rules of its attempt gave it.
@@ -52,8 +52,9 @@ POINTS = (60, 20, 20)  # verdict, priority, what settles it: 100 an alert, each 
 NOTE = {"pts": 500, "min_words": 40}  # the capstone day's handover note
 # The rules of 22 Dec 2026, after the specialist's review (spec J). An attempt is stamped with RULES when it starts and
 # is timed and marked by them. An attempt without the stamp was started under the first rules and keeps those, clock
-# and pass rule both, so nobody's sitting changes under them.
-RULES = 2
+# and pass rule both, so nobody's sitting changes under them. Rules 3 (24 Dec 2026, spec M) mark and time as rules 2 do;
+# they change when the capstone's answers open, so a retake is not taken with the key in hand.
+RULES = 3
 PASS = {"practice": 85, "capstone": 80, "hostile": 95, "cause": 80}
 # The seed says 90 since 23 Dec 2026 (build_queues.ITEMS). ponytail: the cap stays as a belt (a test pins it); what
 # matters now is the other direction: a sitting started under the first rules keeps the 180 it was started with.
@@ -65,7 +66,8 @@ PASS_RULE = {"practice": "85% of verdicts right.",
 PASS_RULE_1 = PASS_RULE | {"exam": "85% of verdicts right, and no high-severity true positive missed.",  # the first rules, for the attempts started under them
                            "capstone": "80% of the points across the three days, handover notes included."}
 HELD = {"exam": "The answers open once you pass or use your last sitting.",
-        "capstone": "The answers for all three days open once you submit day 3."}
+        "capstone": "The answers for all three days open once you pass or use your last attempt."}
+HELD_2 = "The answers for all three days open once you submit day 3."  # a capstone attempt started before rules 3
 TIMED_OUT = "The time for this sitting ran out. It was marked as it stood."
 
 
@@ -104,10 +106,12 @@ def _yours(q: dict, mine: dict) -> dict:
 def _sets(q: dict, n: int, a: dict | None) -> list[str]:
     """The set ids of part n. For attempt `a`: what its row recorded when it started (detail.sets), else the item's
     own list, which is every attempt stored before 23 Dec 2026 (so TQ1 or TQ2, the set it was made on), the capstone
-    and the exam. For None, the next attempt: the current set of the learner's client, else the item's own list."""
+    and the exam. For None, the next attempt: the current set of the learner's client, else the part's current edition
+    (`now`, build_queues.EDITIONS), else the item's own list."""
+    part = q["parts"][n - 1]
     if a is None:
-        return q.get("next") or q["parts"][n - 1]["sets"]
-    return (a["detail"].get("sets") or {}).get(str(n)) or q["parts"][n - 1]["sets"]
+        return q.get("next") or part.get("now") or part["sets"]
+    return (a["detail"].get("sets") or {}).get(str(n)) or part["sets"]
 
 
 # ── Marking ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -118,7 +122,9 @@ def _ok(answer: list, k: dict) -> list[bool]:
     # either is marked right. It can never be a true positive.
     verdict = answer[0] == k["k_verdict"] or (k["k_cause"] in ("duplicate", "noisy_rule") and answer[0] in ("BTP", "FP"))
     # k_also, fresh sets only: the neighbouring priority the evidence supports as well (build_queues.also).
-    return [verdict, answer[1] is not None and answer[1] in (k["k_priority"], k.get("k_also")), answer[2] == k["k_cause"]]
+    # k_also_cause: the second cause the evidence supports as well (build_queues.ALSO_CAUSE).
+    return [verdict, answer[1] is not None and answer[1] in (k["k_priority"], k.get("k_also")),
+            answer[2] is not None and answer[2] in (k["k_cause"], k.get("k_also_cause"))]
 
 
 # ponytail: one check for the duplicate rule.
@@ -127,6 +133,7 @@ assert _ok(["BTP", "P4", "duplicate"], {"k_verdict": "FP", "k_priority": "P4", "
 assert _ok(["BTP", "P4", "noisy_rule"], {"k_verdict": "FP", "k_priority": "P4", "k_cause": "noisy_rule"})[0] is True
 assert _ok(["TP", "P4", "duplicate"], {"k_verdict": "FP", "k_priority": "P4", "k_cause": "duplicate"})[0] is False
 assert [_ok(["TP", p, "hostile"], {"k_verdict": "TP", "k_priority": "P2", "k_cause": "hostile"} | x)[1] for x in ({}, {"k_also": "P1"}) for p in ("P1", "P2", "P3", None)] == [False, True, False, False, True, True, False, False]
+assert [_ok(["BTP", "P4", c], {"k_verdict": "BTP", "k_priority": "P4", "k_cause": "noisy_rule"} | x)[2] for x in ({}, {"k_also_cause": "business_normal"}) for c in ("noisy_rule", "business_normal", "scanner", None)] == [True, False, False, False, True, True, False, False]
 
 
 def _hostile_ok(answer: list, k: dict) -> bool:
@@ -191,7 +198,7 @@ def conditions(kind: str, t: dict, rules: int = RULES) -> list[dict]:
     none = {"key": "missed", "ok": not t["missed"], "got": len(t["missed"]), "of": None, "needs": 0}
     if kind == "practice":
         return [share("right", t["right"], t["total"], PASS[kind])]
-    if rules < RULES:
+    if rules < 2:
         return [share("points", t["points"], t["max"], 80)] if kind == "capstone" else [share("right", t["right"], t["total"], 85), none]
     if kind == "capstone":
         return [share("points", t["points"], t["max"], PASS[kind]), none]
@@ -209,10 +216,10 @@ assert passed("capstone", {"points": 9, "max": 10, "missed": ["CAP1-01"]}, 1)  #
 
 
 def _timed(q: dict, a: dict | None = None) -> dict:
-    """The item with the clock that applies to attempt `a` (None: the next one). An L1 sitting under RULES has 90
+    """The item with the clock that applies to attempt `a` (None: the next one). An L1 sitting under rules 2 or 3 has 90
     minutes; one started before them keeps the 180 it was started with, whatever the seed says now."""
     if q["kind"] == "exam" and q["minutes"]:
-        first = a is not None and _rules(a) < RULES
+        first = a is not None and _rules(a) < 2
         return q | {"minutes": max(q["minutes"], EXAM_MINUTES_1) if first else min(q["minutes"], EXAM_MINUTES)}
     return q
 
@@ -348,12 +355,16 @@ def export(con: sqlite3.Connection, uid: int) -> list[dict]:
 
 
 def _held(q: dict, atts: list[dict], a: dict) -> str | None:
-    """The sentence shown instead of the answers, or None once they may be read."""
-    if q["kind"] == "exam":
-        marked = [x for x in atts if x["score"] is not None]
-        return None if any(x["passed"] for x in marked) or len(marked) >= (q["attempts"] or 1) else HELD["exam"]
-    # The same attack chain runs through all three days, so a day's key would give away the next day's (spec H2).
-    return HELD["capstone"] if q["kind"] == "capstone" and a["score"] is None else None
+    """The sentence shown instead of the answers, or None once they may be read. The exam and the capstone are the same
+    alerts on every attempt, so their answers open only when there is nothing left to pass, or no attempt left."""
+    if q["kind"] == "practice":
+        return None
+    # A capstone attempt started before rules 3 was promised its answers after day 3, and keeps that. Not before: the
+    # same attack chain runs through all three days, so a day's key would give away the next day's (spec H2).
+    if q["kind"] == "capstone" and _rules(a) < 3:
+        return HELD_2 if a["score"] is None else None
+    marked = [x for x in atts if x["score"] is not None]
+    return None if any(x["passed"] for x in marked) or len(marked) >= (q["attempts"] or 1) else HELD[q["kind"]]
 
 
 def _points_now(r: dict, sids: list[str], ks: dict) -> int:
@@ -363,6 +374,15 @@ def _points_now(r: dict, sids: list[str], ks: dict) -> int:
 
 # ponytail: one check for the re-keyed flag: the same answers against a key that changed since they were marked.
 assert _points_now({"answers": {"A": ["TP", "P1", "x"]}}, ["s"], {"s": {"alerts": {"A": {"k_verdict": "TP", "k_priority": "P2", "k_cause": "x"}}}}) == 80
+
+
+def _story(day: int, sid: str) -> dict:
+    """One capstone day of the attack: every hostile alert in the order it fired, its place among the day's alerts and
+    what happened (k_story, written in the set's seed). Key material: only for a review that is open."""
+    k, alerts = keys()[sid], public()["sets"][sid]["alerts"]
+    return {"day": day, "title": k["k_story_title"], "total": len(alerts),
+            "events": [{"ref": x["ref"], "pos": n, "time": x["alert"]["timestamp"][11:16], "text": k["alerts"][x["ref"]]["k_story"]}
+                       for n, x in enumerate(alerts, 1) if "k_story" in k["alerts"][x["ref"]]]}
 
 
 def review(q: dict, atts: list[dict], a: dict) -> dict:
@@ -386,7 +406,8 @@ def review(q: dict, atts: list[dict], a: dict) -> dict:
                 for x in p["sets"][sid]["alerts"]:
                     k, ans = ks[sid]["alerts"][x["ref"]], r["answers"].get(x["ref"]) or [None, None, None]
                     ok = _ok(ans, k)
-                    rows.append(x | {"answer": ans, "key": {"verdict": k["k_verdict"], "priority": k["k_priority"], "cause": k["k_cause"]}, "right": ok,
+                    rows.append(x | {"answer": ans, "right": ok,
+                                     "key": {"verdict": k["k_verdict"], "priority": k["k_priority"], "cause": k["k_cause"]} | ({"also_cause": k["k_also_cause"]} if "k_also_cause" in k else {}),
                                      "points": sum(pt for pt, o in zip(POINTS, ok) if o), "reason": k["k_reason"], "evidence": k["k_evidence"], "step": k["k_step"]})
                 sets.append({"id": sid, "client": p["sets"][sid]["client"], "alerts": rows})
         # Marked under an earlier key: the stored points are not what today's key gives. Never re-marked; the screen says so.
@@ -395,16 +416,19 @@ def review(q: dict, atts: list[dict], a: dict) -> dict:
                       "right": r["right"], "total": r["total"], "missed": None if held else r["missed"], "missed_count": len(r["missed"]),
                       "note": note, "sets": sets})
     done = a["score"] is not None
+    # The capstone's one attack, day by day. None while the answers are held, and on any other item.
+    days = [] if held or q["kind"] != "capstone" else [(x["n"], _sets(q, x["n"], a)[0]) for x in parts]
+    story = [_story(n, sid) for n, sid in days if "k_story_title" in ks[sid]] or None
     marked = list(d.get("parts", {}).values())
     right, total, missed = sum(x["right"] for x in marked), sum(x["total"] for x in marked), [m for x in marked for m in x["missed"]]
     # Counts, as `right` is: alerts right on hostile or not, and on what settles it. None where a part was marked before RULES 2.
     hostile, cause = (sum(x[f] for x in marked) if all(f in x for x in marked) else None for f in ("hostile", "cause"))
     rules = _rules(a)
     return {"attempt": a["n"], "score": int(a["score"]) if done else None, "accuracy": _pct(right, total), "passed": bool(a["passed"]) if done else None,
-            "right": right, "total": total, "hostile": hostile, "cause": cause, "rules": rules, "pass_rule": (PASS_RULE if rules >= RULES else PASS_RULE_1)[q["kind"]],
+            "right": right, "total": total, "hostile": hostile, "cause": cause, "rules": rules, "pass_rule": (PASS_RULE if rules >= 2 else PASS_RULE_1)[q["kind"]],
             "conditions": conditions(q["kind"], d, rules) if done else None,  # counts only, so they may be read while the answers are held
             "missed": None if held else missed, "missed_count": len(missed), "at": d.get("at"),
-            "timed_out": bool(d.get("timed_out")), "held": held, "rekeyed": any(x["rekeyed"] for x in parts), "parts": parts}
+            "timed_out": bool(d.get("timed_out")), "held": held, "rekeyed": any(x["rekeyed"] for x in parts), "story": story, "parts": parts}
 
 
 # ── Routes ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -442,7 +466,7 @@ def post_start(qid: str, user: dict = Depends(current_user), con: sqlite3.Connec
     A practice retake is served the client's next set (orgs.next_set). ponytail: each client has two, and the capstone
     and the exam have one, so a third practice attempt or a second capstone can be passed from memory. More sets is the
     upgrade (spec G3).
-    A practice attempt writes the set it is served into its own row (detail.sets), and reads that ever after."""
+    An attempt writes the sets it is served into its own row (detail.sets, by part), and reads those ever after."""
     q, atts, closed, now = _mine(qid, user, con)
     if closed:
         raise HTTPException(status_code=409, detail=closed)
@@ -452,7 +476,7 @@ def post_start(qid: str, user: dict = Depends(current_user), con: sqlite3.Connec
             raise HTTPException(status_code=409, detail="No attempt is left.")
         core.hit(f"queue:{user['id']}", 30, 3600)
         live = {"n": len(atts) + 1, "started_at": now, "score": None, "passed": None,
-                "detail": {"rules": RULES} | ({"sets": {"1": q["next"]}} if q.get("next") else {})}
+                "detail": {"rules": RULES} | ({"sets": {str(p["n"]): _sets(q, p["n"], None) for p in q["parts"]}} if q.get("next") or any(p.get("now") for p in q["parts"]) else {})}
         con.execute("INSERT OR IGNORE INTO results (user_id, kind, key, detail, created_at) VALUES (?, ?, ?, ?, ?)",
                     (user["id"], KIND, f"{qid}#{live['n']}", json.dumps(live["detail"]), now))
         atts.append(live)

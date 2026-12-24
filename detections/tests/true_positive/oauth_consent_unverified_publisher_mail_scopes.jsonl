@@ -1,0 +1,3 @@
+{"Operation": "Consent to application", "UserPrincipalName": "f.tanaka@cloudtech.example", "AppName": "Email Insights Pro", "IsPublisherVerified": false, "Scopes": "Mail.Read Mail.Send offline_access"}
+{"Operation": "Consent to application", "UserPrincipalName": "b.okafor@cloudtech.example", "AppName": "Email Insights Pro", "IsPublisherVerified": false, "Scopes": "Mail.ReadWrite"}
+{"Operation": "Consent to application", "UserPrincipalName": "r.gupta@cloudtech.example", "AppName": "Inbox Helper", "IsPublisherVerified": false, "Scopes": "User.Read Mail.Read"}

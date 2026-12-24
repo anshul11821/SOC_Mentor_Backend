@@ -1,0 +1,3 @@
+{"EventID": 7045, "Provider_Name": "Service Control Manager", "ServiceName": "UpdateSvc", "ImagePath": "C:\\Users\\p.novak\\AppData\\Local\\Temp\\update.exe", "Computer": "WIN-MKT-007.corp.example"}
+{"EventID": 7045, "Provider_Name": "Service Control Manager", "ServiceName": "WinSyncHelper", "ImagePath": "C:\\ProgramData\\sync\\svc.exe -k run", "Computer": "WIN-FIN-014.corp.example"}
+{"EventID": 7045, "Provider_Name": "Service Control Manager", "ServiceName": "dlmgr", "ImagePath": "C:\\Users\\Public\\Downloads\\dlmgr.exe", "Computer": "WIN-HR-031.corp.example"}

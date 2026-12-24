@@ -1,0 +1,3 @@
+{"Operation": "Consent to application", "UserPrincipalName": "e.kaya@learntech.example", "AppName": "Slide Helper AI", "IsPublisherVerified": true, "Scopes": "User.Read", "AppApproved": false}
+{"Operation": "Consent to application", "UserPrincipalName": "e.kaya@learntech.example", "AppName": "Rota Sync", "IsPublisherVerified": true, "Scopes": "Calendars.Read", "AppApproved": true}
+{"Operation": "Consent to application", "UserPrincipalName": "adm.okoro@cloudtech.example", "AppName": "Mail Summary", "IsPublisherVerified": true, "Scopes": "Mail.Read", "AppApproved": true}

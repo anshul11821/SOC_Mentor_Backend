@@ -8,6 +8,27 @@
  "tenant": "Metropolitan Research University",
  "mentor": "Incident Response & Crisis Manager",
  "source": "V1-C03-Verdict-Language.md",
+ "diagram": {
+  "title": "Choosing a verdict",
+  "boxes": [
+   {
+    "name": "Did it happen?",
+    "text": "Test what the alert says against the evidence"
+   },
+   {
+    "name": "Was it allowed?",
+    "text": "Look for a change record, ticket or named approval"
+   },
+   {
+    "name": "Can you tell?",
+    "text": "If the evidence ran out, say which part is missing"
+   },
+   {
+    "name": "Use the word",
+    "text": "TP, BTP, FP or indeterminate, never a blur"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -19,7 +40,7 @@
   },
   {
    "h": "Concepts",
-   "md": "**The four verdicts**, now in depth:\n\n| Verdict | Definition | The test | Closure requires |\n|---|---|---|---|\n| **True positive (TP)** | Malicious or unauthorised activity occurred | Would the org's security policy call this hostile or forbidden? | Escalation per severity matrix |\n| **Benign true positive (BTP)** | The detected activity *happened exactly as described* but was authorised | The rule worked; the world was innocent | Named authorisation (ticket, change record, person) + tuning note |\n| **False positive (FP)** | The described activity did not happen, or the logic misread the data | The rule malfunctioned: bad parsing, bad logic, wrong field | Rule-defect ticket citing the failed logic |\n| **Indeterminate** | Evidence insufficient to distinguish, budget exhausted | You looked, correctly, and cannot know | Escalation with the specific unanswered question |\n\n**BTP vs FP is the distinction that matters most**, and the one most SOCs collapse. PsExec to a DC *by the patching team during a change window* is BTP: the rule correctly detected real PsExec; suppress-by-context is the fix. An alert claiming PsExec because a parser mangled a field is FP: the rule is defective; repair is the fix. Collapse both into \"FP\" and your detection engineer can't tell which rules are broken and which are just uncontextualised. Cutting false positives is only possible on a queue that labels these honestly.\n\n**Severity is a separate axis.** TP/High and TP/Low are different workflows, but so are Indeterminate/High (escalate *now*, with your question) and Indeterminate/Low (park with a monitor). Verdict answers *what is it*; severity answers *how fast does it move*.\n\n**Confidence is a third axis**: high/medium/low, plus the one piece of evidence that would change your mind (the discipline from T6.1). A TP/high-confidence and a TP/low-confidence read identically in a queue count but demand different escalation language.\n\n**\"Indeterminate\" is load-bearing.** It is the honest name for \"I ran the loop, the evidence ran out, and guessing would be malpractice.\" Used correctly, with the specific unanswered question attached, it routes hard problems to people with more access, which is the *system working*. Used lazily, as \"I don't feel like investigating\", it's queue-dumping, and an L2 will ask for your evidence trail."
+   "md": "**The four verdicts**, now in depth:\n\n| Verdict | Definition | The test | Closure requires |\n|---|---|---|---|\n| **True positive (TP)** | Malicious or unauthorised activity occurred | Would the org's security policy call this hostile or forbidden? | Escalation per severity matrix |\n| **Benign true positive (BTP)** | The detected activity *happened exactly as described* but was authorised | The rule worked; the world was innocent | Named authorisation (ticket, change record, person) + tuning note |\n| **False positive (FP)** | The described activity did not happen, or the logic misread the data | The rule malfunctioned: bad parsing, bad logic, wrong field | Rule-defect ticket citing the failed logic |\n| **Indeterminate** | Evidence insufficient to distinguish, budget exhausted | You looked, correctly, and cannot know | Escalation with the specific unanswered question |\n\n**BTP vs FP is the distinction that matters most**, and the one most SOCs collapse. PsExec to a DC *by the patching team during a change window* is BTP: the rule correctly detected real PsExec; suppress-by-context is the fix. An alert claiming PsExec because a parser mangled a field is FP: the rule is defective; repair is the fix. Collapse both into \"FP\" and your detection engineer can't tell which rules are broken and which are just uncontextualised. Cutting false positives is only possible on a queue that labels these honestly.\n\n**Severity is a separate axis.** TP/High and TP/Low are different workflows, but so are Indeterminate/High (escalate *now*, with your question) and Indeterminate/Low (park with a monitor). Verdict answers *what is it*; severity answers *how fast does it move*.\n\n**Confidence is a third axis**: high/medium/low, plus the one piece of evidence that would change your mind (the discipline from T6.1). A TP/high-confidence and a TP/low-confidence read identically in a queue count but demand different escalation language.\n\n**\"Indeterminate\" is load-bearing.** It is the honest name for \"I ran the loop, the evidence ran out, and guessing would be malpractice.\" Used correctly, with the specific unanswered question attached, it routes hard problems to people with more access, which is the *system working*. Used lazily, as \"I don't feel like investigating\", it's queue-dumping, and an L2 will ask for your evidence trail.\n\n**When L1 may close a true positive.** L1 escalates every true positive, except one that a control already stopped, with no user action and nothing left to contain. L1 closes that one with a ticket that says what stopped it."
   },
   {
    "h": "Worked example",
@@ -203,7 +224,7 @@
     "kind": "verdict",
     "pts": 14,
     "critical": true,
-    "t": "Reclassify TKT-5011 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "t": "Reclassify TKT-5011 from the evidence. Choose the verdict it should have had, say whether it should have been escalated. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "TKT-5011 has the verdict its log supports, an escalation decision and the techniques its rows show.",
     "help": {
      "why": "A wrong closure stays hidden until someone re-reads the evidence. This is that re-read.",
@@ -514,7 +535,7 @@
     "n": 4,
     "kind": "verdict",
     "pts": 9,
-    "t": "Reclassify TKT-5012 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "t": "Reclassify TKT-5012 from the evidence. Choose the verdict it should have had, say whether it should have been escalated. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "TKT-5012 has the verdict its evidence supports, an escalation decision and its technique.",
     "help": {
      "why": "Whether the rule was wrong or the world was innocent decides what the tuner does afterwards.",
@@ -759,7 +780,7 @@
     "n": 6,
     "kind": "verdict",
     "pts": 9,
-    "t": "Reclassify TKT-5013 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "t": "Reclassify TKT-5013 from the evidence. Choose the verdict it should have had, say whether it should have been escalated. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "TKT-5013 has the verdict its evidence supports, an escalation decision and any technique its rows show.",
     "help": {
      "why": "A closure that names a team is only as good as the record behind it. Here you check both the event and the approval.",
@@ -1002,7 +1023,7 @@
     "n": 8,
     "kind": "verdict",
     "pts": 9,
-    "t": "Reclassify TKT-5014 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "t": "Reclassify TKT-5014 from the evidence. Choose the verdict it should have had, say whether it should have been escalated. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "TKT-5014 has the verdict its evidence can support, an escalation decision and any technique its rows show.",
     "help": {
      "why": "Each source holds something different for this host and hour. This step reads what each one holds.",
@@ -1300,13 +1321,24 @@
       "yes": "It says why the PC could not answer, then asks one question that names the team (facilities) and the record (the door-badge record). Each other line leaves out the reason, the record or the single question.",
       "no": "Look for three things in a line: why a source could not answer, one specific question, and the team and record that could answer it. Each wrong line is missing at least one."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "safe to close",
+       "nothing happened",
+       "no connection was made",
+       "closing as no activity"
+      ],
+      "say": "Sources that could not see the hour cannot show that nothing happened."
+     }
+    ]
    },
    {
     "n": 10,
     "kind": "verdict",
     "pts": 9,
-    "t": "Reclassify TKT-5015 from the evidence. Choose the verdict it should have had, say whether it should have been escalated, and tick a technique only for a behaviour a row shows.",
+    "t": "Reclassify TKT-5015 from the evidence. Choose the verdict it should have had, say whether it should have been escalated. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "TKT-5015 has the verdict its evidence supports, an escalation decision and its technique.",
     "help": {
      "why": "The original closure may have reached a safe outcome in words that carry no information. The verdict has to be earned from the records.",
@@ -1618,7 +1650,18 @@
       "yes": "It uses the verdict's words, cites the account, times, address and ticket, says what would reverse it and gives the rule's owner a specific next step. Each other line is missing one of those parts.",
       "no": "Check each sample for four parts: the verdict in the table's words, cited facts, a condition that would reverse it, and an instruction for the rule's owner."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "suppress on the account alone",
+       "suppress the account",
+       "disable the rule",
+       "turn off the rule"
+      ],
+      "say": "Suppressing on the account alone would hide any misuse of that account."
+     }
+    ]
    }
   ]
  },
@@ -1704,6 +1747,7 @@
   "Guide content (batch 3, round 1 fixes, 22 Dec 2026): cards of steps 6, 7, 8, 10 and 11 rewritten so they point at the fields without naming the mismatch, the source categories, the unresolved label or the model tuning rule; 'Practise on' in step 1. No person has reviewed it.",
   "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practice verdicts of steps 2, 4, 6, 8 and 10 are FP, TP, TP, BTP and FP on other cases (a stale lookup, a leaver's copy, a macro that starts a shell, an approved look-alike page, a wrong parser column); cards of steps 3, 5, 6, 7, 8, 9, 10 and 11 rewritten so they show the order of reading, a layout with labels or a test, and no model line; practices of steps 5, 7, 9 and 11 rebuilt. No person has reviewed it.",
   "Guide pass on V1-C03 (23 Dec 2026). Facts: the PsExec log row now reads Security 4697 service install (7045 is a System log event); spool_cleanup.bat no longer claims a code signature, only a hash on the approved script list, in the evidence, the key's explanation and the model answer of steps 10 and 11; the DNS log row for MRU-LAB-12 is no longer defanged (the alert field and the ticket text still are). Guide: removed answer pointers and walk-through wording from the third hints and the cards of every step, removed the lists of checked facts from the check cards of steps 9 and 11, rewrote the worked examples of steps 1, 2, 4, 6, 7 on other material, rebuilt the practice items of steps 3, 5, 7, 9 and 11 so the right option is not the longest or the only specific one, made the step 2 practice address a named outside provider, and replaced the step 7 practice with a case on another host. No key, point, id or step order changed. Written by an AI model and not reviewed by a person.",
-  "Repair round (23 Dec 2026): TKT-5013 (step 6) and TKT-5014 (step 8) now key no technique, because no row shows the behaviour; every technique line in the chapter says to tick one only for a behaviour a row shows (same rule as V1-C11 step 6). Step 3 options reordered so the cited rows are spread through the list. Step 7 wrong options rewritten to the right option's length and specificity, and step 8's help and work line no longer state that silence from blind sources is no answer. The alert fields now show sync-lab.example plain; only the analyst notes defang."
+  "Repair round (23 Dec 2026): TKT-5013 (step 6) and TKT-5014 (step 8) now key no technique, because no row shows the behaviour; every technique line in the chapter says to tick one only for a behaviour a row shows (same rule as V1-C11 step 6). Step 3 options reordered so the cited rows are spread through the list. Step 7 wrong options rewritten to the right option's length and specificity, and step 8's help and work line no longer state that silence from blind sources is no answer. The alert fields now show sync-lab.example plain; only the analyst notes defang.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

@@ -211,7 +211,7 @@
    {
     "n": 2,
     "kind": "pick",
-    "t": "You are adding the beacon analysis to the page. Which way of presenting it follows the chapter?",
+    "t": "You are adding one piece of lab analysis to the page. Which way of presenting it follows the chapter?",
     "pts": 20,
     "opt": [
      "Two sentences of context (what the exercise was, what you concluded), a working link, and a note that it is a lab artefact",
@@ -747,7 +747,34 @@
       "yes": "It names what the activity could be, how it would check, what a lab showed and what it would do next, in a few sentences. The others state a conclusion, dismiss it, or list tools.",
       "no": "Label each sample's parts: situation, method, evidence, next step. Which one has all four and then stops?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "password reset is enough",
+       "just reset the password",
+       "only reset the password",
+       "reset the password and close"
+      ],
+      "say": "A password reset alone leaves sessions that are already signed in."
+     },
+     {
+      "any": [
+       "it is just a vpn",
+       "it is definitely a vpn",
+       "close it as vpn",
+       "close it without checking"
+      ],
+      "say": "A VPN is a cause to prove from the address and the device, not to assume."
+     },
+     {
+      "any": [
+       "no need to escalate",
+       "never escalate"
+      ],
+      "say": "A compromise that L1 cannot rule out goes to L2 with the evidence."
+     }
+    ]
    }
   ]
  },
@@ -761,6 +788,32 @@
   "Guide content (batch 3, round 1 fixes, 22 Dec 2026): the practice items of steps 1, 3, 4, 5, 6 and 7 rebuilt on other rules of the chapter (Experience, Skills, where to apply, Education, SIEM against EDR, the phishing question); step 2 and step 8 practice options reordered so no practice answer shares its step's position. No person has reviewed it.",
   "Guide content (batch 3, round 2 fixes, 22 Dec 2026): steps 1 and 2 tell the learner to scroll to the portfolio paragraph; the failure-4 and failure-2 cards are gone; step 2 practice is on the chapter's opening argument; examples of steps 3, 4 and 5 and the you cards of steps 2, 3, 4 and 5 rewritten without the step's traps; practices of steps 7 and 8 rewritten without marking words. No person has reviewed it.",
   "Guide content (pass 4, 23 Dec 2026): fixes for the verifier's open findings on steps 1 to 8. Cards no longer point at the one paragraph, row or failure that holds the answer, and the phrases 'to its last word' and 'to its last sentence' are gone. Step 1 to 5 practices moved to other rules of the chapter (where to apply, the opening argument, Experience, Skills, the verify link); step 3 no longer points at the Cold open; examples of steps 1 to 5 rewritten so none shows a failing entry or a moral. Steps 6 to 8: examples and practices rebuilt on other questions, with options of similar length; step 8's guide and check line no longer list what the check looks for. Keys, points, options and answers of the steps are unchanged. No person has reviewed it.",
-  "23 Dec 2026, repair round (V0-C08): step 5's marked summary reworded so it is not the reading's sample line, and the guide example's closing phrase changed. Step 6: the four options now have a similar length (one wrong option is a long rambling answer), the marked answer is shorter, and the guide example no longer repeats the 'In my ... lab ... Next I would' wording. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
- ]
+  "23 Dec 2026, repair round (V0-C08): step 5's marked summary reworded so it is not the reading's sample line, and the guide example's closing phrase changed. Step 6: the four options now have a similar length (one wrong option is a long rambling answer), the marked answer is shorter, and the guide example no longer repeats the 'In my ... lab ... Next I would' wording. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Upgrade of 24 December 2026: the title of step 2 no longer names an artefact step 1 asks about; a diagram; key phrases that contradict the method for the written answer. Written by the platform; not reviewed by a practising SOC analyst."
+ ],
+ "diagram": {
+  "title": "From a lab to an interview answer",
+  "boxes": [
+   {
+    "name": "Lab work",
+    "text": "Something you did yourself"
+   },
+   {
+    "name": "Write-up",
+    "text": "What it was and what you concluded"
+   },
+   {
+    "name": "Link",
+    "text": "Somewhere a reader can check it"
+   },
+   {
+    "name": "CV line",
+    "text": "One plain claim that points to the link"
+   },
+   {
+    "name": "Interview",
+    "text": "Situation, method, evidence, next step"
+   }
+  ]
+ }
 }

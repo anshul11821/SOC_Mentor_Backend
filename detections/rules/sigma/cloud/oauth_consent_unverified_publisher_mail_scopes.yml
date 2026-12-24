@@ -1,0 +1,26 @@
+# Chapter: V1-C11 Cloud and SaaS (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: OAuth Consent to Unverified App With Mail Scopes
+id: 4b29ce3f-aac0-4972-9e36-7efd949eb2fc
+status: experimental
+description: Detects a user consenting to an application from an unverified publisher that requests mailbox scopes
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.credential_access
+- attack.t1528
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    Operation: Consent to application
+    IsPublisherVerified: false
+    Scopes|contains:
+    - Mail.Read
+    - Mail.Send
+    - Mail.ReadWrite
+  condition: selection
+falsepositives:
+- New vendor apps whose publisher verification has not completed yet
+level: high

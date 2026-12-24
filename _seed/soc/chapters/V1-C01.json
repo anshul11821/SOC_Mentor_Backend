@@ -8,6 +8,31 @@
  "tenant": "CloudTech Solutions",
  "mentor": "Incident Response & Crisis Manager",
  "source": "V1-C01-The-First-Ninety-Seconds.md",
+ "diagram": {
+  "title": "Before you judge an alert",
+  "boxes": [
+   {
+    "name": "Read the fields",
+    "text": "What actually happened, not what the title says"
+   },
+   {
+    "name": "Name the entities",
+    "text": "Host, account, process, address"
+   },
+   {
+    "name": "Write the pair",
+    "text": "True if something specific. False if something specific"
+   },
+   {
+    "name": "Check the priors",
+    "text": "Handover, change records, past firings"
+   },
+   {
+    "name": "Give the verdict",
+    "text": "Only now, and only from what you checked"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -58,7 +83,7 @@
     16
    ]
   ],
-  "autofail": "Any missed high-severity true positive",
+  "autofail": "A wrong verdict or a wrong escalation decision on step 9, ALR-2103",
   "steps": [
    {
     "n": 1,
@@ -602,7 +627,17 @@
       "yes": "Each sentence names something you could look up: where the mail goes and when the rule was made. The other pairs name a weekend or a folder, but neither tells you where the mail goes.",
       "no": "Ask of each sentence: what exactly would I go and look for? Some pairs name nothing you could check."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "trust the title",
+       "title is enough",
+       "no need to check"
+      ],
+      "say": "A title is a claim; each half of the pair has to name something you can look for in the events."
+     }
+    ]
    },
    {
     "n": 5,
@@ -826,12 +861,12 @@
     "kind": "verdict",
     "pts": 8,
     "critical": false,
-    "t": "Now investigate ALR-2101 with the evidence below. Choose the verdict, say whether you would escalate, and tick every ATT&CK technique the events show being used against the company, or none if they show none.",
+    "t": "Now investigate ALR-2101 with the evidence below. Choose the verdict, say whether you would escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "ALR-2101 has a verdict, an escalation decision and its techniques, each resting on the events shown.",
     "help": {
      "why": "The ritual gave you one thing to verify. This step is the verification, and the verdict must follow from it, not from the title.",
      "h1": "You wrote down what would make this hostile and what would make it innocent. Check both against the events.",
-     "h3": "Compare the event table with the handover extract value by value: process, account, start time, where the name resolved to, volume. Then ask two questions: did the activity happen as the rule describes, and did anyone approve it. For techniques, tick one only where an event shows that behaviour being used against the company."
+     "h3": "Compare the event table with the handover extract value by value: process, account, start time, where the name resolved to, volume. Then ask two questions: did the activity happen as the rule describes, and did anyone approve it. For techniques, tick one only where an event shows that behaviour."
     },
     "src": [
      {
@@ -927,7 +962,7 @@
      "escalate": false,
      "techniques": []
     },
-    "why": "Host, account, process, destination, start time and volume all match change CHG-5120, and the destination was resolved from the vendor's own name by the backup agent. The rule was right to fire on a 4.1 GB upload, and the transfer was authorised, so this is a benign true positive. It would change if the destination were any address other than 198.51.100.44, if the process were not backupagent.exe, or if the volume were far over 5 GB. No technique is ticked: the upload was approved, so none of the listed behaviours was used against the company.",
+    "why": "Host, account, process, destination, start time and volume all match change CHG-5120, and the destination was resolved from the vendor's own name by the backup agent. The rule was right to fire on a 4.1 GB upload, and the transfer was authorised, so this is a benign true positive. It would change if the destination were any address other than 198.51.100.44, if the process were not backupagent.exe, or if the volume were far over 5 GB. No technique is ticked: a backup agent sending to its own vendor matches none of the listed behaviours, and an account doing its own job is not Valid Accounts.",
     "how": {
      "work": "At work, an L1 analyst does this once the ritual is done: tests the one thing the prior left to verify against the raw events, then records a verdict that somebody else could re-check.",
      "job": "Record a verdict, an escalation decision and the ATT&CK techniques for the alert.",
@@ -952,7 +987,7 @@
       },
       {
        "k": "you",
-       "x": "Compare the event table with the handover extract, value by value, and note any mismatch.\nThen ask two questions: did the activity the title or rule describes happen, and did anyone approve it? Those answers help pick the verdict.\nEscalate only if someone with more authority must act.\nFor techniques, tick one only where a row shows that behaviour being used against the company."
+       "x": "Compare the event table with the handover extract, value by value, and note any mismatch.\nThen ask two questions: did the activity the title or rule describes happen, and did anyone approve it? Those answers help pick the verdict.\nEscalate only if someone with more authority must act.\nFor techniques, tick one only where a row shows that behaviour."
       },
       {
        "k": "check",
@@ -989,7 +1024,7 @@
     "kind": "verdict",
     "pts": 9,
     "critical": false,
-    "t": "Now ALR-2102. Run the ritual on your own, then give your first-impression verdict. Choose the verdict, say whether you would escalate, and tick every ATT&CK technique the events show being used against the company, or none if they show none.",
+    "t": "Now ALR-2102. Run the ritual on your own, then give your first-impression verdict. Choose the verdict, say whether you would escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "ALR-2102 has a first-impression verdict, an escalation decision and its techniques, after your own run of the ritual.",
     "help": {
      "why": "This is the ritual without the scaffolding. Your first impression is recorded and then tested against the fields.",
@@ -1083,7 +1118,7 @@
      "escalate": false,
      "techniques": []
     },
-    "why": "Both sign-ins come from the same address, 203.0.113.9, inside the VPN range, on the same managed device. The distance came from two different geo-IP answers for one IP, so the travel described never happened. The rule's logic misread the data, which is a false positive and a rule problem to hand on. It would change if the second sign-in came from a different address or a device t.nakamura does not use. No technique is ticked: the events show two ordinary sign-ins by the account's owner, so none of the listed behaviours took place.",
+    "why": "Both sign-ins come from the same address, 203.0.113.9, inside the VPN range, on the same managed device. The distance came from two different geo-IP answers for one IP, so the travel described never happened. The rule's logic misread the data, which is a false positive and a rule problem to hand on. It would change if the second sign-in came from a different address or a device t.nakamura does not use. No technique is ticked: the events show two ordinary sign-ins by the account's owner, which match none of the listed behaviours.",
     "how": {
      "work": "At work, an L1 analyst does this many times a shift on identity alerts: checks whether the two sign-ins the rule compared really differ, before anyone is told an account is compromised.",
      "job": "Run the six moves on the alert yourself, then record a verdict, an escalation decision and the techniques.",
@@ -1108,7 +1143,7 @@
       },
       {
        "k": "you",
-       "x": "Run the ritual on paper: lag, fields, entities, true-if and false-if, priors, budget.\nThen ask two questions: did the activity the title or rule describes happen, and did anyone approve it?\nEscalate only if someone with more authority must act.\nFor techniques, tick one only where a row shows that behaviour being used against the company."
+       "x": "Run the ritual on paper: lag, fields, entities, true-if and false-if, priors, budget.\nThen ask two questions: did the activity the title or rule describes happen, and did anyone approve it?\nEscalate only if someone with more authority must act.\nFor techniques, tick one only where a row shows that behaviour."
       }
      ],
      "try": {
@@ -1141,12 +1176,12 @@
     "kind": "verdict",
     "pts": 9,
     "critical": true,
-    "t": "Now ALR-2103. Run the ritual on your own, then give your first-impression verdict. Choose the verdict, say whether you would escalate, and tick every ATT&CK technique the events show being used against the company, or none if they show none.",
+    "t": "Now ALR-2103. Run the ritual on your own, then give your first-impression verdict. Choose the verdict, say whether you would escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "ALR-2103 has a first-impression verdict, an escalation decision and its techniques, after your own run of the ritual.",
     "help": {
      "why": "Severity and title are set by the rule's author, who never saw this event. A Low alert still gets the ritual.",
      "h1": "Do not let the severity label decide for you. Read the events in time order.",
-     "h3": "List the entities, then check the handover extract for the user and for the source address. Walk the event table from the first row: how the session began, what each process started, what was fetched and what was set to run later. Tick a technique only where a row shows it being used against the company."
+     "h3": "List the entities, then check the handover extract for the user and for the source address. Walk the event table from the first row: how the session began, what each process started, what was fetched and what was set to run later. Tick a technique only where a row shows it."
     },
     "src": [
      {
@@ -1271,7 +1306,7 @@
       },
       {
        "k": "you",
-       "x": "List the entities, then check the values you listed against the handover.\nWalk the table in order and write one plain line per row: who, what, from where.\nThen ask: did the activity the title or rule describes happen, and did anyone approve it? Escalate only if someone with more authority must act.\nFor techniques, tick one only where a row shows that behaviour being used against the company."
+       "x": "List the entities, then check the values you listed against the handover.\nWalk the table in order and write one plain line per row: who, what, from where.\nThen ask: did the activity the title or rule describes happen, and did anyone approve it? Escalate only if someone with more authority must act.\nFor techniques, tick one only where a row shows that behaviour."
       }
      ],
      "try": {
@@ -1396,7 +1431,18 @@
       "yes": "It has all three: what the title suggested, a fact from the raw evidence, and a ritual step given by its number. One of the others leaves out the step, and the other gives no fact.",
       "no": "Look for three things: what the title suggested, a fact from the fields, and a ritual step named by its number or name."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "trust the title",
+       "title is enough",
+       "go by the title",
+       "severity is enough"
+      ],
+      "say": "The point of the ritual is that the title and severity can mislead, and the fields decide."
+     }
+    ]
    }
   ]
  },
@@ -1481,6 +1527,7 @@
   "Step guide (22 Dec 2026): a practice item on every step (how.try), ten in all, none of them the step's question. All invented: a firewall-change handover bullet (CHG-5133, K. Mensah); alerts ALR-2090 (service account logon), ALR-2088 (PowerShell download, 192.0.2.80), ALR-2077 (mass file writes on HR-WS-031 against a PATCH-01 handover line), ALR-2066 (two sign-ins for k.mensah, proxy 192.0.2.91, CHG-5140) and ALR-2055 (an account rename, event 4781, titled as a new administrator); a forwarding-rule hypothesis pair for m.osei; a patch-push and printer-fleet handover; another client's budget line (5, 12, 25 and 40 minutes); two reflections on ALR-2088. Step 1 gained a card on Read first; step 5's handover card now opens Queue, Handover notes from the toolbar.",
   "22 Dec 2026, guide card round 6: the guide cards of every step were re-set as short points with the names of evidence, fields and windows as chips, and each step gained a one-line job for the first card's Note. Wording kept; no question, option, key, points or practice item changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "Guide pass for V1-C01 (23 Dec 2026): step 8 key changed, ALR-2102 is a false positive and now ticks no ATT&CK technique (before: T1078), because the events show two ordinary sign-ins by the owner and no behaviour took place; the question on steps 7, 8 and 9 now asks for the techniques the events show taking place, and the step 7 and 8 guide lines on techniques follow one rule on all three. Guide cards re-read against the keys: the cards of steps 1, 2, 4, 7, 8, 9 and 10 no longer name the places, columns, values or parts that settle the answer, the step 4 and 10 cards no longer list the words the check looks for (and their check lines say only that key words and length are checked), and the worked examples on steps 3, 4, 6, 7, 8, 9 and 10 were moved to other material. New practice items on steps 1 to 10, all invented (a certificate renewal bullet, a bulk-mail alert ALR-2090, ALR-2088 entity list with different decoys, a forwarding-rule hypothesis pair, a patch-push handover, another client's budgets, ALR-2084 database export, ALR-2071 sign-in from a new country, ALR-2055 rename, and an ALR-2060 reflection). No step id, order, kind or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Repair round for V1-C01 (23 Dec 2026): the ALR-2101 key on step 7 now ticks no technique (before: T1567), so steps 7, 8 and 9 and the V1-C11 steps follow one rule: tick a technique only where the events show it used against the company, and an approved transfer is not that; the step 7 question, help line, why and card follow. Step 4 practice rebuilt so the three pairs are of similar length and each names a checkable fact, and only one tests where the mail goes. Step 10 practice now names move 2, reading every field, as the move that shows a file's last-written date (before it named move 1, the clock). No step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst."
+  "Repair round for V1-C01 (23 Dec 2026): the ALR-2101 key on step 7 now ticks no technique (before: T1567), so steps 7, 8 and 9 and the V1-C11 steps follow one rule: tick a technique only where the events show it used against the company, and an approved transfer is not that; the step 7 question, help line, why and card follow. Step 4 practice rebuilt so the three pairs are of similar length and each names a checkable fact, and only one tests where the mail goes. Step 10 practice now names move 2, reading every field, as the move that shows a file's last-written date (before it named move 1, the clock). No step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

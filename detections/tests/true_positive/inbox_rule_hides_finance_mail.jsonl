@@ -1,0 +1,3 @@
+{"Operation": "New-InboxRule", "UserId": "h.marsh@american-media.example", "Name": ".", "SubjectOrBodyContainsWords": "bank;invoice;payment", "MoveToFolder": "RSS Feeds", "MarkAsRead": "True"}
+{"Operation": "Set-InboxRule", "UserId": "l.stein@american-media.example", "Name": "..", "SubjectOrBodyContainsWords": "invoice", "MoveToFolder": "Conversation History", "MarkAsRead": "True"}
+{"Operation": "UpdateInboxRules", "UserId": "f.tanaka@cloudtech.example", "Name": "a", "SubjectOrBodyContainsWords": "payment;remittance", "MoveToFolder": "Archive", "MarkAsRead": "True"}

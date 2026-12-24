@@ -17,6 +17,31 @@
   "T1539"
  ],
  "source": "V1-C11-Cloud-and-SaaS.md",
+ "diagram": {
+  "title": "A cloud alert",
+  "boxes": [
+   {
+    "name": "Which actor",
+    "text": "Person, application or automation"
+   },
+   {
+    "name": "Which action",
+    "text": "What the call actually did"
+   },
+   {
+    "name": "Is it usual",
+    "text": "For that actor, address and time"
+   },
+   {
+    "name": "What followed",
+    "text": "Data read, rights changed, more sessions"
+   },
+   {
+    "name": "Contain",
+    "text": "Revoke the thing that gives access"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -28,7 +53,7 @@
   },
   {
    "h": "Concepts",
-   "md": "**Actors are threefold now:** humans, **service principals/apps** (the OAuth grant above: machine identities with scopes, tokens, and no MFA), and **assumed roles** (cloud sessions minted from other sessions, CloudTrail `AssumeRole`). Every cloud alert's first question is the actor question from T1.2 with a twist: *which kind of actor, and is that kind expected for this action?* A human deleting 200 objects is odd; a lifecycle policy doing it is Tuesday.\n\n**The evidence sources.** AWS: CloudTrail (API-level truth: who called what, from where, with which credentials, plus the semantics trap: `errorCode` present means it *failed*; a queue of denied calls is recon, not compromise... yet). Entra/M365: sign-in logs + Unified Audit Log (mailbox operations, consent grants, rule creation). SaaS apps: their own audit logs, wildly variable in quality: the coverage question from T4.1 applies per-app.\n\n**The cloud Big Five patterns** (this playbook's core):\n\n1. **OAuth consent abuse (T1528)**: malicious app granted mailbox/file scopes. Triage: who consented, what scopes (read vs send vs full), publisher/verification status, tenant-wide consent count (campaign?), and *post-consent activity by the app* (its own service-principal sign-ins). Containment = revoke the app's grants + tokens, not the user's password (which the app never had).\n2. **Inbox-rule persistence (T1114.003/T1564.008)**: the post-BEC classic. These are rules that forward externally, or delete replies containing \"invoice\"/\"payment\" to hide the fraud conversation. Any externally-forwarding or keyword-deleting rule created near a suspicious sign-in is presumptively hostile.\n3. **Anomalous role assumption (T1078.004)**: a role assumed from a principal/region/chain never seen before. The baseline questions from T6.1 Step 3, verbatim: has *this* principal assumed *this* role before? Has anyone? Cross-account assumptions into your tenant deserve the most suspicion per event of anything in this chapter.\n4. **Public exposure (T1530)**: bucket policy flipped public, snapshot shared, storage key leaked. Two triage clocks: *when* did it open (exposure window), and *what accessed it during the window* (access logs: the difference between \"misconfiguration ticket\" and \"breach with notification obligations\").\n5. **Token replay (T1550.004, with T1539 for the theft of the cookie)**: the T3.2 lesson at cloud scale. Valid session tokens are used from infrastructure the user has never touched. No failures, no MFA prompts: detection rides on device/network/behavioural mismatch, and containment is *revocation*, always.\n\n**Containment vocabulary shift.** Isolate-the-host becomes: revoke tokens/sessions, disable app grants, rotate keys, restrict the role's trust policy, flip the bucket private. Every escalation you write should use the cloud-native verb: asking IR to \"isolate\" an OAuth app marks the ticket as written by someone who doesn't understand what happened."
+   "md": "**Actors are threefold now:** humans, **service principals/apps** (the OAuth grant above: machine identities with scopes, tokens, and no MFA), and **assumed roles** (cloud sessions minted from other sessions, CloudTrail `AssumeRole`). Every cloud alert's first question is the actor question from T1.2 with a twist: *which kind of actor, and is that kind expected for this action?* A human deleting 200 objects is odd; a lifecycle policy doing it is Tuesday.\n\n**The evidence sources.** AWS: CloudTrail (API-level truth: who called what, from where, with which credentials, plus the semantics trap: `errorCode` present means it *failed*; a queue of denied calls is recon, not compromise... yet). Entra/M365: sign-in logs + Unified Audit Log (mailbox operations, consent grants, rule creation). SaaS apps: their own audit logs, wildly variable in quality: the coverage question from T4.1 applies per-app.\n\n**The cloud Big Five patterns** (this playbook's core):\n\n1. **OAuth consent abuse (T1528)**: malicious app granted mailbox/file scopes. Triage: who consented, what scopes (read vs send vs full), publisher/verification status, tenant-wide consent count (campaign?), and *post-consent activity by the app* (its own service-principal sign-ins). Containment = revoke the app's grants + tokens, not the user's password (which the app never had).\n2. **Inbox-rule persistence (T1114.003/T1564.008)**: the post-BEC classic. These are rules that forward externally, or delete replies containing \"invoice\"/\"payment\" to hide the fraud conversation. Any externally-forwarding or keyword-deleting rule created near a suspicious sign-in is presumptively hostile.\n3. **Anomalous role assumption (T1078.004)**: a role assumed from a principal/region/chain never seen before. The baseline questions from T6.1 Step 3, verbatim: has *this* principal assumed *this* role before? Has anyone? Cross-account assumptions into your tenant deserve the most suspicion per event of anything in this chapter.\n4. **Public exposure (T1530)**: bucket policy flipped public, snapshot shared, storage key leaked. Two triage clocks: *when* did it open (exposure window), and *what accessed it during the window* (access logs: the difference between \"misconfiguration ticket\" and \"breach with notification obligations\").\n5. **Token replay (T1550.004, with T1539 for the theft of the cookie)**: the T3.2 lesson at cloud scale. Valid session tokens are used from infrastructure the user has never touched. No failures, no MFA prompts: detection rides on device/network/behavioural mismatch, and containment is *revocation*, always.\n\n**Containment vocabulary shift.** Isolate-the-host becomes: revoke tokens/sessions, disable app grants, rotate keys, restrict the role's trust policy, flip the bucket private. Every escalation you write should use the cloud-native verb: asking IR to \"isolate\" an OAuth app marks the ticket as written by someone who doesn't understand what happened.\n\n**Shadow AI.** Shadow AI means staff using AI tools the organisation has not approved. Two cases look alike and need different handling. Someone pasting confidential text into a public chatbot is usually a policy breach. An AI app that has been given broad access to a mailbox or files, such as a note-taker that asks to read all mail, is a consent to triage: who granted it, what it may read and what it has read since."
   },
   {
    "h": "Worked example",
@@ -410,7 +435,7 @@
    {
     "kind": "verdict",
     "pts": 9,
-    "t": "Triage this alert. Judge the app and what it has done since, not only the consent itself. Give your verdict, whether it escalates, and the one technique that names how the app got its access.",
+    "t": "Triage this alert. Judge the app and what it has done since, not only the consent itself. Give your verdict and whether it escalates. Tick the technique that names how the app got its access; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -455,6 +480,10 @@
        [
         "Admin approval for this app",
         "None"
+       ],
+       [
+        "What the app says it is",
+        "An AI note-taker that joins meetings and writes the summary"
        ]
       ]
      },
@@ -836,7 +865,7 @@
    {
     "kind": "verdict",
     "pts": 8,
-    "t": "Triage this alert using the record and the role's history. Give your verdict, whether it escalates, and the technique you can support.",
+    "t": "Triage this alert using the record and the role's history. Give your verdict, whether it escalates. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -1050,7 +1079,7 @@
    {
     "kind": "verdict",
     "pts": 5,
-    "t": "Triage this alert using the record and the history. Give your verdict, whether it escalates, and the technique you can support, if any.",
+    "t": "Triage this alert using the record and the history. Give your verdict, whether it escalates. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -1146,13 +1175,13 @@
      "escalate": false,
      "techniques": []
     },
-    "why": "The call is real and is an AssumeRole, but it is the same principal, the same role, the same time and the same address it has used for 200 nights, from our own account. It would change if the source address, the time, the account or the set of API calls that followed were new.",
+    "why": "The call is real and is an AssumeRole, but it is the same principal, the same role, the same time and the same address it has used for 200 nights, from our own account. It would change if the source address, the time, the account or the set of API calls that followed were new. No technique is ticked: an automated identity doing its own nightly job matches none of them.",
     "n": 6,
     "o": "Done when: your verdict rests on the same baseline questions as the last alert, answered from this role's history.",
     "help": {
      "why": "Most role assumptions are automation doing its job. Proving that from history, not from the name of the principal, is what keeps the close honest.",
      "h1": "Same alert type, same questions. Let the history answer them, not the principal's name.",
-     "h3": "Ask again: has this principal assumed this role before, how often and when? Has anyone else? Is the account ours, and is the address a known one? Compare the time of this call with the pattern. If the call is real and matches an established pattern in every respect, pick the verdict for real activity that is expected. Tick a technique only if the evidence shows misuse."
+     "h3": "Ask again: has this principal assumed this role before, how often and when? Has anyone else? Is the account ours, and is the address a known one? Compare the time of this call with the pattern. If the call is real and matches an established pattern in every respect, pick the verdict for real activity that is expected. Then ask whether the call matches any technique: an identity doing its own routine job does not."
     },
     "src": [
      {
@@ -1361,7 +1390,7 @@
    {
     "kind": "verdict",
     "pts": 8,
-    "t": "Triage this alert. Give your verdict, whether it escalates, and the technique you can support.",
+    "t": "Triage this alert. Give your verdict, whether it escalates. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -1964,12 +1993,12 @@
     "t": "Pick the containment for the bucket.",
     "opt": [
      "Delete the bucket and everything in it so that nothing more can be read, then tell the incident lead that the exposure is over and the case can close.",
-     "Turn on Block Public Access for the bucket, keep it and its access logs as evidence, and pass the six external reads to the incident lead.",
+     "Turn on Block Public Access for the bucket, keep it and its access logs as evidence, and pass the record of what outsiders read to the incident lead.",
      "Reset j.okoye's password, sign them out of every session and device, and close the alert at once because the public policy has already been removed.",
      "Isolate j.okoye's laptop so that no more policy changes can be made from it, and leave the bucket exactly as it is until someone asks for a change."
     ],
     "ans": 1,
-    "why": "Deleting the bucket destroys the data and the evidence of what was read. A password reset or an isolated laptop changes nothing on the bucket and does not account for what outsiders already read, and the policy having been removed is not a reason to close. Blocking public access, keeping the logs and passing on the six reads closes the exposure and keeps the facts the notification decision needs.",
+    "why": "Deleting the bucket destroys the data and the evidence of what was read. A password reset or an isolated laptop changes nothing on the bucket and does not account for what outsiders already read, and the policy having been removed is not a reason to close. Blocking public access, keeping the logs and passing on what was read closes the exposure and keeps the facts the notification decision needs.",
     "n": 11,
     "o": "Done when: the action you chose closes the exposure and keeps what is needed to decide on notification.",
     "help": {
@@ -2029,7 +2058,7 @@
    {
     "kind": "verdict",
     "pts": 5,
-    "t": "Triage this alert. Compare the two sign-ins with the baseline, then give your verdict, whether it escalates, and the technique you can support.",
+    "t": "Triage this alert. Compare the two sign-ins with the baseline, then give your verdict, whether it escalates. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "data": [
      {
       "type": "alert",
@@ -2075,7 +2104,44 @@
         "s-9a41",
         "Success"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "05:55",
+       "to": "07:00",
+       "rows": [
+        {
+         "label": "MailItemsAccessed",
+         "note": "300 events from 203.0.113.140",
+         "from": "06:44",
+         "to": "06:52"
+        },
+        {
+         "label": "FileDownloaded",
+         "note": "60 events from 203.0.113.140",
+         "from": "06:50",
+         "to": "06:58"
+        }
+       ],
+       "marks": {
+        "label": "Sign-ins",
+        "items": [
+         {
+          "at": "06:02:11",
+          "label": "d-7712, Windows 11, compliant",
+          "note": "192.0.2.25 (office)",
+          "hollow": false
+         },
+         {
+          "at": "06:41:19",
+          "label": "Unregistered, Linux",
+          "note": "203.0.113.140 (AS64501, hosting)",
+          "hollow": false
+         }
+        ]
+       }
+      }
      },
      {
       "type": "text",
@@ -2221,6 +2287,8 @@
   "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 4 practice rebuilt (an open remote-admin port, wrong options of other kinds) and its reading card no longer calls the paragraph a menu; step 11 practice rebuilt (a folder shared by mistake, no delete option) and its cards no longer say what an option destroys; step 6 cards name the blocks to read and nothing else; step 7 practice uses two sign-ins with a reversed-numbers trap; step 9 practice counts successful outside reads like the step. No question, option, key or points changed.",
   "23 Dec 2026, specialist and verifier fixes: token replay is now T1550.004 Web Session Cookie (T1539 for the theft) in the reading, the chapter's technique list and step 12, whose key changed from T1550.001 to T1550.004 (T1539 added as an option); the office address in step 12 is a public documentation address; the step 8 policy now lists s3:ListBucket on the bucket and s3:GetObject on the clients prefix. Guides: cards and read-first lines name sections and blocks without saying which row or paragraph settles the step; step 1 example and step 3 example rebuilt; step 2, 4, 10, 11 and 12 practice items rebuilt (no decoy of the step reused, no filler options, right option not the longest); step 11 job and cards no longer claim facts in the question. No step id, order, kind, points or number changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "Repair round for V1-C11 (23 Dec 2026): the options of step 4, 10 and 11 were reworded to within about 10 percent of the right option's length, with no new fact beyond what the step already shows; the step 4 and step 11 practices were rewritten the same way (every option now has a concrete action and a stated benefit, and the step 4 wrong options now include a wrong network and a single blocked address); the step 7 options were evened out and its practice now uses two true but non-separating statements in place of a mirror pair, and the clause telling the learner not to tick a statement just because it is true was removed from its check line; the where cards of steps 7 and 8 and the source lines of steps 5 to 10 now name the Concepts section only; the done-when lines of steps 5, 8 and 10 state the outcome only; the step 5 where card and you card no longer say what a session reaches for first. No key, step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Step 9 changed from three fill boxes (window opened, window closed, count of reads) to a search the learner types and runs over the access log: same step number, same 9 points, and the same count, six. It is now all or nothing, where each box earned a third, and the two ends of the window are no longer typed: the feedback states them, and the hint has the learner check the first and last row against them. The access log grew from 11 rows to 32 and its columns became field names (time, requester, src_ip, operation, key, status, size; Result was split into status and size). The eleven old rows keep their facts. The 21 new rows are invented: internal reads and writes by reports-app, a backup-audit role listing the bucket, anonymous requests refused before and after the window, a 404 and a second listing inside it, the data-eng role reading a file from 192.0.2.10 just after the policy was set, and two anonymous requests from the internal address 10.20.9.5 inside the window, which are there so that 'external' has to be searched for. The instruction now says that addresses starting with 10. are CloudTech's own. Guide and practice item rewritten for a typed search, on a file-share table."
+  "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Step 9 changed from three fill boxes (window opened, window closed, count of reads) to a search the learner types and runs over the access log: same step number, same 9 points, and the same count, six. It is now all or nothing, where each box earned a third, and the two ends of the window are no longer typed: the feedback states them, and the hint has the learner check the first and last row against them. The access log grew from 11 rows to 32 and its columns became field names (time, requester, src_ip, operation, key, status, size; Result was split into status and size). The eleven old rows keep their facts. The 21 new rows are invented: internal reads and writes by reports-app, a backup-audit role listing the bucket, anonymous requests refused before and after the window, a 404 and a second listing inside it, the data-eng role reading a file from 192.0.2.10 just after the policy was set, and two anonymous requests from the internal address 10.20.9.5 inside the window, which are there so that 'external' has to be searched for. The instruction now says that addresses starting with 10. are CloudTech's own. Guide and practice item rewritten for a typed search, on a file-share table.",
+  "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

@@ -30,11 +30,12 @@ CATCH_ALL = re.compile(r"\b(all|none|both) of the (above|below)\b|\ball of these
 
 
 def chapters_of(c: dict, content: dict) -> list[str]:
-    """The chapters a paper may draw from: its week's (a check) or its tier's (an exam)."""
+    """The chapters a paper may draw from: its week's (a check) or its tier's (an exam). Never an extra: no paper counts one."""
     chs = content["chapters"]
+    order = [cid for cid in content["order"] if not soc.is_extra(chs[cid])]
     if c.get("kind") == "check":
-        return [cid for cid in content["order"] if soc.prog_week(chs[cid]) == c.get("week")]
-    return [cid for cid in content["order"] if chs[cid]["tier"] == c.get("tier")]
+        return [cid for cid in order if soc.prog_week(chs[cid]) == c.get("week")]
+    return [cid for cid in order if chs[cid]["tier"] == c.get("tier")]
 
 
 def validate(c: dict, name: str, content: dict) -> list[str]:

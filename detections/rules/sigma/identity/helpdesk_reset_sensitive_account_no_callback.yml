@@ -1,0 +1,32 @@
+# Chapter: V1-C06A The CFO Who Never Called (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Service Desk Reset of a Sensitive Account With No Call-Back
+id: 15e38cd8-fefb-5d1e-a7ae-34d7c55d8f85
+status: experimental
+description: Detects a password or second-factor reset by the service desk on a finance, executive or administrator account where the ticket records no call-back to a number already on file. Needs the ticket's call-back field joined to the reset event before the rule reads it
+author: SOC Operator Program
+date: 2026/12/24
+tags:
+- attack.initial_access
+- attack.t1684.001
+- attack.t1078.004
+logsource:
+  category: helpdesk
+  product: service_desk
+detection:
+  selection:
+    Action:
+    - password_reset
+    - mfa_reset
+    RequestChannel: phone
+    TargetGroup:
+    - finance
+    - executive
+    - administrator
+  filter_called_back:
+    CallbackVerified: true
+  condition: selection and not filter_called_back
+falsepositives:
+- The call-back was made and the agent did not record it
+- Resets made in person at a staffed desk and logged as a phone request
+level: high

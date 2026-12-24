@@ -1,0 +1,22 @@
+# Chapter: V1-C12 SIEM Mechanics (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Log Source Silent Beyond Its SLA
+id: 3c8131b9-3081-44e3-a1d6-7aaeb98eed5d
+status: experimental
+description: Detects a log source that has sent nothing for longer than its expected interval
+x_not_run: 'absence rule: needs a scheduled liveness search, not an event; LastSeenAgeMinutes is a placeholder health field'
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.defense_evasion
+- attack.t1562.006
+logsource:
+  category: siem_health
+detection:
+  selection:
+    LastSeenAgeMinutes|gt: 60
+  condition: selection
+falsepositives:
+- Planned maintenance windows
+- Decommissioned hosts not yet removed
+level: medium

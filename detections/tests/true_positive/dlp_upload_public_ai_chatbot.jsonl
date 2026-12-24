@@ -1,0 +1,3 @@
+{"Action": "paste", "User": "m.soto", "Destination": "chat.openbot.example", "DestinationCategory": "generative-ai", "DestinationApproved": false, "DataLabel": "personal-data", "Rows": 38}
+{"Action": "upload", "User": "a.keller", "Destination": "chat.openbot.example", "DestinationCategory": "generative-ai", "DestinationApproved": false, "DataLabel": "client-confidential", "FileName": "matter-notes.docx"}
+{"Action": "paste", "User": "d.reyes", "Destination": "ask.freemodel.example", "DestinationCategory": "generative-ai", "DestinationApproved": false, "DataLabel": "confidential"}

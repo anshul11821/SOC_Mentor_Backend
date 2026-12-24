@@ -8,6 +8,31 @@
   "tenant": "Enterprise Shared Services Group",
   "mentor": "Detection Engineer (guest)",
   "source": "V1-C12-SIEM-Mechanics.md",
+  "diagram": {
+    "title": "Before you write zero results",
+    "boxes": [
+      {
+        "name": "Right place",
+        "text": "Correct index and sourcetype"
+      },
+      {
+        "name": "Right time",
+        "text": "A window that covers the question"
+      },
+      {
+        "name": "Field exists",
+        "text": "The field is filled in these events"
+      },
+      {
+        "name": "Raw text",
+        "text": "Search the words without the field"
+      },
+      {
+        "name": "State it",
+        "text": "What was searched, and what that proves"
+      }
+    ]
+  },
   "read": [
     {
       "h": "Cold open",
@@ -2185,7 +2210,19 @@
             "yes": "It gives the host, the time of the last event and the expected interval, as the table has them, and asks for one specific check. One note has the wrong time, one dismisses the delay and one asks for the wrong action.",
             "no": "Check each note against the table: do its facts match, and does it ask for something a reader could do? Look for the note that passes both tests."
           }
-        }
+        },
+        "wrong": [
+          {
+            "any": [
+              "nothing happened on",
+              "no action needed",
+              "close the ticket",
+              "nothing to worry",
+              "the host is fine"
+            ],
+            "say": "A silent source means you cannot see the host, which is not the same as it being quiet."
+          }
+        ]
       },
       {
         "kind": "multi",
@@ -2290,6 +2327,7 @@
     "22 Dec 2026, guide batch 1 round 1 (verifier fixes): cards for steps 2 to 6, 8, 10 and 11 no longer list or paraphrase the step's right parts; examples for steps 3 to 6, 8, 9, 10 and 11 now show a trap the step does not have; practice items rebuilt for steps 6 (time zone), 7 (NOT filter, where after a full read, a 30-day subsearch), 8 (a firewall question), 9 (a daily decoy and an identity provider that went quiet, 15 minutes) and 11 (habits the step does not list). No question, option, key or points of a step changed.",
     "23 Dec 2026, specialist and verifier fixes, written by the platform and not reviewed by a practising SOC analyst. Reading: the Splunk example now writes sourcetype=WinEventLog:Security as the lab does; the cold open no longer counts a lower-case value as a cause (Splunk matches values without regard to case) and its worked example 1 says only wrong index and wrong field name; the count of explanations is six in the cold open and the recap. Step 2: the right option and its feedback no longer say the value was in capitals; its key (option 2 of 4) is unchanged. Guide: every card of steps 2 to 11 reworded so none points at the answer, a later answer, or the column or paragraph that settles it; step 3 example and step 6 reading pointer replaced; practice items moved so no two neighbouring ones share a right position and none matches its step (3, 0, 2, 1, 3, 0, 2), step 6 practice now turns on a value with a domain in front, step 9 practice on a two-minute source five days behind with a six-hour decoy, step 10 practice has four sample notes whose facts can be checked against the table; the lists of checked facts removed from the step 10 guide and check line and the count from the step 11 check line; Read first wording in the steps 3 to 10 sources no longer names the cause; the practice questions say Practise. No step id, order, kind, points or key of a step changed.",
     "23 Dec 2026, repair round on V1-C12 after a fresh read. Reading: the worked example is now five other broken searches (a Linux auth index, a mail gateway with a 30-minute batch, a VPN parser break, an 11-minute all-index search for an email address, a nested cloud audit field) with their own indexes, fields, figures and fixes, so no fix matches a lab option; the cold open no longer names the Windows index. Steps 3 and 5: the guide sources no longer point at the worked example. Step 4: the four options are now the same shape (cause, fix and a report clause) and the hint and you card no longer say to look for the option that deals with everything found. Steps 7 and 8: the wrong options now name index, sourcetype and a window like the right one, so only the flaw differs (bare keywords and a week, leading wildcard, no time limit or all indexes, head 1000 before the host filter, grouping before the account filter); step 7's stem now says the search user's time zone is UTC; step 8's hints no longer say where the filter sits or point at search 1's raw event, and its example is a sort cost, not filter-first against filter-after. Step 5's explanation now says a field swap narrows neither indexes nor time range; step 6's corrected search is now the full quoted ARN pattern, with no leading wildcard. No key, step id, order, kind or points changed.",
-    "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Steps 7 and 8 changed from a pick between four ready-made searches to a search the learner types and runs: same step numbers, same points (12 and 10), same two questions. New evidence for both: a 48-row extract of the tenant's Windows Security events for 2026-08-04 to 2026-08-06 09:00 UTC, with the stored field names of the step 2 raw event (which is one of its rows), last events that agree with the liveness table, and no ESS-APP-07. The decoys are invented: logons on ESS-FS-03, failed logons and logoffs in the hour, logons at 01:58:44 and 03:00:04, the same hour on 4 and 6 August, a failed logon for p.nair 19 minutes outside the 24 hours from a third address, and the accounts p.naidu and p.nair-adm. Step 7 now states the event code and step 8 states the time now. The search bar takes field:value terms as the Wazuh dashboard does, not the SPL the reading shows, and the step says the index, sourcetype and window are already applied. What is no longer asked on these two steps: choosing the cheapest of four searches; steps 5 and 11 still test cost. Task text changed to match: obj, card.do, card.read, card.deliver, the second key result, lab.brief and lab.dataset. Guides and practice items for both steps rewritten for a typed search, on door, proxy, VPN and badge tables."
+    "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Steps 7 and 8 changed from a pick between four ready-made searches to a search the learner types and runs: same step numbers, same points (12 and 10), same two questions. New evidence for both: a 48-row extract of the tenant's Windows Security events for 2026-08-04 to 2026-08-06 09:00 UTC, with the stored field names of the step 2 raw event (which is one of its rows), last events that agree with the liveness table, and no ESS-APP-07. The decoys are invented: logons on ESS-FS-03, failed logons and logoffs in the hour, logons at 01:58:44 and 03:00:04, the same hour on 4 and 6 August, a failed logon for p.nair 19 minutes outside the 24 hours from a third address, and the accounts p.naidu and p.nair-adm. Step 7 now states the event code and step 8 states the time now. The search bar takes field:value terms as the Wazuh dashboard does, not the SPL the reading shows, and the step says the index, sourcetype and window are already applied. What is no longer asked on these two steps: choosing the cheapest of four searches; steps 5 and 11 still test cost. Task text changed to match: obj, card.do, card.read, card.deliver, the second key result, lab.brief and lab.dataset. Guides and practice items for both steps rewritten for a typed search, on door, proxy, VPN and badge tables.",
+    "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
   ]
 }

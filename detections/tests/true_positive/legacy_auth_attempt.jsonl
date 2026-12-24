@@ -1,0 +1,3 @@
+{"UserPrincipalName": "s.mendez@globalconnect.example", "ClientAppUsed": "IMAP4", "ResultType": "0", "IPAddress": "198.51.100.23"}
+{"UserPrincipalName": "c.mensah@globalconnect.example", "ClientAppUsed": "POP3", "ResultType": "50126", "IPAddress": "203.0.113.88"}
+{"UserPrincipalName": "svc-scanner@globalconnect.example", "ClientAppUsed": "Authenticated SMTP", "ResultType": "0", "IPAddress": "192.0.2.14"}

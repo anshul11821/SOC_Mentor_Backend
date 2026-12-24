@@ -7,6 +7,35 @@
  "title": "Writing So the Next Person Doesn't Repeat Your Work",
  "mentor": "Security Awareness & Communications Coach",
  "source": "V1-C13-Writing-So-The-Next-Person-Doesnt-Repeat-Your-Work.md",
+ "diagram": {
+  "title": "A ticket a stranger can use",
+  "boxes": [
+   {
+    "name": "Summary",
+    "text": "What, when, impact, evidence, next"
+   },
+   {
+    "name": "Entities",
+    "text": "Users, hosts, addresses, files"
+   },
+   {
+    "name": "Timeline",
+    "text": "Events in order, in UTC"
+   },
+   {
+    "name": "Queries",
+    "text": "Pasted, with their result counts"
+   },
+   {
+    "name": "Verdict",
+    "text": "Name, confidence and what would change it"
+   },
+   {
+    "name": "Not checked",
+    "text": "What you left alone, and why"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -18,7 +47,7 @@
   },
   {
    "h": "Concepts",
-   "md": "**Ticket anatomy: the six-part standard** (the five-line summary, extended):\n\n1. **Five-line summary**: WHAT/WHEN/IMPACT/EVIDENCE/NEXT. Written *last*, placed *first*. The only part most readers read.\n2. **Entity table**: the Step-1 scope block, final version.\n3. **Timeline**: UTC, plus local time where the log gives one, one event per line, source cited per line.\n4. **Queries run**: verbatim, copy-paste runnable, including the ones that returned nothing (negative results are results: they're the \"what I ruled out\" record).\n5. **Verdict block**: verdict, confidence, severity, the would-change-my-mind evidence (T6.2 discipline).\n6. **Not checked**: what you didn't look at and why (budget, access, out of scope). The honesty section that turns \"incomplete\" into \"bounded\".\n\n**Prose rules for tickets.** Past tense, active voice, no hedging adjectives (\"suspicious\", \"weird\", \"seems\") without the observation that earned them: \"unusual\" is a conclusion; `first PsExec from this host in 90 days` is evidence. Acronyms expanded on first use per ticket (the auditor doesn't know your tooling). Defanged IOCs (`hxxp`, `[.]`) so nobody click-detonates from your ticket. Names of humans handled per the read-aloud standard from T11.1, always: every ticket is potentially a legal document.\n\n**Screenshots: the two rules** (now with the reasons): full window including timestamp and hostname, because a cropped screenshot is unverifiable and inadmissible-in-spirit; and never a screenshot where text will do, because text is searchable, diffable, and quotable, and in eighteen months someone *will* need to search for that hash. Screenshots are for UI states that can't be exported (a console toggle, a rendered phish). Everything else: copy the text.\n\n**Escalations vs closures: different readers, different physics.** A closure is read *maybe*, by a tuner or auditor, *later*: it optimises for reconstruction. An escalation is read *certainly*, by a busy L2, *now*, so it is written to the three-element structure from Step 7 of the loop: verdict+confidence in one sentence, what's done, what's needed. The mortal sin, both directions, is making the reader re-derive something you already knew.\n\n**\"Same as the other one\": the linking discipline.** Related tickets are linked with the relationship *stated*: \"duplicate of INC-4471 (same campaign: sender infra match)\", \"child of INC-4471 (second recipient)\", \"similar shape to INC-4402 but different actor, NOT linked as duplicate\". Unstated links rot into the archaeology problem: six months later, nobody can tell whether 40 \"same as\" tickets were one incident or forty."
+   "md": "**Ticket anatomy: the six-part standard** (the five-line summary, extended):\n\n1. **Five-line summary**: WHAT/WHEN/IMPACT/EVIDENCE/NEXT. Written *last*, placed *first*. The only part most readers read.\n2. **Entity table**: the Step-1 scope block, final version.\n3. **Timeline**: UTC, plus local time where the log gives one, one event per line, source cited per line.\n4. **Queries run**: verbatim, copy-paste runnable, including the ones that returned nothing (negative results are results: they're the \"what I ruled out\" record).\n5. **Verdict block**: verdict, confidence, severity, the would-change-my-mind evidence (T6.2 discipline).\n6. **Not checked**: what you didn't look at and why (budget, access, out of scope). The honesty section that turns \"incomplete\" into \"bounded\".\n\n**Prose rules for tickets.** Past tense, active voice, no hedging adjectives (\"suspicious\", \"weird\", \"seems\") without the observation that earned them: \"unusual\" is a conclusion; `first PsExec from this host in 90 days` is evidence. Acronyms expanded on first use per ticket (the auditor doesn't know your tooling). Defanged IOCs (`hxxp`, `[.]`) so nobody click-detonates from your ticket. Names of humans handled per the read-aloud standard from T11.1, always: every ticket is potentially a legal document.\n\n**Screenshots: the two rules** (now with the reasons): full window including timestamp and hostname, because a cropped screenshot is unverifiable and inadmissible-in-spirit; and never a screenshot where text will do, because text is searchable, diffable, and quotable, and in eighteen months someone *will* need to search for that hash. Screenshots are for UI states that can't be exported (a console toggle, a rendered phish). Everything else: copy the text.\n\n**Escalations vs closures: different readers, different physics.** A closure is read *maybe*, by a tuner or auditor, *later*: it optimises for reconstruction. An escalation is read *certainly*, by a busy L2, *now*, so it is written to the three-element structure from Step 7 of the loop: verdict+confidence in one sentence, what's done, what's needed. The mortal sin, both directions, is making the reader re-derive something you already knew.\n\n**\"Same as the other one\": the linking discipline.** Related tickets are linked with the relationship *stated*: \"duplicate of INC-4471 (same campaign: sender infra match)\", \"child of INC-4471 (second recipient)\", \"similar shape to INC-4402 but different actor, NOT linked as duplicate\". Unstated links rot into the archaeology problem: six months later, nobody can tell whether 40 \"same as\" tickets were one incident or forty.\n\n**Checking an AI draft.** An AI tool may draft a closure note for you. It is a draft, and you own what you send. Check every claim against the evidence, then accept it, correct it or reject it. Two errors to look for: a finding that no query produced, such as \"no other users received it\" when no search was run, and a detail that reads well but is wrong, such as \"not delivered\" when the gateway shows delivery. Record that the draft was AI written and what you changed."
   },
   {
    "h": "Worked example",
@@ -416,7 +445,17 @@
       "yes": "It names the lookup, the time and what the service reported, with no conclusion added. One sentence has the time and only a verdict; the other has the finding but no time.",
       "no": "Good evidence says what was run, when, and what exactly it showed, without a conclusion added. Which sentence has all of those?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "checked it out",
+       "nothing suspicious",
+       "no further detail needed"
+      ],
+      "say": "A line that says you looked, without what you saw, has to be redone by the next reader."
+     }
+    ]
    },
    {
     "n": 3,
@@ -662,7 +701,17 @@
       "yes": "It gives each action with its exact time and what the search returned, straight from the log. One sentence times only the first action and swaps the result for a conclusion; the other gives no times at all.",
       "no": "Compare each sentence with the three log lines. Which one gives every action with its time, and the result as the log shows it?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "checked it out",
+       "same as the other one",
+       "nothing suspicious"
+      ],
+      "say": "A link line with no shared evidence cannot be checked by anyone."
+     }
+    ]
    },
    {
     "n": 5,
@@ -809,7 +858,18 @@
       "yes": "It carries the verdict by name, how sure the writer is, the severity and the one fact that would change the call. One line allows no change at all, and the other gives no severity and no way to test it.",
       "no": "The reading's verdict part lists what a verdict block holds. Check each line against that list, and against the idea that a call can be wrong."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "user confirmed so",
+       "close as benign",
+       "close the ticket",
+       "close as false positive"
+      ],
+      "say": "The only confirmation came from the session in question, so the account is still at risk."
+     }
+    ]
    },
    {
     "n": 6,
@@ -1055,7 +1115,18 @@
       "yes": "It says what is outstanding, who owes it and what cannot be said until it arrives. One line reports the work as done while the usage log has not come, and the other names nothing the L2 could act on.",
       "no": "The L2 reads this once. Check each sentence against the facts given: which one names something specific that has not yet arrived?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "user confirmed so",
+       "no need to reset",
+       "close as benign",
+       "close the ticket"
+      ],
+      "say": "The mailbox is still forwarding mail until someone acts, so this has to go up."
+     }
+    ]
    },
    {
     "n": 8,
@@ -1332,7 +1403,17 @@
       "yes": "It gives a rough time and one specific cause that a writer could fix in their own notes. One option gives a time with only a general feeling, and the other gives no single cause at all.",
       "no": "A useful line has a rough time and one specific cause. Which sentence has both?"
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "took no time",
+       "no time at all",
+       "nothing slowed me"
+      ],
+      "say": "The log is only useful if it records what the poor notes cost you."
+     }
+    ]
    }
   ]
  },
@@ -1348,6 +1429,8 @@
   "22 Dec 2026, step guides batch 4, round 1 verifier fixes: practice items and examples rebuilt for steps 1 to 7 and 10 so each case is used once and each practice judges a different aspect of a note; step 4's word count corrected to 80; practice answer positions varied. No question, option, key or points changed.",
   "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 3 practice now links a cause (a compliance failure after a firmware change) with no shared address; step 5 practice asks only that the contact route is named, and its reading card names the section only; step 6 practice asks the step's own question on three other tickets and the example is a different case; step 7 example shows the three parts as a layout only; step 8 practice uses decoys from the prose rules and a different vague line; step 10 practice cause changed and the second reading card has points; wrong options in the picks of steps 2 to 10 now match the right option in length and the right option moves. No question, option, key or points changed.",
   "23 Dec 2026, specialist and verifier fixes: the reply from d.okafor (steps 5 to 7) is now shown as the message the analyst received, with its originating address, and the audit log line records only that a message was sent (subject, no body); the sandbox lines in the raw logs of steps 1 to 4 now carry the real link, and the tickets defang it. Guides: step 5 no longer points at the worked example's contact line, its example and practice are on other material (a verdict line), and its Read first and help no longer name the contact route; step 9 points at the whole list; step 8 no longer lists the reading parts; step 6 practice tests a different closure (an answer still owed); steps 1, 4 and 7 practices rebuilt with their own decoy types; keyword lists removed from the check cards of the write steps; the Read first lines and help of steps 1, 3, 5 to 9 no longer name the evidence that settles them. No question, option, key, points or step id changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Repair round (23 Dec 2026): step 1 and step 8 options reordered so the keyed options are spread through the list. Practice options of steps 3, 5, 6, 8 and 9 rewritten so the right one is not the longest. The reading's timeline line now says 'UTC, plus local time where the log gives one' (the client's local zone is not in the evidence, so the models give UTC); the step 9 practice follows it. The model for step 2 reads 'True positive, blocked before delivery' and asks the mail team to block the sender, IP and form-post domain; step 4's model points at that request; step 6's why says the block request does not need an L2."
+  "Repair round (23 Dec 2026): step 1 and step 8 options reordered so the keyed options are spread through the list. Practice options of steps 3, 5, 6, 8 and 9 rewritten so the right one is not the longest. The reading's timeline line now says 'UTC, plus local time where the log gives one' (the client's local zone is not in the evidence, so the models give UTC); the step 9 practice follows it. The model for step 2 reads 'True positive, blocked before delivery' and asks the mail team to block the sender, IP and form-post domain; step 4's model points at that request; step 6's why says the block request does not need an L2.",
+  "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

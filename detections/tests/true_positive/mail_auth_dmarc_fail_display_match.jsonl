@@ -1,0 +1,3 @@
+{"FromDisplayName": "HR Director", "FromAddress": "hr.director@gmail.example", "FromDomain": "gmail.example", "DmarcResult": "fail", "Subject": "Updated payroll schedule"}
+{"FromDisplayName": "Payroll Team", "FromAddress": "payroll@mail-box.example", "FromDomain": "mail-box.example", "DmarcResult": "fail", "Subject": "Action required before Friday"}
+{"FromDisplayName": "Chief Executive Office", "FromAddress": "ceo@outlook-mail.example", "FromDomain": "outlook-mail.example", "DmarcResult": "fail", "Subject": "Urgent wire"}

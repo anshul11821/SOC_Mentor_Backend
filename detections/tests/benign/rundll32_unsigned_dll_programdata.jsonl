@@ -1,0 +1,4 @@
+{"Image": "C:\\Windows\\System32\\rundll32.exe", "ImageLoaded": "C:\\ProgramData\\AgentX\\ax64.dll", "Signed": "false", "Hashes": "SHA256=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "Computer": "ESS-FIN-222"}
+{"Image": "C:\\Windows\\System32\\rundll32.exe", "ImageLoaded": "C:\\ProgramData\\Vendor\\signed.dll", "Signed": "true", "Hashes": "SHA256=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "Computer": "ESS-FIN-101"}
+{"Image": "C:\\Windows\\System32\\rundll32.exe", "ImageLoaded": "C:\\Windows\\System32\\shell32.dll", "Signed": "true", "Hashes": "SHA256=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "Computer": "ESS-HR-040"}
+{"Image": "C:\\Windows\\System32\\svchost.exe", "ImageLoaded": "C:\\ProgramData\\Updater\\upd.dll", "Signed": "false", "Hashes": "SHA256=b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "Computer": "ESS-FIN-101"}

@@ -1,0 +1,29 @@
+# Chapter: V0-C05 Networking You Cannot Skip (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: DNS Query With Very Long Random-Looking Label
+id: 5986c195-c483-4592-bbef-e0ec72dad0d8
+status: experimental
+description: 'Approximates DNS tunnelling: a query containing a label of 30 or more lowercase alphanumerics. Sigma cannot compute entropy, so label length is the proxy; true entropy scoring belongs in the
+  SIEM.'
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.command_and_control
+- attack.exfiltration
+- attack.t1071.004
+- attack.t1048.003
+logsource:
+  category: dns_query
+  product: windows
+detection:
+  selection:
+    QueryName|re: (^|\.)[a-z0-9]{30,}\.
+  filter_security_vendors:
+    QueryName|endswith:
+    - .sophosxl.net
+    - .avts.mcafee.com
+  condition: selection and not filter_security_vendors
+falsepositives:
+- Security-vendor reputation lookups that encode a hash in the name (filtered)
+- CDN or cloud-storage hostnames with long generated labels (tune per tenant)
+level: medium

@@ -147,8 +147,8 @@ def _chapter(chapter: str) -> dict:
     return ch
 
 
-def _task(chapter: str, user: dict, con: sqlite3.Connection) -> tuple[dict, dict, str | None]:
-    """(the chapter as this learner has it, the learner's rows, the task id to submit first or None when this task is
+def _task(chapter: str, user: dict, con: sqlite3.Connection) -> tuple[dict, dict, list[str]]:
+    """(the chapter as this learner has it, the learner's rows, the task ids to submit first: [] when this task is
     open). Four tasks are shown under the learner's own client's names (app/orgs.py): every route below reads the
     chapter and its key through orgs.chapter and orgs.keys, never from soc directly."""
     _chapter(chapter)
@@ -159,7 +159,8 @@ def _task(chapter: str, user: dict, con: sqlite3.Connection) -> tuple[dict, dict
 @app.get("/me/soc")
 def get_programme(user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """Every chapter in order, without its reading or lab data, with the learner's task state. `yours` is "A" or "B"
-    on a task shown at the learner's own enterprise or education client, and null on every other."""
+    on a task shown at the learner's own enterprise or education client, and null on every other. `extra` is true on an
+    optional AI practice task (docs/TASKS.md section 9)."""
     c, r, ids = soc.content(), programme.rows(con, user["id"]), soc.task_ids()
     locked = programme.gate(user, r)
     out = []
@@ -167,9 +168,9 @@ def get_programme(user: dict = Depends(current_user), con: sqlite3.Connection = 
         ch, m = orgs.chapter(cid, r), programme.message(cid, r)
         t = ch.get("task") or {}
         out.append({k: ch.get(k) for k in ("id", "volume", "n", "tier", "week", "title", "tenant")}
-                   | {"lab_title": ch["lab"]["title"], "lab": programme.lab(cid, r), "tries": r["_tries"].get(cid, 0), "yours": orgs.yours(cid, r)}
-                   | programme.task_head(cid, ch, r, ids)
-                   | {"owner": t.get("owner"), "hrs": t.get("hrs"), "open": locked[cid] is None, "locked_by": locked[cid],
+                   | {"lab_title": ch["lab"]["title"], "lab": programme.lab(cid, r), "tries": r["_tries"].get(cid, 0), "yours": orgs.yours(cid, r), "extra": soc.is_extra(ch)}
+                   | programme.task_head(cid, ch, r, ids) | programme.locked_out(locked[cid])
+                   | {"owner": t.get("owner"), "hrs": t.get("hrs"),
                       "msg": m["state"] if m and m["state"] != "locked" else "none"})
     return {"pass_mark": soc.PASS_MARK, "chapters": out} | checks.overview(con, user, r) | queues.overview(con, user, r)
 
@@ -177,14 +178,14 @@ def get_programme(user: dict = Depends(current_user), con: sqlite3.Connection = 
 @app.get("/me/soc/{chapter}")
 def get_chapter(chapter: str, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """The chapter and its task, and for each step already answered: the result and the answer it unlocked."""
-    ch, r, locked_by = _task(chapter, user, con)
+    ch, r, need = _task(chapter, user, con)
     mine, ks = r.get(chapter, {}), orgs.keys(chapter, r)
     order = soc.content()["order"]
     i = order.index(chapter)
-    lab, msg, why = programme.lab(chapter, r), programme.message(chapter, r), programme.submit_why(chapter, r, locked_by)
-    return {"chapter": programme.served(ch, msg, bool(locked_by)),
+    lab, msg, why = programme.lab(chapter, r), programme.message(chapter, r), programme.submit_why(chapter, r, need)
+    return {"chapter": programme.served(ch, msg, bool(need)),
             "results": {n: row | {"reveal": soc.reveal(ks[n])} for n, row in mine.items() if n in ks and n != soc.MSG},
-            "lab": lab, "tries": r["_tries"].get(chapter, 0), "message": msg, "open": locked_by is None, "locked_by": locked_by,
+            "lab": lab, "tries": r["_tries"].get(chapter, 0), "message": msg, **programme.locked_out(need),
             "can_submit": not lab["submitted"] and why is None, "submit_why": why, "yours": orgs.yours(chapter, r),
             "prev": order[i - 1] if i else None, "next": order[i + 1] if i + 1 < len(order) else None}
 
@@ -197,22 +198,22 @@ class PickIn(BaseModel):
     pick: int = Field(ge=0, le=2, strict=True)
 
 
-def _open_or_409(chapter: str, r: dict, locked_by: str | None) -> None:
+def _open_or_409(chapter: str, r: dict, need: list[str]) -> None:
     """Nothing is recorded in a sealed task or a locked one."""
     if chapter in r["_sub"]:
         raise HTTPException(status_code=409, detail=programme.SEALED)
-    if locked_by:
-        raise HTTPException(status_code=409, detail=f"Submit {locked_by} first.")
+    if need:
+        raise HTTPException(status_code=409, detail=programme.submit_first(need))
 
 
 @app.post("/me/soc/{chapter}/step/{n}")
 def post_step(chapter: str, n: int, payload: StepIn, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """Checks one lab step. The first answer is the one recorded: a second submission returns the first's result."""
-    ch, r, locked_by = _task(chapter, user, con)
+    ch, r, need = _task(chapter, user, con)
     key = orgs.keys(chapter, r).get(str(n))
     if not key:
         raise HTTPException(status_code=404, detail="Unknown step")
-    _open_or_409(chapter, r, locked_by)
+    _open_or_409(chapter, r, need)
     if str(n) not in r.get(chapter, {}):
         before = next((m for m in range(1, n) if str(m) not in r.get(chapter, {})), None)
         if before:
@@ -241,12 +242,12 @@ class RunIn(BaseModel):
 def post_run(chapter: str, n: int, payload: RunIn, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """Runs a typed search over a `query` step's own table and returns the indexes of the rows it matches. Records
     nothing and marks nothing, so it can be run as often as the limit allows; the key is never read."""
-    ch, _, locked_by = _task(chapter, user, con)
+    ch, _, need = _task(chapter, user, con)
     step = next((s for s in ch["lab"]["steps"] if s["n"] == n and s["kind"] == "query"), None)
     if not step:
         raise HTTPException(status_code=404, detail="Unknown step")
-    if locked_by:
-        raise HTTPException(status_code=409, detail=f"Submit {locked_by} first.")
+    if need:
+        raise HTTPException(status_code=409, detail=programme.submit_first(need))
     core.hit(f"run:{user['id']}", 60, 60, "Too many searches this minute. Wait a moment and run it again.")
     table = soc.step_table(step)
     try:
@@ -259,12 +260,12 @@ def post_run(chapter: str, n: int, payload: RunIn, user: dict = Depends(current_
 @app.post("/me/soc/{chapter}/message")
 def post_message(chapter: str, payload: PickIn, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """The one reply to the task's Inbox message, checked against the key. A second call returns the first's result."""
-    _, r, locked_by = _task(chapter, user, con)
+    _, r, need = _task(chapter, user, con)
     msg = programme.message(chapter, r)
     if not msg:
         raise HTTPException(status_code=404, detail="This task has no message.")
     if msg["state"] != "answered":
-        _open_or_409(chapter, r, locked_by)
+        _open_or_409(chapter, r, need)
         if msg["state"] == "locked":
             raise HTTPException(status_code=409, detail="This message has not arrived yet.")
         key = orgs.keys(chapter, r)[soc.MSG]
@@ -280,9 +281,9 @@ def post_message(chapter: str, payload: PickIn, user: dict = Depends(current_use
 def post_submit(chapter: str, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """Seals the task and releases its score. Submitting twice changes nothing. The task that completes a tier's
     passes is the one that earns its certificate."""
-    _, r, locked_by = _task(chapter, user, con)
+    _, r, need = _task(chapter, user, con)
     if chapter not in r["_sub"]:
-        why = programme.submit_why(chapter, r, locked_by)
+        why = programme.submit_why(chapter, r, need)
         if why:
             raise HTTPException(status_code=409, detail=why)
         programme.submit(con, user["id"], chapter)
@@ -322,7 +323,7 @@ def get_record(user: dict = Depends(current_user), con: sqlite3.Connection = Db)
     return programme.record(con, user["id"]) | checks.overview(con, user) | queues.overview(con, user)
 
 
-# ── The detection library: the Sigma rules in ../detections, read once ───────────────────────────────────────────────
+# ── The detection library: the Sigma rules in backend/detections, read once ──────────────────────────────────────────
 
 _RULES: list[dict] | None = None
 
@@ -338,6 +339,7 @@ def get_rules(user: dict = Depends(current_user)) -> dict:
             raw = f.read_text(encoding="utf-8")
             y = yaml.safe_load(raw) or {}
             _RULES.append({"file": f.relative_to(settings.rules_dir).as_posix(), "category": f.parent.name, "raw": raw,
+                           "tested": (settings.rules_dir.parent / "tests" / "true_positive" / f"{f.stem}.jsonl").exists(),
                            "falsepositives": [str(x) for x in y.get("falsepositives") or []],
                            "tags": [str(t) for t in y.get("tags") or []], "logsource": y.get("logsource") or {},
                            **{k: str(y.get(k) or "") for k in ("title", "id", "status", "description", "level", "author")}})

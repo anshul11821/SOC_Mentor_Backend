@@ -1,0 +1,37 @@
+# Chapter: V1-C09 Web and Edge (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Web Server Process Spawns a Shell
+id: 97e7db3c-9d4e-4552-bdec-87cf2de7d597
+status: experimental
+description: Detects a web server or application-pool process spawning a command shell, the near-absolute web-shell tell
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.persistence
+- attack.initial_access
+- attack.t1505.003
+- attack.t1190
+logsource:
+  category: process_creation
+detection:
+  selection_win:
+    ParentImage|endswith: \w3wp.exe
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  selection_linux:
+    ParentImage|endswith:
+    - /apache2
+    - /httpd
+    - /nginx
+    - /php-fpm
+    Image|endswith:
+    - /bash
+    - /sh
+    - /dash
+  condition: 1 of selection_*
+falsepositives:
+- Legacy CGI scripts that shell out
+- Monitoring or deployment hooks run from the web tier
+level: high

@@ -1,0 +1,3 @@
+{"FromDomain": "univ-payro1l.example", "SenderDomainAgeDays": 3, "SenderDomainLookalike": true, "Subject": "Updated payroll schedule"}
+{"FromDomain": "univ-grants.example", "SenderDomainAgeDays": 14, "SenderDomainLookalike": true, "Subject": "Grant portal re-verification"}
+{"FromDomain": "unlversity-it.example", "SenderDomainAgeDays": 0, "SenderDomainLookalike": true, "Subject": "Mailbox full"}

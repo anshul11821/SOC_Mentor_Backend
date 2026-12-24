@@ -1,0 +1,42 @@
+# Chapter: V1-C11 Cloud and SaaS (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Inbox Rule Forwards Externally or Deletes Payment Mail
+id: afc767a6-9f90-44a5-803c-67ad0b68d253
+status: experimental
+description: Detects inbox rules that forward externally, or delete messages mentioning invoice, payment or wire, which hides the fraud conversation after a mailbox compromise
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.collection
+- attack.t1114.003
+- attack.t1564.008
+logsource:
+  product: m365
+  service: exchange
+detection:
+  selection_op:
+    Operation:
+    - New-InboxRule
+    - Set-InboxRule
+    - UpdateInboxRules
+  selection_fwd:
+  - ForwardTo|contains: '@'
+  - ForwardAsAttachmentTo|contains: '@'
+  - RedirectTo|contains: '@'
+  filter_internal:
+  - ForwardTo|endswith: '@university.example'
+  - ForwardAsAttachmentTo|endswith: '@university.example'
+  - RedirectTo|endswith: '@university.example'
+  selection_del:
+    DeleteMessage: 'True'
+    SubjectOrBodyContainsWords|contains:
+    - invoice
+    - payment
+    - wire
+  condition: selection_op and ((selection_fwd and not filter_internal) or selection_del)
+falsepositives:
+- Users who delete automated payment receipts with a rule
+- Forwarding to a personal address where policy allows it
+level: high

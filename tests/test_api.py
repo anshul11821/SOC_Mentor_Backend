@@ -856,7 +856,7 @@ def test_work_finished_before_tasks_counts_as_submitted_out_of_100():
     # The reply was never asked of that attempt: no message waits in the Inbox, and the score table has no reply row.
     assert programme.message("V0-C97", r)["state"] == "locked" and programme.inbox(r) == {"messages": [], "unread": 0}
     user = {"id": 7, "role": "user"}
-    assert programme.gate(user, r) == {"V0-C97": None, "V0-C98": None, "V1-C99": None}
+    assert programme.gate(user, r) == {"V0-C97": [], "V0-C98": [], "V1-C99": []}
     db._v2(con)  # the record reads the account's columns as they are now
     rec = programme.record(con, 7)["chapters"]
     assert rec[0]["submitted_at"] == rec[0]["finished_at"] == 2006.0 and [i["kind"] for i in rec[0]["items"]] == ["pick", "multi", "fill", "verdict", "write"]

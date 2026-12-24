@@ -8,6 +8,27 @@
  "tenant": "LearnTech Educational Solutions",
  "mentor": "Detection Engineer",
  "source": "V1-C04-Why-Alerts-Lie.md",
+ "diagram": {
+  "title": "Working a noisy rule",
+  "boxes": [
+   {
+    "name": "Read this firing",
+    "text": "Open its own raw events, not the last closure"
+   },
+   {
+    "name": "Test the lies",
+    "text": "Logic, tuning, parsing, clock and the rest"
+   },
+   {
+    "name": "Verdict this one",
+    "text": "On the evidence in front of you"
+   },
+   {
+    "name": "Fix the rule",
+    "text": "A tuning note, scoped as narrowly as possible"
+   }
+  ]
+ },
  "read": [
   {
    "h": "Cold open",
@@ -485,7 +506,20 @@
       "yes": "It names the host and program, says what the logic matches, makes one narrow change and counts from the history what stops and what still alerts. The others are too broad, miscount the firings or change nothing in the rule.",
       "no": "Check each note against the rule and history shown: its figures, how narrow its change is, and whether it changes the rule at all."
      }
-    }
+    },
+    "wrong": [
+     {
+      "any": [
+       "disable the rule",
+       "turn off the rule",
+       "delete the rule",
+       "exclude all readme",
+       "exclude the file name",
+       "close them all"
+      ],
+      "say": "A wider exclusion than the backup agent itself would let a real ransom note through."
+     }
+    ]
    },
    {
     "n": 3,
@@ -1340,7 +1374,7 @@
     "kind": "verdict",
     "pts": 20,
     "critical": true,
-    "t": "Judge alert 7. Check its raw events before you decide the verdict, whether to escalate, and which techniques apply.",
+    "t": "Judge alert 7. Check its raw events before you decide the verdict and whether to escalate. Tick the techniques the evidence shows, whatever your verdict; choose none only when the activity matches no technique.",
     "o": "Alert 7 has a verdict, an escalation decision and its techniques, taken from its own raw events.",
     "help": {
      "why": "A noisy rule is where a real attack hides best. Each firing is judged on its own events, not on the rule's reputation.",
@@ -1746,6 +1780,7 @@
   "Round 2 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 1: no-problem example on a different rule shape and a practice with four short columns that uses the step's own option names; step 2: the reading card names the section only; step 4: no pointer to the last row or to how the pipeline handled the event, practice on a short text block with the no-problem option last; steps 5, 6 and 7: each practice shows a different lie (an out-of-date asset record, a swapped source and destination, a rule left naming a retired system) that is not a decoy of its own step; step 7: the example and cards use the claim, record and second-witness loop and no longer turn on a threshold; step 8: the do card no longer sets the rows against the rule's history; step 9: six drafts, no hint about the last sentence, a practice with four options of similar length. No question, option, key or points changed.",
   "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 7's example is a patch-date claim, not a count, and its you card reads rows; step 8's where cards read every row and no longer name columns; step 9's practice wrong drafts lengthened. No question, option, key or points changed.",
   "Review pass on V1-C04 (23 Dec 2026): reading and step 2 model answer now say to exclude the backup agent by its full path and signature, since a name or a folder name alone is easy to copy (review item 37). Alert 7's profile block now says LearnTech keeps a legacy exception that lets IMAP4 work with a password alone, so the sign-in no longer assumes basic authentication is switched on everywhere (review item 13); the step 8 note repeats it. Guide only otherwise: every practice item in steps 1 to 7 and 9 is on its own case and its own evidence shape, uses the step's own option names, and replays no later step's lie; step 2 no longer lists the facts the check looks for (do, example, you, check and job cards, and a practice with its evidence and four equally specific notes); where cards for steps 3 and 6 no longer single out the block that settles the answer; step 5, 8 and 9 cards no longer list the lies, point at the option names or enumerate what a good closure carries. No question, option, key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Repair round (23 Dec 2026): hints and Read first lines for steps 3 to 7 no longer name the deciding field of an alert; step 2 now asks what the exclusion is tied to and its check needs a path, signature or hash; step 2 practice has three options anchored to a path and the right one is not the longest; step 1 practice moved to a rule with a logic fault and a counting fault on a new case. No question key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst."
+  "Repair round (23 Dec 2026): hints and Read first lines for steps 3 to 7 no longer name the deciding field of an alert; step 2 now asks what the exclusion is tied to and its check needs a path, signature or hash; step 2 practice has three options anchored to a path and the right one is not the longest; step 1 practice moved to a rule with a logic fault and a counting fault on a new case. No question key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
  ]
 }

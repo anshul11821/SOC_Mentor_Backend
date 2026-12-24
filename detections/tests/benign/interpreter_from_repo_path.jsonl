@@ -1,0 +1,3 @@
+{"Image": "C:\\Python312\\python.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "python.exe -m pip install requests", "Computer": "ESS-DEV-011"}
+{"Image": "C:\\Program Files\\nodejs\\node.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "node.exe C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js -v", "Computer": "ESS-DEV-012"}
+{"Image": "C:\\Windows\\System32\\cmd.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "cmd.exe /c dir C:\\Users\\dev1\\repos", "Computer": "ESS-DEV-013"}

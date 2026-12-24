@@ -1,0 +1,3 @@
+{"Operation": "Consent to application", "UserPrincipalName": "f.tanaka@cloudtech.example", "AppName": "Vendor CRM", "IsPublisherVerified": true, "Scopes": "Mail.Read"}
+{"Operation": "Consent to application", "UserPrincipalName": "b.okafor@cloudtech.example", "AppName": "Todo Plus", "IsPublisherVerified": false, "Scopes": "User.Read Calendars.Read"}
+{"Operation": "Add service principal", "UserPrincipalName": "r.gupta@cloudtech.example", "AppName": "Inbox Helper", "IsPublisherVerified": false, "Scopes": "Mail.Read"}

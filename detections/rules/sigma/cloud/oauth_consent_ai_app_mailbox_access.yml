@@ -1,0 +1,30 @@
+# Chapter: V1-C11A When the Assistant Takes Orders From a Document (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Consent to an AI App With Broad Mailbox or File Access
+id: 38fd13ea-9d40-5774-81fd-6d5981e059dc
+status: experimental
+description: Detects consent to an app that presents itself as an AI helper or note-taker and asks for all mail or all files. Looks at what the app may reach, whether or not the publisher is verified
+author: SOC Operator Program
+date: 2026/12/24
+tags:
+- attack.credential_access
+- attack.t1528
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection_op:
+    Operation: Consent to application
+  selection_name:
+    AppName|re: (?i)(\bAI\b|\bGPT\b|assistant|copilot|note-?taker|notes\b|summar(y|ise|ize))
+  selection_scope:
+    Scopes|contains:
+    - Mail.Read
+    - Files.Read.All
+    - Files.ReadWrite.All
+  filter_approved:
+    AppApproved: true
+  condition: selection_op and selection_name and selection_scope and not filter_approved
+falsepositives:
+- An AI tool that IT is testing with a small group before it is approved
+level: high

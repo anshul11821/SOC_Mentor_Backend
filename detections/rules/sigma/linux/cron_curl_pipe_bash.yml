@@ -1,0 +1,38 @@
+# Chapter: V0-C04 Linux in One Sitting (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Cron Job Downloads and Pipes to Shell
+id: 275cf7cf-9749-439b-b505-52a4209790f5
+status: experimental
+description: Detects a cron-spawned shell that downloads with curl or wget and pipes the result into a shell
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1053.003
+- attack.t1059.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - /cron
+    - /crond
+  selection_shell:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+  selection_download:
+    CommandLine|contains:
+    - 'curl '
+    - 'wget '
+  selection_pipe:
+    CommandLine|re: \|\s*(ba|da)?sh\b
+  filter_internal_repo:
+    CommandLine|contains: repo.internal.example
+  condition: selection_parent and selection_shell and selection_download and selection_pipe and not filter_internal_repo
+falsepositives:
+- Bootstrap or config-management check-in scripts run from cron against an internal repository (filtered by host name; extend per tenant)
+level: high

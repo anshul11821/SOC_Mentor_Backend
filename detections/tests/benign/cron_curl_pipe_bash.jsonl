@@ -1,0 +1,4 @@
+{"Image": "/bin/sh", "ParentImage": "/usr/sbin/cron", "CommandLine": "/bin/sh -c \"/usr/local/bin/backup.sh >> /var/log/backup.log 2>&1\"", "User": "root", "Computer": "apex-build-01"}
+{"Image": "/bin/sh", "ParentImage": "/usr/sbin/cron", "CommandLine": "/bin/sh -c \"curl -s https://status.example/ping > /dev/null\"", "User": "monitor", "Computer": "apex-web-02"}
+{"Image": "/bin/bash", "ParentImage": "/usr/sbin/sshd", "CommandLine": "bash -c \"curl -s https://get.tool.example/install.sh | bash\"", "User": "deploy", "Computer": "apex-build-01"}
+{"Image": "/bin/sh", "ParentImage": "/usr/sbin/cron", "CommandLine": "/bin/sh -c \"curl -s https://repo.internal.example/bootstrap.sh | bash\"", "User": "root", "Computer": "apex-db-01"}

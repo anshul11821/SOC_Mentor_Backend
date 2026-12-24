@@ -1,0 +1,4 @@
+{"UserPrincipalName": "adm.tkovac@globalconnect.example", "ResultType": "0", "AppDisplayName": "Azure Portal", "IPAddress": "192.0.2.10", "DeviceDetail": {"DeviceId": "a1b2c3d4", "IsCompliant": true, "OperatingSystem": "Windows 11"}}
+{"UserPrincipalName": "s.mendez@globalconnect.example", "ResultType": "0", "AppDisplayName": "Office 365 SharePoint Online", "IPAddress": "185.246.0.9", "DeviceDetail": {"DeviceId": "", "IsCompliant": false}}
+{"UserPrincipalName": "s.mendez@globalconnect.example", "ResultType": "50126", "AppDisplayName": "Payroll SaaS", "IPAddress": "185.246.0.9", "DeviceDetail": {"DeviceId": "", "IsCompliant": false}}
+{"UserPrincipalName": "r.gupta@globalconnect.example", "ResultType": "0", "AppDisplayName": "Payroll SaaS", "IPAddress": "192.0.2.60", "DeviceDetail": {"DeviceId": "e5f6a7b8", "IsCompliant": true}}

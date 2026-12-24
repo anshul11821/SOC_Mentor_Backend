@@ -1,0 +1,4 @@
+{"EventID": 104, "Channel": "System", "Computer": "WIN-FIN-014.corp.example", "SubjectUserName": "adm.tkovac"}
+{"EventID": 4624, "Channel": "Security", "Computer": "DC-02.corp.example", "TargetUserName": "j.rashid"}
+{"EventID": 4688, "Channel": "Security", "Computer": "WIN-HR-031.corp.example", "NewProcessName": "C:\\Windows\\System32\\wevtutil.exe"}
+{"EventID": 4672, "Channel": "Security", "Computer": "DC-02.corp.example", "SubjectUserName": "adm.tkovac"}

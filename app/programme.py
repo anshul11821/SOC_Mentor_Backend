@@ -40,6 +40,7 @@ def all_rows(con: sqlite3.Connection, user_ids: list[int] | None = None) -> dict
         r = out.setdefault(uid, {"_tries": {}, "_sub": {}})
         if kind == soc.TRY:
             r["_tries"][key] = int(score or 0)
+            r.setdefault("_first", {})[key] = at  # when the task was first answered, before any restart (reset_lab)
         elif kind == soc.SUBMIT:
             r["_sub"][key] = {"at": at, "msg": bool(json.loads(detail or "{}").get("msg"))}
         elif kind == soc.STEP:
@@ -70,21 +71,37 @@ SEALED = "This task is submitted. Start it again to answer."
 REPLY_FIRST = "Reply to your message in the Inbox first."
 
 
-def gate(user: dict, r: dict) -> dict[str, str | None]:
-    """chapter -> the task id to submit first, or None when the task is open. Inside a tier a task opens when every
-    earlier one is submitted (passed or not); the tiers are independent; dates lock nothing. A task with any work,
-    a submission or a restart on record never locks again. Admins, and everyone under UNLOCK_ALL_TASKS, are not gated."""
+def gate(user: dict, r: dict) -> dict[str, list[str]]:
+    """chapter -> every task id still to submit before it opens, in order; [] when it is open. Inside a tier a task
+    opens when every earlier one is submitted (passed or not); the tiers are independent; dates lock nothing. An extra
+    task waits like any other and is never waited for. A task with any work, a submission or a restart on record never
+    locks again. Admins, and everyone under UNLOCK_ALL_TASKS, are not gated."""
     c, ids = soc.content(), soc.task_ids()
     free = settings.unlock_all_tasks or user["role"] == "admin"
-    out: dict[str, str | None] = {}
-    first_open: dict[str, str] = {}  # tier -> the earliest task not submitted
+    out: dict[str, list[str]] = {}
+    todo: dict[str, list[str]] = {}  # tier -> the ordinary tasks so far that are not submitted
     for cid in c["order"]:
         tier = c["chapters"][cid]["tier"]
         started = bool(r.get(cid)) or cid in r["_sub"] or cid in r["_tries"]
-        out[cid] = None if free or started else first_open.get(tier)
-        if cid not in r["_sub"]:
-            first_open.setdefault(tier, ids[cid])
+        out[cid] = [] if free or started else list(todo.get(tier, []))
+        if cid not in r["_sub"] and not soc.is_extra(c["chapters"][cid]):
+            todo.setdefault(tier, []).append(ids[cid])
     return out
+
+
+def ids_text(ids: list[str]) -> str:
+    return ids[0] if len(ids) == 1 else f"{', '.join(ids[:-1])} and {ids[-1]}"
+
+
+def submit_first(need: list[str]) -> str:
+    """The whole condition in one sentence. Naming only the first of several would not be true."""
+    return f"Submit {ids_text(need)} first." if len(need) <= 3 else \
+        f"Submit every task before this one first: {len(need)} still to go, starting with {need[0]}."
+
+
+def locked_out(need: list[str]) -> dict:
+    """What a reply says about a task's lock. `locked_by` is only the next task to submit; `locked_why` is the reason."""
+    return {"open": not need, "locked_by": need[0] if need else None, "locked_why": submit_first(need) if need else None}
 
 
 def message(cid: str, r: dict) -> dict | None:
@@ -110,12 +127,12 @@ def message(cid: str, r: dict) -> dict | None:
     return out
 
 
-def submit_why(cid: str, r: dict, locked_by: str | None) -> str | None:
+def submit_why(cid: str, r: dict, need: list[str]) -> str | None:
     """The one thing still missing before this task can be submitted; None when nothing is (or it already is)."""
     if cid in r["_sub"]:
         return None
-    if locked_by:
-        return f"Submit {locked_by} first."
+    if need:
+        return submit_first(need)
     mine = r.get(cid, {})
     for n in soc.keys().get(cid, {}):
         if n != soc.MSG and n not in mine:
@@ -185,7 +202,8 @@ def _lost_why(kind: str, row: dict | None) -> str:
     if kind == "write":
         covered = d.get("covered") or []
         return "Shorter than the minimum length, so it scored nothing." if d.get("short") else \
-            f"{sum(covered)} of {len(covered)} required points covered."
+            f"{sum(covered)} of {len(covered)} required points covered." \
+            + (" It also says the opposite of the method, so it earns half the points at most." if d.get("contradicts") else "")
     if kind == "query":  # no "rows" = answered before the step became a typed search; that mark is kept as it was
         return "The search did not return exactly the expected rows." if "rows" in d else "Not the right answer."
     return "Not the best reply."
@@ -225,7 +243,7 @@ def record(con: sqlite3.Connection, uid: int) -> dict | None:
                  for s in ch["lab"]["steps"] if str(s["n"]) in mine]
         head = task_head(cid, ch, r, ids)
         chapters.append({k: ch.get(k) for k in ("id", "volume", "n", "tier", "week", "title", "tenant", "attack")}
-                        | {"yours": orgs.yours(cid, r), "shown_as": orgs.shown_as(cid, r)}
+                        | {"extra": soc.is_extra(ch), "yours": orgs.yours(cid, r), "shown_as": orgs.shown_as(cid, r)}
                         | {"lab_title": ch["lab"]["title"], "artifact": ch["lab"]["artifact"], "lab": lab(cid, r),
                            "tries": r["_tries"].get(cid, 0), "steps": steps, "finished_at": head["submitted_at"]} | head
                         | ({"items": score_items(ch, mine, sub["msg"] and soc.MSG in soc.keys().get(cid, {}))} if sub else {}))
@@ -236,11 +254,13 @@ def record(con: sqlite3.Connection, uid: int) -> dict | None:
 def reset_lab(con: sqlite3.Connection, uid: int, chapter: str, count: bool = True) -> None:
     """Forget one task's work: its answers, its Inbox reply and its submission. `chapter` must be a known id (so the
     LIKE carries no wildcard of the caller's). A learner's own restart is counted; an admin's is not, but leaves a
-    row saying the task was once open, so clearing it never locks it. An issued certificate is a row of its own and stays."""
+    row saying the task was once open, so clearing it never locks it. An issued certificate is a row of its own and stays.
+    That row is dated with the task's first answer and keeps that date: the answers go, and a tier's start must not move."""
+    first = con.execute("SELECT min(created_at) FROM results WHERE user_id = ? AND kind = ? AND key LIKE ?", (uid, soc.STEP, f"{chapter}-%")).fetchone()[0]
     con.execute("DELETE FROM results WHERE user_id = ? AND ((kind = ? AND key LIKE ?) OR (kind = ? AND key = ?))",
                 (uid, soc.STEP, f"{chapter}-%", soc.SUBMIT, chapter))
     con.execute("INSERT INTO results (user_id, kind, key, passed, score, created_at) VALUES (?, ?, ?, 1, ?, ?) "
-                "ON CONFLICT (user_id, kind, key) DO UPDATE SET score = results.score + excluded.score", (uid, soc.TRY, chapter, int(count), time.time()))
+                "ON CONFLICT (user_id, kind, key) DO UPDATE SET score = results.score + excluded.score", (uid, soc.TRY, chapter, int(count), first or time.time()))
 
 
 # ── Certificates: one per tier, issued once and stored, verifiable by anyone with the link ───────────────────────────
@@ -263,10 +283,20 @@ def verify_url(cid: str) -> str:
 
 
 def _tiers(rec: dict) -> dict[str, list[dict]]:
+    """tier -> its ordinary tasks: what its certificate is made of. The extra tasks are not in it."""
     out: dict[str, list[dict]] = {}
     for ch in rec["chapters"]:
-        out.setdefault(ch["tier"], []).append(ch)
+        if not ch["extra"]:
+            out.setdefault(ch["tier"], []).append(ch)
     return out
+
+
+def started_at(r: dict, tier: str) -> float | None:
+    """When the learner answered the first step of this tier. A restart deletes a task's answers and keeps their first
+    date (reset_lab), so the date on an issued certificate never moves."""
+    c, first = soc.content(), r.get("_first", {})
+    return min((at for cid in c["order"] if c["chapters"][cid]["tier"] == tier
+                for at in [x["at"] for x in r.get(cid, {}).values()] + ([first[cid]] if cid in first else [])), default=None)
 
 
 def queue_needs(con: sqlite3.Connection, uid: int) -> dict[str, list[dict]]:
@@ -339,7 +369,7 @@ def certs(con: sqlite3.Connection, uid: int) -> list[dict]:
     rec = record(con, uid)
     issue_due(con, uid, rec)
     stored = {r["tier"]: r for r in con.execute("SELECT * FROM certificates WHERE user_id = ?", (uid,))}
-    needs = queue_needs(con, uid)
+    needs, mine = queue_needs(con, uid), all_rows(con, [uid]).get(uid, {})
     out = []
     for tier, chs in _tiers(rec).items():
         s, also = stored.get(tier), needs.get(tier, [])
@@ -349,7 +379,7 @@ def certs(con: sqlite3.Connection, uid: int) -> list[dict]:
             "also": also, "missing": [] if s else _missing(chs, also),
             "tier": tier, "name": rec["name"], "status": _status(s["expires_at"]) if s else "preview",
             "id": s["id"] if s else None, "verify_url": verify_url(s["id"]) if s else None,
-            "issued_at": s["issued_at"] if s else None, "expires_at": s["expires_at"] if s else None,
+            "started_at": started_at(mine, tier), "issued_at": s["issued_at"] if s else None, "expires_at": s["expires_at"] if s else None,
             "distinction": bool(s["distinction"]) if s else False,
             "score": s["score"] if s else round(sum(ch["lab"]["score"] for ch in chs), 1),
             "max": s["max"] if s else sum(ch["lab"]["max"] for ch in chs),
@@ -378,7 +408,8 @@ def verify(con: sqlite3.Connection, cid: str) -> dict:
     expired = _status(row["expires_at"]) == "expired"
     # ponytail: the name is the account's current name, not a copy taken at issue, so a corrected typo shows at once.
     return {"valid": not expired, "expired": expired, "status": "expired" if expired else "valid", "id": cid,
-            "tier": row["tier"], "name": row["name"], "chapters": row["chapters"], "issued_at": row["issued_at"],
+            "tier": row["tier"], "name": row["name"], "chapters": row["chapters"],
+            "started_at": started_at(all_rows(con, [row["user_id"]]).get(row["user_id"], {}), row["tier"]), "issued_at": row["issued_at"],
             "expires_at": row["expires_at"], "distinction": bool(row["distinction"]), "verify_url": verify_url(cid)}
 
 
@@ -393,10 +424,26 @@ def new_slug(name: str) -> str:
     return (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "learner") + "-" + secrets.token_hex(3)
 
 
+def assessments(con: sqlite3.Connection, uid: int) -> list[dict]:
+    """The capstone shift and the L1 triage exam, each once it is passed: the passed attempt with the highest score, and
+    when it was marked. Nothing about an attempt that did not pass, and no alert, so it can stand on a public CV."""
+    from app import checks, queues  # here, not at the top: both import this module
+    mine, out = checks._all(con, uid, queues.KIND), []
+    for q in queues.public()["items"].values():
+        won = [a for a in mine.get(q["id"], []) if a["passed"]] if q["kind"] in ("capstone", "exam") else []
+        if won:
+            a = max(won, key=lambda a: (a["score"], -a["n"]))
+            out.append({"id": q["id"], "title": q["title"], "kind": q["kind"], "score": int(a["score"]),
+                        "right": a["detail"].get("right"), "total": a["detail"].get("total"), "passed_at": a["detail"].get("at")})
+    return out
+
+
 def cv(con: sqlite3.Connection, u: dict) -> dict:
-    """ponytail: the summary is a sentence built from the counts, not written by a model. No email, no phone."""
+    """ponytail: the summary is a sentence built from the counts, not written by a model. No email, no phone.
+    The counts are of the ordinary tasks; a passed extra task is listed with `extra` true and counted nowhere."""
     rec = record(con, u["id"])
-    passed = [ch for ch in rec["chapters"] if ch["lab"]["passed"]]
+    listed = [ch for ch in rec["chapters"] if ch["lab"]["passed"]]
+    passed = [ch for ch in listed if not ch["extra"]]
     tiers = list(dict.fromkeys(ch["tier"] for ch in passed))
     pct = round(sum(ch["lab"]["score"] / ch["lab"]["max"] for ch in passed) * 100 / len(passed), 1) if passed else None
     summary = ("No lab passed yet." if not passed else
@@ -406,13 +453,14 @@ def cv(con: sqlite3.Connection, u: dict) -> dict:
     return {
         "name": u["name"], "location": ", ".join(x for x in (u["city"], u["country"]) if x) or None,
         "qualification": u["qualification"], "linkedin": u["linkedin"], "summary": summary,
-        "stats": {"labs_passed": len(passed), "labs_total": len(rec["chapters"]), "average_percent": pct,
+        "stats": {"labs_passed": len(passed), "labs_total": sum(not ch["extra"] for ch in rec["chapters"]), "average_percent": pct,
                   "first_try": sum(ch["tries"] == 0 for ch in passed)},
         "labs": [{"chapter": ch["id"], "tier": ch["tier"], "title": ch["title"], "lab_title": ch["lab_title"], "task_id": ch["task_id"], "task_title": ch["task_title"], "artifact": ch["artifact"],
                   "attack": ch["attack"], "tenant": ch["tenant"], "score": ch["lab"]["score"], "max": ch["lab"]["max"],
-                  "tries": ch["tries"], "finished_at": ch["finished_at"]} for ch in passed],
-        "skills": list(dict.fromkeys(t for ch in passed for t in (ch["attack"] or []))),  # MITRE ATT&CK technique ids
-        "certificates": [{k: x[k] for k in ("tier", "id", "status", "issued_at", "expires_at", "distinction", "verify_url")}
+                  "tries": ch["tries"], "finished_at": ch["finished_at"], "extra": ch["extra"]} for ch in listed],
+        "assessments": assessments(con, u["id"]),
+        "skills": list(dict.fromkeys(t for ch in listed for t in (ch["attack"] or []))),  # MITRE ATT&CK technique ids
+        "certificates": [{k: x[k] for k in ("tier", "id", "status", "started_at", "issued_at", "expires_at", "distinction", "verify_url")}
                          for x in certs(con, u["id"]) if x["earned"]],
         "slug": u["cv_slug"], "url": cv_url(u["cv_slug"])}
 

@@ -1,0 +1,3 @@
+{"Action": "password_reset", "RequestChannel": "phone", "TargetGroup": "executive", "TargetUser": "h.marsh", "Agent": "desk.agent04", "CallbackVerified": false}
+{"Action": "mfa_reset", "RequestChannel": "phone", "TargetGroup": "administrator", "TargetUser": "adm.okoro", "Agent": "desk.agent02", "CallbackVerified": false}
+{"Action": "password_reset", "RequestChannel": "phone", "TargetGroup": "finance", "TargetUser": "l.stein", "Agent": "desk.agent01"}

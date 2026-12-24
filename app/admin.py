@@ -46,10 +46,11 @@ def admin_login(body: LoginIn, con: sqlite3.Connection = Db) -> dict:
 
 
 def _labs(con: sqlite3.Connection, user_ids: list[int] | None = None) -> dict[int, dict[str, dict]]:
-    """user -> chapter -> lab summary, for the tasks each has work in.
+    """user -> chapter -> lab summary, for the tasks each has work in. The extra tasks are left out: they count in no total.
     ponytail: reads every answered step of those users and sums in Python. Fine for thousands of learners; keep a
     per-lab result row if the overview gets slow."""
-    out = {uid: {ch: programme.lab(ch, r) for ch in r if not ch.startswith("_")} for uid, r in programme.all_rows(con, user_ids).items()}
+    chs = soc.content()["chapters"]
+    out = {uid: {ch: programme.lab(ch, r) for ch in r if not ch.startswith("_") and not soc.is_extra(chs.get(ch))} for uid, r in programme.all_rows(con, user_ids).items()}
     return {uid: chs for uid, chs in out.items() if chs}
 
 
@@ -202,7 +203,7 @@ def content() -> dict:
     c, ids = soc.content(), soc.task_ids()
     return {"pass_mark": soc.PASS_MARK, "chapters": [
         {k: ch.get(k) for k in ("id", "volume", "n", "tier", "week", "title")}
-        | {"task_id": ids[cid], "task_title": (ch.get("task") or {}).get("title"), "has_message": bool((ch.get("task") or {}).get("msg")),
+        | {"extra": soc.is_extra(ch), "task_id": ids[cid], "task_title": (ch.get("task") or {}).get("title"), "has_message": bool((ch.get("task") or {}).get("msg")),
            "lab_title": ch["lab"]["title"], "sections": len(ch.get("read") or []), "steps": len(ch["lab"]["steps"]),
            "points": sum(s.get("pts", 0) for s in ch["lab"]["steps"]), "kinds": dict(Counter(s["kind"] for s in ch["lab"]["steps"]))}
         for cid in c["order"] for ch in [c["chapters"][cid]]]}

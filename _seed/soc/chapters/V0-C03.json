@@ -1665,6 +1665,32 @@
   "Round 2 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Steps 1 and 2: the examples work other boxes (the later of two rows, the number of links up and a child's time) and share no value with the practices; step 2's practice is a different tree (msiexec.exe to conhost.exe); step 4's practice is built on the explorer.exe to chrome.exe row and other pairs the table does not list; step 5's where card says only to read the note and its practice is a service created from a public folder; steps 5 and 6: the practices' wrong options no longer share a phrase. No question, option, key or points changed.",
   "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 1's example asks for a program name and a time; step 2's example counts links; step 6's practice is a fenced block of short lines. No question, option, key or points changed.",
   "Specialist and verifier fixes (23 Dec 2026): the reading now says which process starts which (smss.exe starts csrss.exe and wininit.exe; wininit.exe starts services.exe) and names SQL Server's process sqlservr.exe, not mssql.exe; the shared template in the extract is now Monthly-Report.dotm, a macro-enabled template, because a .dotx cannot hold macros; step 5's keyed option is the same option, now worded 'plausibly benign so far ... keep it open until the script is read', since the host already ran a hostile chain. Guide only otherwise: practices rebuilt for steps 2 to 6 (step 2 a two-branch tree walked from a leaf; steps 3 and 4 five lines or fewer, and step 4 no longer reuses the step's explorer to chrome pair; step 5 a download from an outside address; step 6 an approved recurring copy job), each with its own decoys; step 5 and 6 cards no longer name the user's write rights or the same-name comparison; step 3's check card no longer says 'looks bad'. No step id, order, kind, points, question, option order or key index changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "23 Dec 2026, repair round (V0-C03): the reading no longer says 'twelve' event IDs (the table holds more than twelve); the Concepts line and the Recap now say 'these'. Step 5: the four options now have a similar length and one wrong option also says to keep it open; the 'you' card no longer says that two options can share a verdict. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst."
- ]
+  "23 Dec 2026, repair round (V0-C03): the reading no longer says 'twelve' event IDs (the table holds more than twelve); the Concepts line and the Recap now say 'these'. Step 5: the four options now have a similar length and one wrong option also says to keep it open; the 'you' card no longer says that two options can share a verdict. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Upgrade of 24 December 2026: a diagram. Written by the platform; not reviewed by a practising SOC analyst."
+ ],
+ "diagram": {
+  "title": "How to read a process tree",
+  "boxes": [
+   {
+    "name": "Parent",
+    "text": "A process that starts another"
+   },
+   {
+    "name": "Child",
+    "text": "Has its own PID and records its parent's"
+   },
+   {
+    "name": "Tree",
+    "text": "Follow Parent PID up and down"
+   },
+   {
+    "name": "Pair",
+    "text": "Is that parent normal for that child?"
+   },
+   {
+    "name": "Proof",
+    "text": "Read the path and the command line"
+   }
+  ]
+ }
 }

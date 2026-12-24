@@ -1,0 +1,27 @@
+# Chapter: V1-C11A When the Assistant Takes Orders From a Document (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: AI App Reads a Mailbox From a Hosting Network
+id: cecd48dc-ab0a-5b41-ba27-d59b71b9f423
+status: experimental
+description: Detects mailbox reads by an app, not a person, from a hosting network when the app is not approved. The app category, approval and network type are added when the log is collected
+author: SOC Operator Program
+date: 2026/12/24
+tags:
+- attack.collection
+- attack.t1114.002
+- attack.t1550.001
+logsource:
+  product: m365
+  service: exchange
+detection:
+  selection:
+    Operation: MailItemsAccessed
+    ActorType: application
+    AppCategory: ai-tool
+    NetworkType: hosting
+  filter_approved:
+    AppApproved: true
+  condition: selection and not filter_approved
+falsepositives:
+- Genuine AI services also run on hosting networks, so approval decides, not the network
+level: high

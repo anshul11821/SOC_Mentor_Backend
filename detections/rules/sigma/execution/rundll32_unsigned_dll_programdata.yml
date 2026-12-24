@@ -1,0 +1,28 @@
+# Chapter: V1-C07 Malware Execution (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Rundll32 Loads Unsigned DLL From ProgramData
+id: 16efe0b3-b0d2-4c7d-bb07-8af8d07c8d9f
+status: experimental
+description: Detects rundll32.exe loading an unsigned DLL from C:\ProgramData. The known vendor agent is allowlisted by path AND hash, never by name (hash is a placeholder; in production this belongs in
+  a tenant overlay).
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.defense_evasion
+- attack.t1218.011
+- attack.t1574.002
+logsource:
+  category: image_load
+  product: windows
+detection:
+  selection:
+    Image|endswith: \rundll32.exe
+    ImageLoaded|contains: \ProgramData\
+    Signed: 'false'
+  filter_known_vendor_agent:
+    ImageLoaded: C:\ProgramData\AgentX\ax64.dll
+    Hashes|contains: SHA256=a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
+  condition: selection and not filter_known_vendor_agent
+falsepositives:
+- Undocumented vendor agents that load an unsigned DLL from ProgramData (allowlist by hash + path + parent service)
+level: high

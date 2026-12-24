@@ -1,0 +1,31 @@
+# Chapter: V1-C09 Web and Edge (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: Script File Created in Web Root Then Requested
+id: 21d3e746-fade-47ce-aabf-31610c13419b
+status: experimental
+description: Detects a new script file in a web root that is then requested over HTTP
+x_not_run: needs correlation across file-write and web-access logs (create then request)
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: file_event
+detection:
+  selection_create:
+    TargetFilename|contains:
+    - \inetpub\wwwroot\
+    - /var/www/
+    TargetFilename|endswith:
+    - .aspx
+    - .asp
+    - .php
+    - .jsp
+  selection_request:
+    cs-method: GET
+    sc-status: 200
+  condition: selection_create and selection_request
+falsepositives:
+- Deployments that publish new pages
+level: high

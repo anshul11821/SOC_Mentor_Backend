@@ -1,0 +1,28 @@
+# Chapter: V0-C04 Linux in One Sitting (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: SSH authorized_keys File Modified
+id: 730791b8-eb01-49f5-804d-c5c58828c314
+status: experimental
+description: Detects writes to an authorized_keys file, the quietest and most durable Linux backdoor
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection:
+    TargetFilename|endswith:
+    - /.ssh/authorized_keys
+    - /.ssh/authorized_keys2
+  filter_provisioning:
+    Image|endswith:
+    - /cloud-init
+    - /puppet
+  condition: selection and not filter_provisioning
+falsepositives:
+- Provisioning and configuration-management tooling that rotates keys (filtered by process; extend per tenant)
+- Administrators adding their own key under a change record
+level: high

@@ -1,0 +1,3 @@
+{"Action": "web_request", "Assistant": "Learn Assist", "User": "e.kaya", "Method": "POST", "Destination": "translate.learntech.example", "BytesSent": 4100, "Status": 200, "DestinationApproved": true}
+{"Action": "web_request", "Assistant": "Learn Assist", "User": "b.lang", "Method": "GET", "Destination": "www.museum.example", "BytesSent": 0, "Status": 200, "DestinationApproved": false}
+{"Action": "file_read", "Assistant": "Learn Assist", "User": "e.kaya", "File": "Tutor partnership proposal.docx"}

@@ -1,0 +1,23 @@
+# Chapter: V0-C05 Networking You Cannot Skip (Detection corner names this rule)
+# written for the repo; the chapter describes this rule but does not print it
+title: 'Beacon-like Connections: Fixed Interval, Uniform Size'
+id: a9682236-288c-4a15-8909-5ce25476f0b5
+status: experimental
+description: Detects connections to one rare destination at a near-constant interval with near-constant size
+x_not_run: statistical (interval mean/sigma, size uniformity, destination rarity); the chapter points to V3-C14
+author: SOC Operator Program
+date: 2026/12/07
+tags:
+- attack.command_and_control
+- attack.t1071.001
+- attack.t1571
+logsource:
+  product: zeek
+  service: conn
+detection:
+  selection:
+    proto: tcp
+  condition: selection
+falsepositives:
+- Update checkers and monitoring agents with fixed polling intervals
+level: medium

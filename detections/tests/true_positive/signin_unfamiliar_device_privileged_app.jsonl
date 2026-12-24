@@ -1,0 +1,3 @@
+{"UserPrincipalName": "s.mendez@globalconnect.example", "ResultType": "0", "AppDisplayName": "Payroll SaaS", "IPAddress": "185.246.0.9", "DeviceDetail": {"DeviceId": "", "IsCompliant": false, "OperatingSystem": "Windows 10", "Browser": "Chrome 126"}}
+{"UserPrincipalName": "adm.tkovac@globalconnect.example", "ResultType": "0", "AppDisplayName": "Azure Portal", "IPAddress": "203.0.113.19", "DeviceDetail": {"IsCompliant": false, "OperatingSystem": "Linux", "Browser": "Firefox 128"}}
+{"UserPrincipalName": "c.mensah@globalconnect.example", "ResultType": "0", "AppDisplayName": "Microsoft Azure PowerShell", "IPAddress": "198.51.100.200", "DeviceDetail": {"DeviceId": null, "IsCompliant": false}}

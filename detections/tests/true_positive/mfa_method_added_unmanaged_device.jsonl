@@ -1,0 +1,3 @@
+{"Operation": "User registered security info", "Result": "success", "UserPrincipalName": "h.marsh@american-media.example", "DeviceName": "DESKTOP-7Q2F", "DeviceManaged": false, "IPAddress": "203.0.113.61", "NetworkType": "hosting"}
+{"Operation": "User registered security info", "Result": "success", "UserPrincipalName": "l.stein@american-media.example", "DeviceName": "DESKTOP-K19P", "DeviceManaged": false, "IPAddress": "203.0.113.88", "NetworkType": "hosting"}
+{"Operation": "User registered security info", "Result": "success", "UserPrincipalName": "adm.okoro@cloudtech.example", "DeviceName": "", "DeviceManaged": false, "IPAddress": "198.51.100.17", "NetworkType": "hosting"}

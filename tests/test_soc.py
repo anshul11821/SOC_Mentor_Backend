@@ -224,7 +224,7 @@ def test_every_evidence_block_has_one_tool_and_the_desk_reads_the_current_list()
     sys.path.insert(0, os.path.join(os.path.dirname(ROOT), "tools", "desk-parity"))
     import inventory
     sources, first, attack = inventory.emit_data(inventory.chapters())  # asserts: no block without a tool, no title in two
-    assert len(sources) == 23 and len(attack) == 54  # a task with no evidence (V0-C08) keeps an empty entry
+    assert len(sources) == len(inventory.chapters()) >= 23 and len(attack) >= 54  # a task with no evidence (V0-C08) keeps an empty entry
     lib = os.path.join(os.path.dirname(ROOT), "web", "src", "lib")
     for name, data in (("desk-sources", sources), ("desk-first-use", first), ("attack-ref", attack)):
         with open(os.path.join(lib, name + ".json"), encoding="utf-8") as f:

@@ -1371,7 +1371,7 @@
       {
         "n": 9,
         "kind": "pick",
-        "t": "What UTC time does the line without a zone record?",
+        "t": "Take the line that step 8 showed you cannot safely sort. What UTC time does it record?",
         "pts": 7,
         "data": [
           {
@@ -1482,6 +1482,32 @@
     "Guide content (batch 3, round 1 fixes, 22 Dec 2026): step 4's practice now asks for went through or stopped on a firewall line and a mail-server line; step 6's cards no longer name the keys that join the lines; 'Practise on' in steps 1 to 7. No person has reviewed it.",
     "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practice of step 1 cut to four short lines; steps 4, 6, 7, 8 and 9 practices rebuilt with other words, keys and a different clock direction; step 5 example is a named zone; step 6 cards describe the goal without naming the join; step 8 reading card points at the paragraph by its opening words. No person has reviewed it.",
     "Guide content (batch 3, round 3 fixes, 23 Dec 2026): specialist error fixed in the server note and the step 9 note (build-02's plain log file keeps local time, UTC+3, with no zone; its exported journal lines are converted to UTC, which is why L02, L06 and L19 say +00:00; no line, key or option changed). Open verifier findings fixed in steps 1 to 7. Every guide re-read: where cards no longer name the join, the column, the trap or the neighbouring lines; step 1 practice moved to a mail, name-server and address-server log; step 2, 4 and 8 examples rewritten on other material; step 7 practice rebuilt (account held despite a domain in front, ticket missing from one line); step 9 neighbour-line card and check removed; Read first lines and two third-level hints softened where they named the answer. No person has reviewed it.",
-    "Repair round (23 Dec 2026): Layout notes (steps 1 to 7) now say L18 was written by the Bahrain branch proxy, which logs local time (+0300), and the other proxy lines come from the head-office proxy (UTC); no answer changes. Step 6 and 7 hints and Read first lines no longer name the decoy or the join; step 6 practice decoy is now the same account five minutes later; step 7 practice rebuilt (account in another case, a session code, times far apart). The Client Service Desk message options were evened in length and the right one now says the raw lines must be checked rather than that they show it ran. No question, key, option order, points or step changed. Written by the platform; not reviewed by a practising SOC analyst."
-  ]
+    "Repair round (23 Dec 2026): Layout notes (steps 1 to 7) now say L18 was written by the Bahrain branch proxy, which logs local time (+0300), and the other proxy lines come from the head-office proxy (UTC); no answer changes. Step 6 and 7 hints and Read first lines no longer name the decoy or the join; step 6 practice decoy is now the same account five minutes later; step 7 practice rebuilt (account in another case, a session code, times far apart). The Client Service Desk message options were evened in length and the right one now says the raw lines must be checked rather than that they show it ran. No question, key, option order, points or step changed. Written by the platform; not reviewed by a practising SOC analyst.",
+    "Upgrade of 24 December 2026: step 9 no longer says in its title what is wrong with the line step 8 asks for; a diagram. Written by the platform; not reviewed by a practising SOC analyst."
+  ],
+  "diagram": {
+    "title": "From log lines to one story",
+    "boxes": [
+      {
+        "name": "Log line",
+        "text": "One event, written by one system"
+      },
+      {
+        "name": "Parse",
+        "text": "Pull out time, actor, action, object and outcome"
+      },
+      {
+        "name": "Normalise",
+        "text": "Same field names, one clock"
+      },
+      {
+        "name": "Join",
+        "text": "Link lines that share a real key"
+      },
+      {
+        "name": "Story",
+        "text": "One account of what happened"
+      }
+    ]
+  }
 }
