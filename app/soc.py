@@ -31,14 +31,17 @@ VERDICTS = ("TP", "BTP", "FP", "IND")
 MAX_TEXT = 6000
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=16)  # more than the built files there are: with fewer, each read pushes out the next one needed
 def _load(path: Path, mtime: float) -> dict:
     return json.loads(path.read_text(encoding="utf8"))
 
 
 def _read(name: str) -> dict:
     p = _SEED / name
-    return _load(p, p.stat().st_mtime) if p.exists() else {}
+    try:
+        return _load(p, p.stat().st_mtime)
+    except FileNotFoundError:
+        return {}
 
 
 def content() -> dict:
@@ -60,7 +63,7 @@ def prog_week(ch: dict) -> int:
 
 
 def is_extra(ch: dict | None) -> bool:
-    """An AI practice task (docs/TASKS.md section 9): it waits for the ordinary tasks before it, and nothing waits for it
+    """An extra practice task (docs/TASKS.md section 9; none today): it waits for the ordinary tasks before it, and nothing waits for it
     or counts it. The one place that is decided; every total, gate and certificate asks here."""
     return bool(ch and ch.get("extra"))
 

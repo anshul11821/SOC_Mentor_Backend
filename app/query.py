@@ -15,7 +15,9 @@ the learner's text. A search it cannot read raises QueryError with one plain sen
 
 ponytail: a time is compared as text, which is right while one column prints one format (ISO and hh:mm:ss both sort
 as text). Parse dates if a table ever mixes formats.
-ponytail: no field:(a OR b) group, no ranges, no escaped quote inside a value. Add them when a step needs one.
+ponytail: no field:(a OR b) group, no ranges, no escaped quote inside a value. Add them when a step needs one. What other
+search languages write for these is refused with the form to use (_foreign), because no hits looks like proof of nothing.
+web/src/lib/siem.ts reads a search the same way (its `exact` mode): change both together.
 """
 
 from __future__ import annotations
@@ -53,6 +55,32 @@ def _compare(op: str, cell: str, value: str) -> bool:
         return False
 
 
+def _foreign(field: str | None, value: str, rest: str) -> str | None:
+    """What Lucene, KQL and Splunk write and this search does not read: the sentence with the form to use, or None.
+    siem.ts `foreign`, word for word. `value` stood without quotes and `rest` is the search from there on. A "-" on its
+    own stays a value, because the tables print it for an empty cell; quoted text is never refused."""
+    f, text = field or "", " To look for the text itself, put it in double quotes."
+    if field is not None:
+        if m := re.match(r"[\[{]\s*([^\s\]}]+)\s+to\s+([^\s\]}]+)\s*[\]}]", rest, re.I):
+            ends = [f"{f}{op}{v}" for op, v in ((">=", m[1]), ("<=", m[2])) if v != "*"]
+            return f"A range in brackets is not read here. Write {' and '.join(ends) or f + ':*'}."
+        if m := re.match(r'([<>]=?)(?:\s+(?=[0-9]))?("[^"]*"|[^\s()"=][^\s()"]*)', rest):
+            return f"Leave out the colon: write {f}{m[1]}{m[2]}."
+    if (m := re.fullmatch(r"((?:[0-9]{1,3}\.){3}[0-9]{1,3})/([0-9]{1,2})", value)) and 8 <= int(m[2]) < 32:
+        start = ".".join(m[1].split(".")[:int(m[2]) // 8])
+        return (f"An address range with a slash is not read here. Write {f and f + ':'}{start}.*"
+                f"{', which is a wider range' if int(m[2]) % 8 else ''}.{text}")
+    if m := re.search(r"&&|\|\|", value):
+        return f'"{m[0]}" is not read here. Write {"and" if m[0] == "&&" else "or"} between the two terms.{text}'
+    if field is not None:
+        return None
+    if m := re.fullmatch(r"([^!]+)!=(.*)", value):
+        return f'"!=" is not read here. Write not {m[1]}:{m[2] or "value"}.{text}'
+    if re.match(r"!|-(?:[^\W\d]|@)[^\s:<>=]*[:<>=]", value):
+        return f'"{value[0]}" for "not" is not read here. Write not {value[1:] or "before the term"}.{text}'
+    return None
+
+
 def _tokens(q: str) -> list[tuple]:
     """("(",) (")",) ("kw", "AND") or ("term", field or None, op, value)."""
     if q.count('"') % 2:
@@ -60,6 +88,9 @@ def _tokens(q: str) -> list[tuple]:
     out, pos = [], 0
     while m := _TOKEN.match(q, pos):
         pos = m.end()
+        bare = m["val"] or m["word"]
+        if bare and bare[0] != '"' and (why := _foreign(m["field"], bare, q[pos - len(bare):])):
+            raise QueryError(why)
         if m["field"] and m["val"] is None:
             raise QueryError(f'"{m["field"]}{m["op"]}" has no value after it.')
         word = m["word"] or ""

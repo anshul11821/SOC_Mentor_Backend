@@ -1,0 +1,60 @@
+{
+ "role": "A",
+ "native": "enterprise-shared-services-group",
+ "terms": {
+  "Enterprise Shared Services Group": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "ESSG": {
+   "cloudtech-solutions-enterprise": "CloudTech",
+   "american-media-networks-corp": "American Media"
+  },
+  "enterprise-shared-services-group": {
+   "cloudtech-solutions-enterprise": "cloudtech-solutions-enterprise",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "BLR-FIN-114": {
+   "cloudtech-solutions-enterprise": "BER-FIN-114",
+   "american-media-networks-corp": "BUD-FIN-114"
+  },
+  "BLR-FIN-173": {
+   "cloudtech-solutions-enterprise": "BER-FIN-173",
+   "american-media-networks-corp": "BUD-FIN-173"
+  },
+  "BLR-FIN-220": {
+   "cloudtech-solutions-enterprise": "BER-FIN-220",
+   "american-media-networks-corp": "BUD-FIN-220"
+  },
+  "BLR-DEV-052": {
+   "cloudtech-solutions-enterprise": "BER-DEV-052",
+   "american-media-networks-corp": "BUD-DEV-052"
+  },
+  "BLR-IT-007": {
+   "cloudtech-solutions-enterprise": "BER-IT-007",
+   "american-media-networks-corp": "BUD-IT-007"
+  },
+  "10.17.5.14": {
+   "cloudtech-solutions-enterprise": "10.1.5.14",
+   "american-media-networks-corp": "10.39.5.14"
+  },
+  "10.17.8.40": {
+   "cloudtech-solutions-enterprise": "10.1.8.40",
+   "american-media-networks-corp": "10.39.8.40"
+  }
+ },
+ "was": {
+  "OUTLOOK.EXE": "msedge.exe",
+  "Outlook": "webmail",
+  "10.20.5.14": "10.17.5.14",
+  "10.20.8.40": "10.17.8.40",
+  "ESS-FIN-114": "BLR-FIN-114",
+  "ESS-FIN-173": "BLR-FIN-173",
+  "ESS-FIN-220": "BLR-FIN-220",
+  "ESS-DEV-052": "BLR-DEV-052",
+  "ESS-IT-007": "BLR-IT-007"
+ },
+ "written": [
+  "Term map for T9.2 (Malware Execution): the company name, its short form ESSG, the tenant label, the five hosts and the two internal addresses, each with a form for CloudTech Solutions Enterprise and American Media Networks Corp. Hosts take the head office site code (BER, BUD) and keep the chapter's role and number; the addresses keep their last two parts and take the client's own plan (10.1.x, 10.39.x). `was` reads answers stored before 24 Dec 2026, when the documents came through Outlook the addresses were 10.20.x and the hosts ESS-."
+ ]
+}

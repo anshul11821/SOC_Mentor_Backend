@@ -1,5 +1,5 @@
-"""The rules of the 24 Dec 2026 upgrade (docs/upgrade/SPEC.md contracts 1 to 4 and 8 to 10): extra tasks, diagrams and
-charts, a written answer that says the opposite, the dates on a certificate, assessments on the CV, the rule library.
+"""The rules of the 24 Dec 2026 upgrade (docs/upgrade/SPEC.md contracts 1 to 4 and 8 to 10): extra tasks (no real task is
+one since the two on AI threats became required the same day; a made-up one keeps the rules covered), diagrams and charts, a written answer that says the opposite, the dates on a certificate, assessments on the CV, the rule library.
 
 On small sample chapters in test_api.py's world. Run: python -m pytest tests/test_extras_and_charts.py -q
 """
@@ -17,10 +17,10 @@ from app import checks, config, main, orgs, programme, queues, soc, tutor
 from conftest import REAL
 from test_soc import CHAPTER, GOOD, tasked
 
-STARTED = {  # chapter -> task id as learners have had them since tasks began. No row here may ever change.
+STARTED = {  # chapter -> task id as learners have had them since tasks began (T9.3 and T12.2: since 24 Dec 2026). No row here may ever change.
     "V0-C01": "T1.1", "V0-C02": "T1.2", "V0-C03": "T2.1", "V0-C04": "T2.2", "V0-C05": "T3.1", "V0-C06": "T3.2", "V0-C07": "T4.1", "V0-C08": "T4.2",
-    "V1-C01": "T5.1", "V1-C02": "T6.1", "V1-C03": "T6.2", "V1-C04": "T7.1", "V1-C05": "T8.1", "V1-C06": "T9.1", "V1-C07": "T9.2", "V1-C08": "T10.1",
-    "V1-C09": "T10.2", "V1-C10": "T11.1", "V1-C11": "T12.1", "V1-C12": "T13.1", "V1-C13": "T13.2", "V1-C14": "T14.1", "V1-C15": "T14.2"}
+    "V1-C01": "T5.1", "V1-C02": "T6.1", "V1-C03": "T6.2", "V1-C04": "T7.1", "V1-C05": "T8.1", "V1-C06": "T9.1", "V1-C07": "T9.2", "V1-C06A": "T9.3", "V1-C08": "T10.1",
+    "V1-C09": "T10.2", "V1-C10": "T11.1", "V1-C11": "T12.1", "V1-C11A": "T12.2", "V1-C12": "T13.1", "V1-C13": "T13.2", "V1-C14": "T14.1", "V1-C15": "T14.2"}
 DIAGRAM = {"title": "From a log to a verdict", "boxes": [{"name": "Log", "text": "A computer records an event"}, {"name": "Alert", "text": "A rule matched it"},
                                                          {"name": "Verdict", "text": "You decide what it was"}]}
 
@@ -43,38 +43,102 @@ def listed(h: dict) -> dict:
 
 # ── Contract 1: extra tasks ──────────────────────────────────────────────────────────────────────────────────────────
 
+MADE_UP = {"V1-C07A": {"tier": "soc101", "week": 5, "extra": True}, "V1-C11B": {"tier": "soc101", "week": 8, "extra": True}}  # no real chapter is an extra
+
+
 def test_no_task_id_has_moved_and_an_extra_is_numbered_last_in_its_week():
     real = REAL[1]()
     ids = soc.task_ids(real)
     assert {k: v for k, v in ids.items() if k in STARTED} == STARTED
-    assert all(soc.is_extra(real["chapters"][k]) for k in ids if k not in STARTED)  # anything new is an extra
+    assert not any(soc.is_extra(real["chapters"][k]) for k in STARTED)
+    assert all(real["chapters"][k]["task"]["id"] == v for k, v in STARTED.items())
+    chs = {k: real["chapters"][k] for k in STARTED} | MADE_UP
     plain = [k for k in real["order"] if k in STARTED]
-    chs = {k: real["chapters"][k] for k in plain} | {"V1-C06A": {"tier": "soc101", "week": 5, "extra": True}, "V1-C11A": {"tier": "soc101", "week": 8, "extra": True}}
-    for at in (plain.index("V1-C07") + 1, plain.index("V1-C07")):  # straight after V1-C07, or wrongly before it
-        order = plain[:at] + ["V1-C06A"] + plain[at:]
-        order.insert(order.index("V1-C11") + 1, "V1-C11A")
-        assert soc.task_ids({"order": order, "chapters": chs}) == STARTED | {"V1-C06A": "T9.3", "V1-C11A": "T12.2"}
+    for at in (plain.index("V1-C07") + 1, plain.index("V1-C07")):  # between two ordinary tasks of its week, or before both
+        order = plain[:at] + ["V1-C07A"] + plain[at:]
+        order.insert(order.index("V1-C11") + 1, "V1-C11B")
+        assert soc.task_ids({"order": order, "chapters": chs}) == STARTED | {"V1-C07A": "T9.4", "V1-C11B": "T12.3"}
 
 
-def test_a_learner_part_way_through_sees_no_other_lock_when_the_extras_arrive(monkeypatch):
+def test_a_learner_part_way_through_sees_no_other_lock_when_an_extra_arrives(monkeypatch):
     real = REAL[1]()
     plain = [k for k in real["order"] if k in STARTED]
     chs = {k: real["chapters"][k] for k in plain}
-    more = chs | {"V1-C06A": {"tier": "soc101", "week": 5, "extra": True}, "V1-C11A": {"tier": "soc101", "week": 8, "extra": True}}
     order = plain[:]
-    order.insert(order.index("V1-C07") + 1, "V1-C06A")
-    order.insert(order.index("V1-C11") + 1, "V1-C11A")
+    order.insert(order.index("V1-C07") + 1, "V1-C07A")
+    order.insert(order.index("V1-C11") + 1, "V1-C11B")
     monkeypatch.setattr(settings, "unlock_all_tasks", False)
     rnd, user = random.Random(7), {"role": "user"}
     for done in [plain[:n] for n in range(len(plain) + 1)] + [rnd.sample(plain, rnd.randrange(len(plain))) for _ in range(40)]:
         r = {"_sub": {k: {"at": 1.0, "msg": True} for k in done}, "_tries": {}}
         monkeypatch.setattr(soc, "content", lambda: {"order": plain, "chapters": chs})
         before = programme.gate(user, r)
-        monkeypatch.setattr(soc, "content", lambda: {"order": order, "chapters": more})
+        monkeypatch.setattr(soc, "content", lambda: {"order": order, "chapters": chs | MADE_UP})
         after = programme.gate(user, r)
         assert {k: after[k] for k in plain} == before
         soc101 = [k for k in plain if chs[k]["tier"] == "soc101"]
-        assert after["V1-C06A"] == [STARTED[k] for k in soc101[:7] if k not in done]  # it waits for the ordinary tasks before it
+        assert after["V1-C07A"] == [STARTED[k] for k in soc101[:soc101.index("V1-C07") + 1] if k not in done]  # it waits for the ordinary tasks before it
+
+
+def test_the_two_ai_tasks_are_required_like_any_other(monkeypatch):
+    real, user = REAL[1](), {"role": "user"}
+    monkeypatch.setattr(soc, "content", lambda: real)
+    monkeypatch.setattr(settings, "unlock_all_tasks", False)
+    ai, soc101 = ["V1-C06A", "V1-C11A"], [k for k in real["order"] if real["chapters"][k]["tier"] == "soc101"]
+    assert len(real["order"]) == 25 and len(soc101) == 17
+    rows = lambda done, **more: {"_sub": {k: {"at": 1.0, "msg": True} for k in done}, "_tries": {}} | more  # noqa: E731
+    # T10.1 waits for T9.3, unless it was already started; a submitted one is not taken back, and the next task waits.
+    week9 = soc101[:soc101.index("V1-C06A")]
+    assert programme.gate(user, rows(week9))["V1-C06A"] == [] and programme.gate(user, rows(week9))["V1-C08"] == ["T9.3"]
+    assert programme.gate(user, rows([*week9, "V1-C06A"]))["V1-C08"] == []
+    assert programme.gate(user, rows(week9, **{"V1-C08": {"1": {}}}))["V1-C08"] == []
+    on = programme.gate(user, rows([*week9, "V1-C08"]))
+    assert on["V1-C08"] == [] and on["V1-C09"] == ["T9.3"]
+    # The checks of weeks 9 and 12, the exam, the capstone and the L1 exam open only after them; the other weeks do not wait.
+    why = lambda kind, week, done, atts=(): checks._why_closed({"kind": kind, "week": week, "tier": "soc101"}, user, rows(done), list(atts))  # noqa: E731
+    others = [k for k in soc101 if k not in ai]
+    assert (why("check", 9, others), why("check", 12, others)) == ("Opens once you submit T9.3.", "Opens once you submit T12.2.")
+    assert why("check", 10, others) is None and why("exam", None, others) == "Opens once you submit T9.3 and T12.2."
+    r, items = rows(others), json.loads((build_checks.SEED / "soc_queues.json").read_text(encoding="utf-8"))["items"]
+    assert {k: queues._why_closed(items[k], user, r, []) for k in ("CAP", "L1")} == dict.fromkeys(("CAP", "L1"), "Opens once you submit T9.3 and T12.2.")
+    assert (why("check", 9, soc101), why("check", 12, soc101), why("exam", None, soc101)) == (None, None, None)
+    assert why("check", 9, others, [{"n": 1}]) is None  # one already started stays open
+    # Every paper that counts them asks about them.
+    for name in ("checks/KC-09", "checks/KC-12", "exams/SOC101"):
+        src = json.loads((build_checks.SEED / "soc" / f"{name}.json").read_text(encoding="utf-8"))
+        assert {q["ref"][0] for q in src["questions"]} == set(build_checks.chapters_of(src, real)) and set(ai) & set(build_checks.chapters_of(src, real))
+
+
+def test_a_task_added_to_a_tier_leaves_an_issued_certificate_alone_and_is_needed_for_the_next(monkeypatch):
+    one, added, two = sample("V0-C97", n=1), sample("V0-C97A", n=1.5), sample("V0-C98", n=2)  # a lettered id that counts
+    world(monkeypatch, one, two)
+    read = lambda h: c.get("/me/certificates", headers=h).json()["certificates"][0]  # noqa: E731
+    old, _ = account("Old Holder")
+    pass_lab(old, "V0-C97", reply=1), pass_lab(old, "V0-C98", reply=1)
+    was = read(old)
+    seen = c.get(f"/verify/{was['id']}").json()
+    assert (was["status"], was["chapters"], was["issued_chapters"]) == ("issued", 2, 2)
+    world(monkeypatch, one, added, two)
+    now = read(old)
+    assert {k: now[k] for k in ("id", "status", "issued_at", "expires_at", "distinction", "score", "max", "issued_chapters", "missing")} == {
+        k: was[k] for k in ("id", "status", "issued_at", "expires_at", "distinction", "score", "max", "issued_chapters", "missing")}
+    assert (now["chapters"], now["passed"]) == (3, 2) and c.get(f"/verify/{was['id']}").json() == seen
+    # A learner without one, who passed everything else: no certificate until the added task is passed too.
+    monkeypatch.setattr(settings, "unlock_all_tasks", True)  # as if T1.3 was done before the task was added
+    new, _ = account("New Learner")
+    uid = c.get("/me", headers=new).json()["id"]
+    pass_lab(new, "V0-C97", reply=1), pass_lab(new, "V0-C98", reply=1)
+    monkeypatch.setattr(settings, "unlock_all_tasks", False)
+    got = read(new)
+    assert (got["status"], got["chapters"], got["passed"], got["issued_chapters"], got["missing"]) == ("preview", 3, 2, None, ["Pass T1.2."])
+    pass_lab(new, "V0-C97A", reply=1)
+    got = read(new)
+    assert (got["status"], got["chapters"], got["passed"], got["issued_chapters"], got["max"]) == ("issued", 3, 3, 3, 330)
+    cv = c.get("/me/cv", headers=new).json()
+    assert cv["stats"].items() >= {"labs_passed": 3, "labs_total": 3}.items() and not any(x["extra"] for x in cv["labs"])
+    admin, _ = admin_account()
+    row = next(u for u in c.get("/admin/users?q=New Learner", headers=admin).json()["users"] if u["id"] == uid)
+    assert (row["labs_done"], row["labs_passed"]) == (3, 3)
 
 
 def test_an_extra_task_opens_in_turn_and_counts_nowhere(monkeypatch):
@@ -115,11 +179,12 @@ def test_an_extra_task_opens_in_turn_and_counts_nowhere(monkeypatch):
     assert "extra practice task" in said and "extra practice task" not in tutor.build_messages(soc.content()["chapters"]["V0-C97"], None, False, "q", [])[1]["content"]
 
 
-def test_an_extra_is_named_by_its_letter_and_nothing_else_may_be():
+def test_an_extra_always_has_a_letter_and_a_letter_may_be_an_ordinary_task():
     errs = lambda **o: " | ".join(build_soc.validate(tasked(**o), o.get("id", "V1-C99")))  # noqa: E731
     assert errs(id="V1-C99A", n=99.5, extra=True) == "" == errs()
-    for o in ({"id": "V1-C99A"}, {"extra": True}, {"extra": "yes"}):
-        assert "extra must be true on a chapter whose id ends in a letter" in errs(**o), o
+    assert errs(id="V1-C99A", n=99.5) == ""
+    for o in ({"extra": True}, {"extra": "yes"}, {"id": "V1-C99A", "extra": "yes"}, {"id": "V1-C99A", "extra": False}):
+        assert "only a chapter whose id ends in a letter may be extra" in errs(**o), o
 
 
 def test_a_locked_task_names_the_whole_condition(monkeypatch):
@@ -215,6 +280,60 @@ def test_a_reveal_chart_arrives_with_the_answer_and_not_before(monkeypatch):
         assert hidden not in got.text + first.text, hidden
     done = c.post("/me/soc/V0-C97/step/2", json={"answer": 1}, headers=h).json()
     assert done["result"]["reveal"]["reveal_chart"] == worked == c.get("/me/soc/V0-C97", headers=h).json()["results"]["2"]["reveal"]["reveal_chart"]
+
+
+def test_charts_before_the_answer_never_stand_on_one_verdict_only():
+    at = [n for n, s in enumerate(CHAPTER["lab"]["steps"], 1) if s["kind"] == "verdict"][0]
+    one = charted(TIMELINE, at)
+    assert "every verdict step with a chart before the answer is TP" in errs_of(one)
+    two = json.loads(json.dumps(one))
+    two["lab"]["steps"].append(two["lab"]["steps"][at - 1] | {"n": 99, "ans": {"verdict": "FP", "escalate": False, "techniques": []}})
+    assert "gives the verdict away" not in errs_of(two)
+    after = json.loads(json.dumps(one))
+    after["lab"]["steps"][at - 1]["reveal_chart"] = after["lab"]["steps"][at - 1]["data"][0].pop("chart")
+    assert "gives the verdict away" not in errs_of(after)
+
+
+def _named(o, names, path=""):
+    """Every place in a response where one of these field names stands."""
+    if isinstance(o, dict):
+        return [f"{path}.{k}" for k in o if k in names] + [x for k, v in o.items() for x in _named(v, names, f"{path}.{k}")]
+    return [x for i, v in enumerate(o) for x in _named(v, names, f"{path}.{i}")] if isinstance(o, list) else []
+
+
+def test_no_real_step_sends_its_chart_or_its_key_before_it_is_answered(monkeypatch):
+    """Every step of every real task, answered over HTTP in order: what each response carries about the steps still open."""
+    monkeypatch.setattr(soc, "keys", REAL[0])
+    monkeypatch.setattr(soc, "content", REAL[1])
+    monkeypatch.setattr(settings, "unlock_all_tasks", True)
+    h, email = account()
+    uid = raw().execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()[0]
+    steps = charts = 0
+    for cid in soc.content()["order"]:
+        got = c.get(f"/me/soc/{cid}", headers=h).json()
+        ks = orgs.keys(cid, programme.rows(raw(), uid))  # as this learner's own client has them
+        for n in range(len(got["chapter"]["lab"]["steps"]) + 1):
+            if n:
+                key = ks[str(n)]
+                own = build_soc.own_answers(key)
+                sent = c.post(f"/me/soc/{cid}/step/{n}", json={"answer": own[0][1] if own else None}, headers=h)
+                assert sent.status_code == 200, (cid, n, sent.text)
+                assert sent.json()["result"]["reveal"].get("reveal_chart") == key.get("reveal_chart"), (cid, n)
+                if (sent.json()["message"] or {}).get("state") == "waiting":
+                    assert c.post(f"/me/soc/{cid}/message", json={"pick": 0}, headers=h).status_code == 200
+                got = c.get(f"/me/soc/{cid}", headers=h).json()
+                steps, charts = steps + 1, charts + ("reveal_chart" in key)
+            assert sorted(got["results"], key=int) == [str(m) for m in range(1, n + 1)]
+            # The fields by name: on no step, answered or not. `critical` is sent on purpose; help and a guide's worked example have a `why` of their own.
+            open_steps = [{k: v for k, v in s.items() if k not in ("how", "help")} for s in got["chapter"]["lab"]["steps"]]
+            assert _named(open_steps, {*build_soc.KEY_FIELDS, "accept"} - {"critical"}) == [], (cid, n)
+            text = json.dumps(got | {"results": {}})
+            for m, key in ks.items():
+                if m != soc.MSG and int(m) > n:
+                    for hidden in ("why", "model"):
+                        assert not key.get(hidden) or json.dumps(key[hidden])[1:-1] not in text, (cid, n, m, hidden)
+            assert "reveal_chart" not in text, (cid, n)
+    assert steps == sum(len(ch["lab"]["steps"]) for ch in soc.content()["chapters"].values()) > 200 and charts > 30
 
 
 def test_names_in_a_chart_a_diagram_and_their_keys_are_renamed_with_the_chapter():
@@ -315,6 +434,14 @@ def test_the_library_returns_every_rule_with_nothing_configured(monkeypatch):
     files = sorted(f.relative_to(d).as_posix() for f in d.rglob("*.yml"))
     assert sorted(r["file"] for r in rules) == files and len(files) >= 32
     assert all(r["title"] and r["id"] and r["level"] and r["raw"] for r in rules) and len({r["id"] for r in rules}) == len(rules)
+
+
+def test_a_queue_draft_or_submit_may_be_larger_than_any_other_request():
+    size = lambda path, n: c.post(path, content=b" " * n, headers={"content-type": "application/json"}).status_code  # noqa: E731
+    for path in ("/me/queues/TQ1/draft", "/me/queues/TQ1/submit"):
+        assert (size(path, 300_000), size(path, 300_001)) == (422, 413), path  # read and found not to be JSON, or refused unread
+    for path in ("/me/queues/TQ1/start", "/me/checks/KC-01/submit", "/me/soc/V0-C01/step/1", "/me/queues/a/b/draft"):
+        assert size(path, 100_001) == 413, path
 
 
 def test_the_check_builder_asks_nothing_about_an_extra_task():

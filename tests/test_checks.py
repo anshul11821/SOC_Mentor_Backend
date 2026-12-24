@@ -62,10 +62,10 @@ def test_all_sixteen_real_files_are_valid_and_no_key_is_in_a_paper():
         text = json.dumps(paper)
         assert all(set(q) == PAPER_KEYS for q in paper["questions"]) and '"ans"' not in text and '"why"' not in text and '"ref"' not in text
         whys += [(k["why"], text) for k in keys.values()]
-    assert all(why not in text for why, text in whys) and len(whys) == 167
+    assert all(why not in text for why, text in whys) and len(whys) == 171
     # The built files the API reads are these sources, split.
     built = json.loads((build_checks.SEED / "soc_checks.json").read_text(encoding="utf-8"))
-    assert built["order"] == names and sum(len(i["questions"]) for i in built["items"].values()) == 167
+    assert built["order"] == names and sum(len(i["questions"]) for i in built["items"].values()) == 171
 
 
 def test_a_question_with_the_wrong_number_of_right_options_is_refused():
@@ -85,7 +85,7 @@ def test_a_question_with_the_wrong_number_of_right_options_is_refused():
     assert "not the exact heading" in broken(lambda qs: qs[single].update(ref=["V0-C01", "Nowhere"]))
     assert ".ref" in broken(lambda qs: qs[single].update(ref=["V1-C15", "Concepts"]))  # another week's chapter
     assert "no em dashes" in broken(lambda qs: qs[single].update(why=qs[single]["why"] + " — and more"))
-    assert "6 to 8" in broken(lambda qs: qs.clear())
+    assert "6 to 9" in broken(lambda qs: qs.clear())
 
 
 def test_the_shuffle_is_the_same_for_one_attempt_and_differs_between_attempts_and_learners():
@@ -150,6 +150,17 @@ def test_marking_single_and_multi_select_and_the_best_score_is_kept():
     assert c.get("/me/checks/KC-01/attempts/2", headers=h).json()["review"]["score"] == 67
     exp = c.get("/me/export", headers=h)
     assert len(exp.json()["check_attempts"]) == 5 and "WHY-" not in exp.text
+
+
+def test_a_question_added_later_is_not_in_the_review_of_an_older_attempt(monkeypatch):
+    h, _ = account()
+    before = submit(h, start(h), RIGHT).json()["review"]
+    pub, ks = build_checks.split(KC | {"questions": [*KC["questions"], KC["questions"][0] | {"id": "q4", "why": "WHY-FOUR"}]})
+    monkeypatch.setattr(checks, "public", lambda: {"order": ["KC-01"], "items": {"KC-01": pub}})
+    monkeypatch.setattr(checks, "keys", lambda: {"KC-01": ks})
+    assert c.get("/me/checks/KC-01/attempts/1", headers=h).json()["review"] == before
+    again = submit(h, start(h), RIGHT | {"q4": ["c1"]}).json()["review"]
+    assert (again["right"], again["total"], len(again["questions"])) == (4, 4, 4)
 
 
 def test_an_answer_that_is_not_on_the_paper_is_refused_and_nothing_is_marked():

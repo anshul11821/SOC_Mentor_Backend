@@ -314,6 +314,7 @@
       },
       {
         "n": 2,
+        "reveal_chart": {"kind": "bars", "unit": "users who reached that destination", "bars": [{"label": "203.0.113.10", "value": 1640}, {"label": "192.0.2.80", "value": 1412}, {"label": "198.51.100.23", "value": 1}, {"label": "198.51.100.77", "value": 905}]},
         "kind": "pick",
         "t": "Here is the whole 20 minutes, summed per destination. Which destination is the beacon?",
         "pts": 12,
@@ -625,6 +626,7 @@
       },
       {
         "n": 4,
+        "reveal_chart": {"kind": "bars", "unit": "seconds by which the gap between connections varies (σ)", "bars": [{"label": "203.0.113.10", "value": 310}, {"label": "192.0.2.80", "value": 0.2}, {"label": "198.51.100.23", "value": 0.4}, {"label": "198.51.100.77", "value": 380}]},
         "kind": "pick",
         "t": "192.0.2.80 is the company's device management check-in service. It also fires on a steady timer with a near-identical size. Why is it not treated as a beacon?",
         "pts": 14,
@@ -717,7 +719,7 @@
             },
             {
               "k": "example",
-              "x": "Invented: a colleague says an alert on 10.1.1.1 is harmless because it has been there for months.\nAsk of any such reason: would it still be true if an attacker had done the same thing?\nA reason that fits both the harmless case and the hostile case clears nothing."
+              "x": "Invented: a colleague says an alert on 192.0.2.9 is harmless because it has been there for months.\nAsk of any such reason: would it still be true if an attacker had done the same thing?\nA reason that fits both the harmless case and the hostile case clears nothing."
             },
             {
               "k": "you",
@@ -771,6 +773,7 @@
       },
       {
         "n": 5,
+        "reveal_chart": {"kind": "timeline", "unit": "UTC", "from": "06:00", "to": "18:00", "rows": [{"label": "MEDIA-WS-0188", "note": "held 10.8.22.31", "from": "06:02", "to": "09:41"}, {"label": "MEDIA-WS-0231", "note": "held 10.8.22.31", "from": "09:47", "to": "17:50"}], "marks": {"label": "First connection", "items": [{"at": "10:00:02", "label": "10.8.22.31", "note": "to 198.51.100.23:443"}]}},
         "kind": "pick",
         "t": "The alert accuses 10.8.0.4. Using the proxy log and the lease table, which machine made the 10:00 connections to the destination you were investigating?",
         "pts": 8,
@@ -1057,7 +1060,8 @@
     "22 Dec 2026, guide batch 1 round 1 (verifier fixes): step 3 example and practice rebuilt (an ssl.log summary for sync-hub.example, right ticks 2 and 4 of 5, wrong options about the sensor, the certificate issuer and name length); step 4 practice rebuilt (203.0.113.90 has steady sizes and few users but irregular timing, right option third); step 5 practice rebuilt (three leases for 10.9.30.5, alert at 08:40 in the first, right option last). No question, option, key or points of a step changed.",
     "23 Dec 2026, specialist review and verifier fixes for this chapter. Review items 10 and 11: the destination table (steps 2 to 4) now has connection counts that match its user counts, with gap and size stated per user (203.0.113.10: 9,840 connections, gap 200.0 / 310.0; 192.0.2.80: 28,240; 198.51.100.77: 3,620, gap 300.0 / 380.0); the reading's worked example beacon row is now a different row (60 connections, 20.0 s / 0.3 s, 148 ± 4 B). Review item 12: step 4 option 2 (second in the list) now gives the reason that the company knows and has verified the service, not popularity; option 1 is now about connection count (false on the table); the key index (1) is unchanged. Guide fixes: step 2 example and `you` card no longer list the properties or the crowd; step 4 guide rebuilt (no column pointer), practice rebuilt on a verified patch server; step 5 `do` and `you` no longer cross out the shared address; step 6 cards and hints no longer list the checked facts, practice rebuilt on a DNS log with a different next source and the example note reworded; practice tables cut to four short columns; 'Practise on' in steps 1 and 6. No step id, order, kind or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
     "23 Dec 2026, repair round on V0-C05 after a fresh read. The reading's worked example now ends on r.haldane and sync-helper.exe, a user and file that are not in the lab's lease table, and the Concepts beaconing paragraph says once that rarity raises suspicion, popularity lowers it, and only a verified owner clears a regular heartbeat (step 2's explanation now says the user count made the address a poor candidate but is not what clears it). Step 4: the three wrong options no longer rest on table numbers (outside address, encrypted traffic, steady timer, each equally true of an implant); the hints and cards no longer say to cross out options the table contradicts; the practice's right option is now 'the company has verified it as its own patch server' and its wrong options are as long. Step 6: the guide no longer points at the worked example (card and source removed) and the practice's wrong options are plausible notes of the same length (one names a next source but skips the lease check, one matches the lease but names no next evidence). The key of step 4 is still option 2 of 4 (index 1). No step id, order, kind or points changed.",
-    "Upgrade of 24 December 2026: the titles of steps 5 and 6 no longer name the destination step 2 asks for; a chart of the gaps shown after step 1 is answered; a diagram; key phrases that contradict the method for the ticket note. Written by the platform; not reviewed by a practising SOC analyst."
+    "Upgrade of 24 December 2026: the titles of steps 5 and 6 no longer name the destination step 2 asks for; a chart of the gaps shown after step 1 is answered; a diagram; key phrases that contradict the method for the ticket note. Written by the platform; not reviewed by a practising SOC analyst.",
+    "24 Dec 2026: the invented example in a step guide uses a documentation address (192.0.2.9, was 10.1.1.1), because 10.1.x is one client's own address plan."
   ],
   "diagram": {
     "title": "From connections to a process",

@@ -1,0 +1,69 @@
+{
+ "role": "AB",
+ "native": "cloudtech-solutions-enterprise|metropolitan-research-university",
+ "terms": {
+  "CloudTech Solutions Enterprise": {
+   "enterprise-shared-services-group": "Enterprise Shared Services Group",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "cloudtech-solutions-enterprise": {
+   "enterprise-shared-services-group": "enterprise-shared-services-group",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "cloudtech-new-unit": {
+   "enterprise-shared-services-group": "essg-new-unit",
+   "american-media-networks-corp": "american-media-new-unit"
+  },
+  "cloudtech.example": {
+   "enterprise-shared-services-group": "enterprise.example",
+   "american-media-networks-corp": "americanmedia.example"
+  },
+  "CloudTech": {
+   "enterprise-shared-services-group": "ESSG",
+   "american-media-networks-corp": "American Media"
+  },
+  "BER-FS-03": {
+   "enterprise-shared-services-group": "BLR-FS-03",
+   "american-media-networks-corp": "BUD-FS-03"
+  },
+  "BER-JUMP-01": {
+   "enterprise-shared-services-group": "BLR-JUMP-01",
+   "american-media-networks-corp": "BUD-JUMP-01"
+  },
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "metropolitan-research-university": {
+   "learntech-educational-solutions": "learntech-educational-solutions"
+  },
+  "Metropolitan": {
+   "learntech-educational-solutions": "LearnTech"
+  },
+  "WAW-FS-01": {
+   "learntech-educational-solutions": "IST-FS-01"
+  },
+  "WAW-JUMP-02": {
+   "learntech-educational-solutions": "IST-JUMP-02"
+  },
+  "WAW-BKP-01": {
+   "learntech-educational-solutions": "IST-BKP-01"
+  }
+ },
+ "was": {
+  "TechFlow": "the managed SOC",
+  "Client A": "CloudTech",
+  "Client B": "Metropolitan",
+  "Client C": "the new unit",
+  "clientc.example": "cloudtech.example",
+  "FS-A3": "BER-FS-03",
+  "JUMP-A1": "BER-JUMP-01",
+  "FS-B1": "WAW-FS-01",
+  "JUMP-02": "WAW-JUMP-02",
+  "BKP-B1": "WAW-BKP-01",
+  "FS-C2": "NU-FS-02",
+  "JUMP-C1": "NU-JUMP-01"
+ },
+ "written": [
+  "Term map for T14.1 (Triage at an MSSP), a task worked across both of the learner's clients: each client's name (long and short), tenant label and whole host names, the enterprise client's mail domain and the label of its new unit, each with a written form for the other clients of the same slot. The new unit's own hosts (NU-) are the same for everyone. `was` holds the names used before 24 December 2026 (TechFlow, Client A, B and C, and their hosts)."
+ ]
+}

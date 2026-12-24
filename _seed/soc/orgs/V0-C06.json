@@ -1,0 +1,44 @@
+{
+ "role": "B",
+ "native": "metropolitan-research-university",
+ "terms": {
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "Metropolitan": {
+   "learntech-educational-solutions": "LearnTech"
+  },
+  "metropolitan-research-university": {
+   "learntech-educational-solutions": "learntech-educational-solutions"
+  },
+  "Nairobi": {
+   "learntech-educational-solutions": "Istanbul"
+  },
+  "Kenya": {
+   "learntech-educational-solutions": "Turkey"
+  },
+  "(KE)": {
+   "learntech-educational-solutions": "(TR)"
+  },
+  "Boston": {
+   "learntech-educational-solutions": "New York"
+  }
+ },
+ "was": {
+  "GlobalConnect Customer Solutions": "Metropolitan Research University",
+  "GlobalConnect": "Metropolitan",
+  "the Philippines": "Kenya",
+  "Philippines": "Kenya",
+  "PH": "KE",
+  "Manila": "Nairobi",
+  "Poland": "Romania",
+  "PL": "RO",
+  "Polska": "România",
+  "Warsaw": "Bucharest",
+  "Amsterdam": "Boston",
+  "NL": "US"
+ },
+ "written": [
+  "Term map for T3.2 (identity): the company name (long and short), the tenant label, the office of the five users with its country and country tag (Nairobi, Kenya, KE to Istanbul, Turkey, TR, both UTC+3) and the city of the company VPN exit (Boston to New York, both US), each from the client's own card (9.2). `was` reads answers stored under GlobalConnect, Manila and the old countries in the new names."
+ ]
+}

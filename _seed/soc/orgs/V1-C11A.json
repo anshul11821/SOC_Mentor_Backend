@@ -1,0 +1,39 @@
+{
+ "role": "B",
+ "native": "learntech-educational-solutions",
+ "terms": {
+  "LearnTech Educational Solutions": {
+   "metropolitan-research-university": "Metropolitan Research University"
+  },
+  "LearnTech": {
+   "metropolitan-research-university": "Metropolitan"
+  },
+  "Learn Assist": {
+   "metropolitan-research-university": "Campus Assist"
+  },
+  "IST-WS-0342": {
+   "metropolitan-research-university": "WAW-WS-0342"
+  },
+  "Istanbul": {
+   "metropolitan-research-university": "Warsaw"
+  },
+  "gmail.modify, drive.readonly, access_type=offline": {
+   "metropolitan-research-university": "Mail.ReadWrite, Files.Read.All, offline_access"
+  },
+  "access_type=offline": {
+   "metropolitan-research-university": "offline_access"
+  },
+  "learntech-educational-solutions": {
+   "metropolitan-research-university": "metropolitan-research-university"
+  }
+ },
+ "was": {
+  "Grade 9 student export": "Autumn 2026 student export",
+  "LT-WS-0342": "IST-WS-0342",
+  "T1213.002": "T1213"
+ },
+ "written": [
+  "Term map for T12.2 (AI assistant): the company name (long and short; the short form also turns the tenant label learntech and the mail domain), the staff assistant's name (Learn Assist, Campus Assist: both ours, both cards list an AI assistant), the one managed host, the head office city and the mail permissions of the AI app, each with a written form for Metropolitan Research University. `was` holds the file name used before 24 December 2026.",
+  "24 Dec 2026, after review: the tenant label is its own term, the host is IST-WS-0342 (LT-WS-0342 is read by `was`), and T1213.002 in a stored answer is read as T1213."
+ ]
+}

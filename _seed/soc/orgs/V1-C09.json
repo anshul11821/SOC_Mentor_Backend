@@ -1,0 +1,60 @@
+{
+ "role": "A",
+ "native": "american-media-networks-corp",
+ "terms": {
+  "American Media Networks Corp": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "enterprise-shared-services-group": "Enterprise Shared Services Group"
+  },
+  "american-media-networks-corp": {
+   "cloudtech-solutions-enterprise": "cloudtech-solutions-enterprise",
+   "enterprise-shared-services-group": "enterprise-shared-services-group"
+  },
+  "BUD-WEB-11": {
+   "cloudtech-solutions-enterprise": "BER-WEB-11",
+   "enterprise-shared-services-group": "BLR-WEB-11"
+  },
+  "BUD-WEB-12": {
+   "cloudtech-solutions-enterprise": "BER-WEB-12",
+   "enterprise-shared-services-group": "BLR-WEB-12"
+  },
+  "10.39.31.21": {
+   "cloudtech-solutions-enterprise": "10.1.31.21",
+   "enterprise-shared-services-group": "10.17.31.21"
+  },
+  "10.39.31.22": {
+   "cloudtech-solutions-enterprise": "10.1.31.22",
+   "enterprise-shared-services-group": "10.17.31.22"
+  },
+  "10.39.32.5": {
+   "cloudtech-solutions-enterprise": "10.1.32.5",
+   "enterprise-shared-services-group": "10.17.32.5"
+  },
+  "10.39.32.8": {
+   "cloudtech-solutions-enterprise": "10.1.32.8",
+   "enterprise-shared-services-group": "10.17.32.8"
+  },
+  "10.39.9.15": {
+   "cloudtech-solutions-enterprise": "10.1.9.15",
+   "enterprise-shared-services-group": "10.17.9.15"
+  },
+  "10.39.40.33": {
+   "cloudtech-solutions-enterprise": "10.1.40.33",
+   "enterprise-shared-services-group": "10.17.40.33"
+  }
+ },
+ "was": {
+  "10.50.1.21": "10.39.31.21",
+  "10.50.1.22": "10.39.31.22",
+  "10.50.2.5": "10.39.32.5",
+  "10.50.2.8": "10.39.32.8",
+  "10.50.9.15": "10.39.9.15",
+  "10.50.4.33": "10.39.40.33",
+  "nba+scores": "annual+report",
+  "AMN-WEB-01": "BUD-WEB-11",
+  "AMN-WEB-02": "BUD-WEB-12"
+ },
+ "written": [
+  "Term map for T10.2 (Web and Edge): the company name, the tenant label, the two web servers and the six internal addresses, each with a form for CloudTech Solutions Enterprise and Enterprise Shared Services Group. Hosts take the head office site code (BER, BLR). They are numbered 11 and 12 because two of the cards already have a web-01, an Ubuntu server, and the chapter's first server runs Windows and IIS. Addresses keep their last two parts and take the client's own plan (10.1.x, 10.17.x). `was` reads answers stored before 24 Dec 2026, when the addresses were 10.50.x and the hosts AMN-WEB-01 and 02."
+ ]
+}

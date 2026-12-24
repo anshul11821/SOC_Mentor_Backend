@@ -1,0 +1,31 @@
+{
+ "role": "B",
+ "native": "metropolitan-research-university",
+ "terms": {
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "Metropolitan": {
+   "learntech-educational-solutions": "LearnTech"
+  },
+  "waw-build-01": {
+   "learntech-educational-solutions": "ist-build-01"
+  },
+  "waw build 01": {
+   "learntech-educational-solutions": "ist build 01"
+  },
+  "10.35.30.17": {
+   "learntech-educational-solutions": "10.36.30.17"
+  }
+ },
+ "was": {
+  "Apex Software Development Group": "Metropolitan Research University",
+  "Apex": "Metropolitan",
+  "apex-buildserver": "waw-build-01",
+  "apex buildserver": "waw build 01",
+  "10.4.2.17": "10.35.30.17"
+ },
+ "written": [
+  "Term map for T2.2 (Linux): the company name (long and short, which also carries the key comment build-ci@metropolitan), the build server's host name in its hyphenated and spaced forms, and the CI runner's address, each with a written form for LearnTech Educational Solutions. The host takes the head office site code and the address the client's own range (cards 35 and 36, 9.2). `was` reads answers stored under Apex and apex-buildserver in the new names."
+ ]
+}

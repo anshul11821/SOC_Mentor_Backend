@@ -1,7 +1,7 @@
 """Both test files in one pytest process (python -m pytest tests).
 
 tests/test_api.py replaces soc.keys and soc.content with two sample chapters when it is imported, and pytest imports
-it first, so test_soc.py's checks on the 23 real chapters would read the samples. This file is imported before either,
+it first, so test_soc.py's checks on the real chapters would read the samples. This file is imported before either,
 keeps the real loaders, and gives them back to every test in test_soc.py for the length of that test. A test that
 swaps them itself (test_soc does, twice) is undone the same way. Run alone, each file behaves as before.
 """

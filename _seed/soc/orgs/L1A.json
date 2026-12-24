@@ -1,0 +1,225 @@
+{
+ "native": "cloudtech-solutions-enterprise",
+ "terms": {
+  "cloudtech-solutions-enterprise": {
+   "enterprise-shared-services-group": "enterprise-shared-services-group",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "corp.cloudtech.example": {
+   "enterprise-shared-services-group": "corp.enterprise.example",
+   "american-media-networks-corp": "corp.americanmedia.example"
+  },
+  "cloudtech.example": {
+   "enterprise-shared-services-group": "enterprise.example",
+   "american-media-networks-corp": "americanmedia.example"
+  },
+  "DC=cloudtech": {
+   "enterprise-shared-services-group": "DC=enterprise",
+   "american-media-networks-corp": "DC=americanmedia"
+  },
+  "cloudtech": {
+   "enterprise-shared-services-group": "essg",
+   "american-media-networks-corp": "americanmedia"
+  },
+  "kai.teo": {
+   "enterprise-shared-services-group": "aiman.rashid",
+   "american-media-networks-corp": "shufen.lau"
+  },
+  "Kai Teo": {
+   "enterprise-shared-services-group": "Aiman Rashid",
+   "american-media-networks-corp": "Shufen Lau"
+  },
+  "moritz.albrecht": {
+   "enterprise-shared-services-group": "lukas.benes",
+   "american-media-networks-corp": "bence.halasz"
+  },
+  "Moritz Albrecht": {
+   "enterprise-shared-services-group": "Lukas Benes",
+   "american-media-networks-corp": "Bence Halász"
+  },
+  "nele.hartwig": {
+   "enterprise-shared-services-group": "pooja.kulkarni",
+   "american-media-networks-corp": "reka.somogyi"
+  },
+  "Nele Hartwig": {
+   "enterprise-shared-services-group": "Pooja Kulkarni",
+   "american-media-networks-corp": "Réka Somogyi"
+  },
+  "desmond.ong": {
+   "enterprise-shared-services-group": "faizal.hamzah",
+   "american-media-networks-corp": "vincent.chua"
+  },
+  "huiling.seah": {
+   "enterprise-shared-services-group": "suresh.pillay",
+   "american-media-networks-corp": "adeline.foo"
+  },
+  "carla.whitford": {
+   "enterprise-shared-services-group": "heather.sinclair",
+   "american-media-networks-corp": "denise.caldwell"
+  },
+  "jannik.reuter": {
+   "enterprise-shared-services-group": "ondrej.kucera",
+   "american-media-networks-corp": "gabor.vida"
+  },
+  "bruno.teixeira": {
+   "enterprise-shared-services-group": "emily.chen",
+   "american-media-networks-corp": "trevor.haines"
+  },
+  "thiago.barros": {
+   "enterprise-shared-services-group": "marc.tremblay",
+   "american-media-networks-corp": "monica.reyna"
+  },
+  "kai.teo@corp.cloudtech.example": {
+   "enterprise-shared-services-group": "aiman.rashid@enterprise.example",
+   "american-media-networks-corp": "shufen.lau@americanmedia.example"
+  },
+  "moritz.albrecht@corp.cloudtech.example": {
+   "enterprise-shared-services-group": "lukas.benes@enterprise.example",
+   "american-media-networks-corp": "bence.halasz@americanmedia.example"
+  },
+  "nele.hartwig@corp.cloudtech.example": {
+   "enterprise-shared-services-group": "pooja.kulkarni@enterprise.example",
+   "american-media-networks-corp": "reka.somogyi@americanmedia.example"
+  },
+  "moritz-albrecht": {
+   "enterprise-shared-services-group": "lukas-benes",
+   "american-media-networks-corp": "bence-halasz"
+  },
+  "adm.dong": {
+   "enterprise-shared-services-group": "adm.fhamzah",
+   "american-media-networks-corp": "adm.vchua"
+  },
+  "svc_backup": {
+   "enterprise-shared-services-group": "svc_commvault",
+   "american-media-networks-corp": "svc_cohesity"
+  },
+  "ber-apicol-01": {
+   "enterprise-shared-services-group": "blr-apicol-01",
+   "american-media-networks-corp": "bud-apicol-01"
+  },
+  "ber-dc-01": {
+   "enterprise-shared-services-group": "blr-dc-01",
+   "american-media-networks-corp": "bud-dc-01"
+  },
+  "ber-jump-01": {
+   "enterprise-shared-services-group": "blr-jump-01",
+   "american-media-networks-corp": "bud-jump-01"
+  },
+  "ber-fs-01": {
+   "enterprise-shared-services-group": "blr-fs-01",
+   "american-media-networks-corp": "bud-fs-01"
+  },
+  "ber-bkp-01": {
+   "enterprise-shared-services-group": "blr-bkp-01",
+   "american-media-networks-corp": "bud-bkp-01"
+  },
+  "ber-mac-01": {
+   "enterprise-shared-services-group": "blr-lt-021",
+   "american-media-networks-corp": "bud-mac-01"
+  },
+  "sin-ws-01": {
+   "enterprise-shared-services-group": "kul-lt-024",
+   "american-media-networks-corp": "sin-ws-01"
+  },
+  "sao-ws-01": {
+   "enterprise-shared-services-group": "yto-ws-01",
+   "american-media-networks-corp": "nyc-ws-01"
+  },
+  "sao-ws-02": {
+   "enterprise-shared-services-group": "yto-ws-02",
+   "american-media-networks-corp": "nyc-ws-02"
+  },
+  "ber-web-01": {
+   "enterprise-shared-services-group": "blr-web-01",
+   "american-media-networks-corp": "bud-web-01"
+  },
+  "10.1.140.51": {
+   "enterprise-shared-services-group": "10.17.190.74",
+   "american-media-networks-corp": "10.39.140.51"
+  },
+  "10.1.5.23": {
+   "enterprise-shared-services-group": "10.17.5.24",
+   "american-media-networks-corp": "10.39.5.23"
+  },
+  "10.1.30.22": {
+   "enterprise-shared-services-group": "10.17.30.41",
+   "american-media-networks-corp": "10.39.30.22"
+  },
+  "203.0.113.50": {
+   "enterprise-shared-services-group": "10.17.7.24",
+   "american-media-networks-corp": "10.39.7.25"
+  },
+  "203.0.113.77": {
+   "enterprise-shared-services-group": "203.0.113.77",
+   "american-media-networks-corp": "203.0.113.186"
+  },
+  "198.51.100.64": {
+   "enterprise-shared-services-group": "198.51.100.64",
+   "american-media-networks-corp": "198.51.100.119"
+  },
+  "S-1-5-21-1844237615-435250318-1417001333": {
+   "enterprise-shared-services-group": "S-1-5-21-2301447815-918240531-3310947716",
+   "american-media-networks-corp": "S-1-5-21-2907734116-1840226375-3311870942"
+  },
+  "OU=Singapore": {
+   "enterprise-shared-services-group": "OU=Kuala Lumpur",
+   "american-media-networks-corp": "OU=Singapore"
+  },
+  "Singapore": {
+   "enterprise-shared-services-group": "Kuala Lumpur",
+   "american-media-networks-corp": "Singapore"
+  },
+  "Berlin web server": {
+   "enterprise-shared-services-group": "Bengaluru jump host",
+   "american-media-networks-corp": "Budapest web server"
+  },
+  "macOS 15.2": {
+   "enterprise-shared-services-group": "Windows 11 Enterprise",
+   "american-media-networks-corp": "macOS 15.2"
+  },
+  "Safari 18.2": {
+   "enterprise-shared-services-group": "Edge 131.0.0",
+   "american-media-networks-corp": "Safari 18.2"
+  },
+  "qualys-cloud-scanner": {
+   "enterprise-shared-services-group": "qualys-scanner-appliance",
+   "american-media-networks-corp": "bud-scan-01"
+  },
+  "release-notes-draft.md": {
+   "enterprise-shared-services-group": "process-guide-draft.docx",
+   "american-media-networks-corp": "episode-notes-draft.md"
+  },
+  "api-guide-4.17.pdf": {
+   "enterprise-shared-services-group": "payslip-guide-2027.pdf",
+   "american-media-networks-corp": "press-guide-2027.pdf"
+  },
+  "germanywestcentral": {
+   "enterprise-shared-services-group": "centralindia",
+   "american-media-networks-corp": "eu-central-1"
+  },
+  "billing-api": {
+   "enterprise-shared-services-group": "invoice-bots",
+   "american-media-networks-corp": "subscriber-api"
+  },
+  "customer-portal": {
+   "enterprise-shared-services-group": "client-onboarding",
+   "american-media-networks-corp": "news-site"
+  },
+  "payments-core": {
+   "enterprise-shared-services-group": "payroll-bots",
+   "american-media-networks-corp": "paywall-core"
+  },
+  "a draft of release notes": {
+   "enterprise-shared-services-group": "a draft of a process guide",
+   "american-media-networks-corp": "a draft of episode notes"
+  }
+ },
+ "written": [
+  "Term map for the enterprise half of the L1 exam (L1AC to L1AE and L1AM). Every person is new but three, who are the practice sets' own users of the workstations in alerts 15 and 16: Thiago Barros at CloudTech, Emily Chen and Marc Tremblay at Shared Services. The names are written for the site each works from.",
+  "Sites: Singapore stays Singapore at American Media and becomes Kuala Lumpur at Shared Services (same offset); Sao Paulo becomes Toronto or New York; the servers and the developer whose account is taken are at each client's head office or its European office.",
+  "203.0.113.77 (hostile) is 203.0.113.186 at American Media, because TQ1MB-14 uses .77 for another attack. 198.51.100.64 (the traveller) is 198.51.100.119 there, because a reader has .64 in TQ1M-20.",
+  "The backup account carries the name each client's practice sets use: svc_backup, svc_commvault, svc_cohesity.",
+  "The scan is a monthly one, second Wednesday, because the weekly scans in the clients' practice records run on Mondays.",
+  "The scanner is the one on each client's card: 203.0.113.50 (hosted, so it tests the public web server), 10.17.7.24 and 10.39.7.25 (inside)."
+ ]
+}

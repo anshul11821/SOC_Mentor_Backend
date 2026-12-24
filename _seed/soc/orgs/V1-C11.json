@@ -1,0 +1,62 @@
+{
+ "role": "A",
+ "native": "cloudtech-solutions-enterprise",
+ "terms": {
+  "CloudTech Solutions Enterprise": {
+   "enterprise-shared-services-group": "Enterprise Shared Services Group",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "CloudTech Solutions": {
+   "enterprise-shared-services-group": "Enterprise Shared Services",
+   "american-media-networks-corp": "American Media Networks"
+  },
+  "CloudTech": {
+   "enterprise-shared-services-group": "ESSG",
+   "american-media-networks-corp": "American Media"
+  },
+  "cloudtech-solutions-enterprise": {
+   "enterprise-shared-services-group": "enterprise-shared-services-group",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "cloudtech.example": {
+   "enterprise-shared-services-group": "enterprise.example",
+   "american-media-networks-corp": "americanmedia.example"
+  },
+  "cloudtech-client-reports": {
+   "enterprise-shared-services-group": "essg-client-reports",
+   "american-media-networks-corp": "amn-client-reports"
+  },
+  "cloudtech-pentest-sandbox": {
+   "enterprise-shared-services-group": "essg-pentest-sandbox",
+   "american-media-networks-corp": "amn-pentest-sandbox"
+  },
+  "cloudtech-logs-archive": {
+   "enterprise-shared-services-group": "essg-logs-archive",
+   "american-media-networks-corp": "amn-logs-archive"
+  },
+  "cloudtech logs archive": {
+   "enterprise-shared-services-group": "essg logs archive",
+   "american-media-networks-corp": "amn logs archive"
+  },
+  "Mail.Read, Files.Read.All, offline_access": {
+   "enterprise-shared-services-group": "Files.Read.All, Mail.Read, offline_access",
+   "american-media-networks-corp": "gmail.readonly, drive.readonly, access_type=offline"
+  },
+  "Mail.Read and Files.Read.All": {
+   "enterprise-shared-services-group": "Files.Read.All and Mail.Read",
+   "american-media-networks-corp": "gmail.readonly and drive.readonly"
+  },
+  "openid, User.Read": {
+   "enterprise-shared-services-group": "User.Read, openid",
+   "american-media-networks-corp": "openid, userinfo.profile"
+  },
+  "openid and User.Read": {
+   "enterprise-shared-services-group": "User.Read and openid",
+   "american-media-networks-corp": "openid and userinfo.profile"
+  }
+ },
+ "written": [
+  "Term map for T12.1 (Cloud and SaaS): the company name (full, short and CloudTech), the tenant label as on the card, the mail domain, and the three bucket names with the spaced form the key accepts, each with a written form for Enterprise Shared Services Group and American Media Networks Corp. Buckets take the target's stem (essg, amn; ours, not on the cards).",
+  "24 Dec 2026, after review: the consent scopes are terms, Microsoft's names for CloudTech and Enterprise Shared Services Group and Google's for American Media Networks Corp. The first two run the same service, and a term needs a form of its own for each client, so ESSG lists the same scopes in another order."
+ ]
+}

@@ -5,6 +5,7 @@
  "tier": "soc101",
  "week": 9,
  "title": "Writing So the Next Person Doesn't Repeat Your Work",
+ "tenant": "Metropolitan Research University",
  "mentor": "Security Awareness & Communications Coach",
  "source": "V1-C13-Writing-So-The-Next-Person-Doesnt-Repeat-Your-Work.md",
  "diagram": {
@@ -73,7 +74,7 @@
   "hrs": 2.25,
   "skill": "Writing tickets and escalations that another analyst can continue without asking a single question.",
   "card": {
-   "do": "Take three one-line closure notes from last month's queue and the evidence behind each. Rewrite each as a full ticket, state how the related ones are linked, and decide which should never have been closed. Then find the gaps in a peer's ticket and log what the rework cost you.",
+   "do": "Take three one-line closure notes from last month's Metropolitan queue and the evidence behind each. Rewrite each as a full ticket, state how the related ones are linked, and decide which should never have been closed. Then find the gaps in a peer's ticket and log what the rework cost you.",
    "read": "Concepts, for the six-part standard, the prose rules, the screenshot rules and linking, then the Worked example. The evidence is each ticket's alert and its gateway, identity and mail audit log lines.",
    "deliver": "Three rewritten tickets, one escalation for the L2 on shift, and a redo-cost log."
   },
@@ -148,7 +149,7 @@
  "lab": {
   "id": "V1-L13",
   "title": "Lab 1.13: rewrite the three closure notes",
-  "brief": "Three closure notes from last month's queue are shown with the evidence behind them. You rewrite each to the six-part standard, escalate the one that needed it, and test a peer's ticket against the stranger test.",
+  "brief": "Three closure notes from last month's Metropolitan queue are shown with the evidence behind them. You rewrite each to the six-part standard, escalate the one that needed it, and test a peer's ticket against the stranger test.",
   "dataset": "Written for the platform from the chapter's three cold-open closure notes",
   "artifact": "Before/after ticket pair",
   "rubric": [
@@ -189,9 +190,9 @@
        "severity": "Medium",
        "time": "2026-07-30T09:12:38Z",
        "source": "Email gateway",
-       "host": "MAIL-GW-01",
+       "host": "mx1.metropolitan.example",
        "user": "m.santos",
-       "tenant": "client-a",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "sender": "billing@invoice-portal.example (198.51.100.23)",
         "attachment": "invoice_88231.html",
@@ -203,10 +204,10 @@
       "type": "log",
       "title": "Evidence available for ALR-5101 (email gateway and SIEM)",
       "lines": [
-       "2026-07-30T09:12:38Z gw-inbound MSG-77a1 from=billing@invoice-portal.example ip=198.51.100.23 to=m.santos@clienta.example attach=invoice_88231.html",
-       "2026-07-30T09:12:40Z gw-sandbox MSG-77a1 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:12:38Z gw-inbound MSG-77a1 from=billing@invoice-portal.example ip=198.51.100.23 to=m.santos@metropolitan.example attach=invoice_88231.html",
+       "2026-07-30T09:12:40Z gw-sandbox MSG-77a1 verdict=MALICIOUS reason=html form posts credentials to https://login-metropolitan.invoice-portal.example/session",
        "2026-07-30T09:12:41Z gw-action MSG-77a1 action=QUARANTINED delivered_to_mailbox=no",
-       "2026-07-30T09:31:05Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "2026-07-30T09:31:05Z siem-query index=proxy dest_domain=\"login-metropolitan.invoice-portal.example\" earliest=-24h | stats count  => count=0",
        "2026-07-30T09:31:48Z siem-query index=email msg_id=\"MSG-77a1\" | table _time action recipient  => 1 row (quarantined, m.santos)",
        "2026-07-30T09:32:20Z siem-query index=email sender=\"billing@invoice-portal.example\" earliest=-7d | stats count by recipient  => m.santos 1; k.lim 1"
       ]
@@ -331,9 +332,9 @@
        "severity": "Medium",
        "time": "2026-07-30T09:12:38Z",
        "source": "Email gateway",
-       "host": "MAIL-GW-01",
+       "host": "mx1.metropolitan.example",
        "user": "m.santos",
-       "tenant": "client-a",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "sender": "billing@invoice-portal.example (198.51.100.23)",
         "attachment": "invoice_88231.html",
@@ -345,10 +346,10 @@
       "type": "log",
       "title": "Evidence available for ALR-5101 (email gateway and SIEM)",
       "lines": [
-       "2026-07-30T09:12:38Z gw-inbound MSG-77a1 from=billing@invoice-portal.example ip=198.51.100.23 to=m.santos@clienta.example attach=invoice_88231.html",
-       "2026-07-30T09:12:40Z gw-sandbox MSG-77a1 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:12:38Z gw-inbound MSG-77a1 from=billing@invoice-portal.example ip=198.51.100.23 to=m.santos@metropolitan.example attach=invoice_88231.html",
+       "2026-07-30T09:12:40Z gw-sandbox MSG-77a1 verdict=MALICIOUS reason=html form posts credentials to https://login-metropolitan.invoice-portal.example/session",
        "2026-07-30T09:12:41Z gw-action MSG-77a1 action=QUARANTINED delivered_to_mailbox=no",
-       "2026-07-30T09:31:05Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "2026-07-30T09:31:05Z siem-query index=proxy dest_domain=\"login-metropolitan.invoice-portal.example\" earliest=-24h | stats count  => count=0",
        "2026-07-30T09:31:48Z siem-query index=email msg_id=\"MSG-77a1\" | table _time action recipient  => 1 row (quarantined, m.santos)",
        "2026-07-30T09:32:20Z siem-query index=email sender=\"billing@invoice-portal.example\" earliest=-7d | stats count by recipient  => m.santos 1; k.lim 1"
       ]
@@ -378,7 +379,7 @@
       "not checked"
      ]
     ],
-    "model": "SUMMARY\nWHAT: Phishing email with an HTML credential-harvesting attachment sent to m.santos from billing@invoice-portal[.]example (198.51.100.23).\nWHEN: 2026-07-30 09:12 UTC.\nIMPACT: none. The gateway quarantined the message at 09:12:41 UTC; it was never delivered to the mailbox.\nEVIDENCE: Sandbox verdict MALICIOUS (form posts credentials to hxxps://login-clienta[.]invoice-portal[.]example/session). Proxy shows no visits to that domain in 24 hours.\nNEXT: ask the mail team to block the sender billing@invoice-portal[.]example, IP 198.51.100.23 and the form-post domain; see ALR-5104 for the second recipient.\n\nENTITIES: user m.santos; sender billing@invoice-portal[.]example; sending IP 198.51.100.23; message MSG-77a1; attachment invoice_88231.html; gateway MAIL-GW-01.\n\nTIMELINE (UTC): 09:12:38 message received (gateway). 09:12:40 sandbox verdict MALICIOUS (gateway sandbox). 09:12:41 quarantined (gateway action).\n\nQUERIES RUN:\nindex=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count => 0 results\nindex=email msg_id=\"MSG-77a1\" | table _time action recipient => 1 row, quarantined\nindex=email sender=\"billing@invoice-portal.example\" earliest=-7d | stats count by recipient => m.santos 1, k.lim 1\n\nVERDICT: True positive, blocked before delivery. High confidence. Severity low. Would change my mind: any proxy or mailbox evidence that the message or the link reached a user.\n\nNOT CHECKED: other senders in the same domain before the last 7 days (not in scope for one blocked message).",
+    "model": "SUMMARY\nWHAT: Phishing email with an HTML credential-harvesting attachment sent to m.santos from billing@invoice-portal[.]example (198.51.100.23).\nWHEN: 2026-07-30 09:12 UTC.\nIMPACT: none. The gateway quarantined the message at 09:12:41 UTC; it was never delivered to the mailbox.\nEVIDENCE: Sandbox verdict MALICIOUS (form posts credentials to hxxps://login-metropolitan[.]invoice-portal[.]example/session). Proxy shows no visits to that domain in 24 hours.\nNEXT: ask the mail team to block the sender billing@invoice-portal[.]example, IP 198.51.100.23 and the form-post domain; see ALR-5104 for the second recipient.\n\nENTITIES: user m.santos; sender billing@invoice-portal[.]example; sending IP 198.51.100.23; message MSG-77a1; attachment invoice_88231.html; gateway mx1.metropolitan.example.\n\nTIMELINE (UTC): 09:12:38 message received (gateway). 09:12:40 sandbox verdict MALICIOUS (gateway sandbox). 09:12:41 quarantined (gateway action).\n\nQUERIES RUN:\nindex=proxy dest_domain=\"login-metropolitan.invoice-portal.example\" earliest=-24h | stats count => 0 results\nindex=email msg_id=\"MSG-77a1\" | table _time action recipient => 1 row, quarantined\nindex=email sender=\"billing@invoice-portal.example\" earliest=-7d | stats count by recipient => m.santos 1, k.lim 1\n\nVERDICT: True positive, blocked before delivery. High confidence. Severity low. Would change my mind: any proxy or mailbox evidence that the message or the link reached a user.\n\nNOT CHECKED: other senders in the same domain before the last 7 days (not in scope for one blocked message).",
     "o": "Done when: a stranger could read your ticket and know what the email was, what was done with it, what you searched and what you left alone.",
     "help": {
      "why": "The record is the deliverable. A good investigation with a one-line note is the same as none, except that someone pays to do it again.",
@@ -435,7 +436,7 @@
      ],
      "try": {
       "kind": "pick",
-      "q": "Practise on a different alert: a file hash reported on a laptop at another client. Which sentence records what was seen, as evidence a stranger could check?",
+      "q": "Practise on a different alert: a file hash reported on another laptop. Which sentence records what was seen, as evidence a stranger could check?",
       "opt": [
        "At 10:44:21 UTC the hash lookup came back clean, so the file is an ordinary installer and no more was done.",
        "The reputation lookup of the file's SHA-256 hash, run at 10:44:21 UTC, reported a known installer for a video-call app.",
@@ -471,9 +472,9 @@
        "severity": "Medium",
        "time": "2026-07-30T09:19:02Z",
        "source": "Email gateway",
-       "host": "MAIL-GW-01",
+       "host": "mx1.metropolitan.example",
        "user": "k.lim",
-       "tenant": "client-a",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "sender": "billing@invoice-portal.example (198.51.100.23)",
         "attachment": "invoice_88240.html",
@@ -485,10 +486,10 @@
       "type": "log",
       "title": "Evidence available for ALR-5104",
       "lines": [
-       "2026-07-30T09:19:02Z gw-inbound MSG-77c4 from=billing@invoice-portal.example ip=198.51.100.23 to=k.lim@clienta.example attach=invoice_88240.html",
-       "2026-07-30T09:19:04Z gw-sandbox MSG-77c4 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:19:02Z gw-inbound MSG-77c4 from=billing@invoice-portal.example ip=198.51.100.23 to=k.lim@metropolitan.example attach=invoice_88240.html",
+       "2026-07-30T09:19:04Z gw-sandbox MSG-77c4 verdict=MALICIOUS reason=html form posts credentials to https://login-metropolitan.invoice-portal.example/session",
        "2026-07-30T09:19:05Z gw-action MSG-77c4 action=QUARANTINED delivered_to_mailbox=no",
-       "2026-07-30T09:41:10Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "2026-07-30T09:41:10Z siem-query index=proxy dest_domain=\"login-metropolitan.invoice-portal.example\" earliest=-24h | stats count  => count=0",
        "Ticket ALR-5101 (m.santos, same day) was closed at 09:35 UTC. Its evidence shows the same sender, the same sending IP (198.51.100.23) and the same form-post domain."
       ]
      },
@@ -580,9 +581,9 @@
        "severity": "Medium",
        "time": "2026-07-30T09:19:02Z",
        "source": "Email gateway",
-       "host": "MAIL-GW-01",
+       "host": "mx1.metropolitan.example",
        "user": "k.lim",
-       "tenant": "client-a",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "sender": "billing@invoice-portal.example (198.51.100.23)",
         "attachment": "invoice_88240.html",
@@ -594,10 +595,10 @@
       "type": "log",
       "title": "Evidence available for ALR-5104",
       "lines": [
-       "2026-07-30T09:19:02Z gw-inbound MSG-77c4 from=billing@invoice-portal.example ip=198.51.100.23 to=k.lim@clienta.example attach=invoice_88240.html",
-       "2026-07-30T09:19:04Z gw-sandbox MSG-77c4 verdict=MALICIOUS reason=html form posts credentials to https://login-clienta.invoice-portal.example/session",
+       "2026-07-30T09:19:02Z gw-inbound MSG-77c4 from=billing@invoice-portal.example ip=198.51.100.23 to=k.lim@metropolitan.example attach=invoice_88240.html",
+       "2026-07-30T09:19:04Z gw-sandbox MSG-77c4 verdict=MALICIOUS reason=html form posts credentials to https://login-metropolitan.invoice-portal.example/session",
        "2026-07-30T09:19:05Z gw-action MSG-77c4 action=QUARANTINED delivered_to_mailbox=no",
-       "2026-07-30T09:41:10Z siem-query index=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count  => count=0",
+       "2026-07-30T09:41:10Z siem-query index=proxy dest_domain=\"login-metropolitan.invoice-portal.example\" earliest=-24h | stats count  => count=0",
        "Ticket ALR-5101 (m.santos, same day) was closed at 09:35 UTC. Its evidence shows the same sender, the same sending IP (198.51.100.23) and the same form-post domain."
       ]
      }
@@ -625,7 +626,7 @@
       "not checked"
      ]
     ],
-    "model": "SUMMARY\nWHAT: Second phishing email from the same campaign as ALR-5101, to k.lim.\nWHEN: 2026-07-30 09:19 UTC.\nIMPACT: none. Quarantined at 09:19:05 UTC, not delivered.\nEVIDENCE: Same sending IP 198.51.100.23 and the same form-post domain (login-clienta[.]invoice-portal[.]example) as ALR-5101. Proxy query shows no visits.\nNEXT: none here; the block request for the sender, IP and form-post domain is on ALR-5101. Linked as child of ALR-5101.\n\nENTITIES: user k.lim; sender billing@invoice-portal[.]example; IP 198.51.100.23; message MSG-77c4; attachment invoice_88240.html.\n\nTIMELINE (UTC): 09:19:02 received (gateway). 09:19:04 sandbox MALICIOUS (gateway sandbox). 09:19:05 quarantined (gateway action).\n\nQUERIES RUN:\nindex=proxy dest_domain=\"login-clienta.invoice-portal.example\" earliest=-24h | stats count => 0 results\n\nLINK: child of ALR-5101 (same campaign: sender IP and form-post domain match; second recipient).\n\nVERDICT: True positive, blocked. High confidence. Severity low. Would change my mind: proxy or mailbox evidence that the message reached k.lim.\n\nNOT CHECKED: mailbox contents of k.lim (message never delivered, so no reason to look).",
+    "model": "SUMMARY\nWHAT: Second phishing email from the same campaign as ALR-5101, to k.lim.\nWHEN: 2026-07-30 09:19 UTC.\nIMPACT: none. Quarantined at 09:19:05 UTC, not delivered.\nEVIDENCE: Same sending IP 198.51.100.23 and the same form-post domain (login-metropolitan[.]invoice-portal[.]example) as ALR-5101. Proxy query shows no visits.\nNEXT: none here; the block request for the sender, IP and form-post domain is on ALR-5101. Linked as child of ALR-5101.\n\nENTITIES: user k.lim; sender billing@invoice-portal[.]example; IP 198.51.100.23; message MSG-77c4; attachment invoice_88240.html.\n\nTIMELINE (UTC): 09:19:02 received (gateway). 09:19:04 sandbox MALICIOUS (gateway sandbox). 09:19:05 quarantined (gateway action).\n\nQUERIES RUN:\nindex=proxy dest_domain=\"login-metropolitan.invoice-portal.example\" earliest=-24h | stats count => 0 results\n\nLINK: child of ALR-5101 (same campaign: sender IP and form-post domain match; second recipient).\n\nVERDICT: True positive, blocked. High confidence. Severity low. Would change my mind: proxy or mailbox evidence that the message reached k.lim.\n\nNOT CHECKED: mailbox contents of k.lim (message never delivered, so no reason to look).",
     "o": "Done when: the ticket stands on its own and also says exactly how it relates to the earlier one.",
     "help": {
      "why": "A later ticket in a campaign is quick to write badly. The link and the one query you ran are what stop it being investigated from scratch.",
@@ -735,10 +736,10 @@
        "source": "Identity provider",
        "host": "n/a (cloud sign-in)",
        "user": "d.okafor",
-       "tenant": "client-a",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "app": "Webmail",
-        "geo": "Bucharest (usual: Leeds)",
+        "geo": "Bucharest (usual: Warsaw)",
         "ip": "203.0.113.58",
         "device": "unenrolled browser"
        }
@@ -752,12 +753,12 @@
        "2026-07-30T03:42:40Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
        "2026-07-30T03:43:30Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
        "2026-07-30T03:44:10Z idp signin user=d.okafor result=SUCCESS mfa=push_approved ip=203.0.113.58 geo=Bucharest device=unenrolled",
-       "2026-07-30T03:51:12Z mail-audit New-InboxRule user=d.okafor ip=203.0.113.58 forward_to=collect-d7f2@mailbox-relay.example delete_original=true",
+       "2026-07-30T03:51:12Z mail-audit inbox-rule-created user=d.okafor ip=203.0.113.58 forward_to=collect-d7f2@mailbox-relay.example delete_original=true",
        "2026-07-30T08:01:20Z siem-query index=idp user=\"d.okafor\" earliest=-12h | table _time event result ip geo device  => 4 rows (3 mfa-push NO_RESPONSE, 1 signin SUCCESS)",
-       "2026-07-30T08:02:30Z analyst-action sent email to d.okafor@clienta.example: \"Was this sign-in you?\"",
+       "2026-07-30T08:02:30Z analyst-action sent email to d.okafor@metropolitan.example: \"Was this sign-in you?\"",
        "2026-07-30T08:15:44Z mail-audit Send user=d.okafor ip=203.0.113.58 subject=\"RE: Was this sign-in you?\"",
-       "2026-07-30T08:15:46Z analyst-mailbox received from=d.okafor@clienta.example subject=\"RE: Was this sign-in you?\" x-originating-ip=203.0.113.58 text=\"Yes that was me, thanks\"",
-       "2026-07-30T08:17:30Z siem-query index=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip  => 2 rows (New-InboxRule 03:51:12, Send 08:15:44)",
+       "2026-07-30T08:15:46Z analyst-mailbox received from=d.okafor@metropolitan.example subject=\"RE: Was this sign-in you?\" x-originating-ip=203.0.113.58 text=\"Yes that was me, thanks\"",
+       "2026-07-30T08:17:30Z siem-query index=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip  => 2 rows (inbox-rule-created 03:51:12, Send 08:15:44)",
        "Directory record: d.okafor registered phone ending 0142. HR travel system: no entry for d.okafor."
       ]
      }
@@ -791,7 +792,7 @@
       "not checked"
      ]
     ],
-    "model": "SUMMARY\nWHAT: Sign-in to d.okafor's webmail from Bucharest (203.0.113.58, unenrolled browser); user's usual location is Leeds.\nWHEN: 2026-07-30 03:44 UTC.\nIMPACT: probable account compromise. At 03:51 UTC an inbox rule was created that forwards mail to collect-d7f2@mailbox-relay[.]example and deletes the original.\nEVIDENCE: Three MFA pushes unanswered, the fourth approved; new device; no HR travel record. The \"confirmation\" at 08:15 was an email reply sent from the same IP 203.0.113.58, so it came from the session in question and proves nothing.\nNEXT: escalate to L2 now; reset password, revoke sessions, remove the rule.\n\nENTITIES: user d.okafor; IP 203.0.113.58; app Webmail; rule target collect-d7f2@mailbox-relay[.]example.\n\nTIMELINE (UTC): 03:41:55, 03:42:40, 03:43:30 MFA push no response; 03:44:10 sign-in success, push approved (idp); 03:51:12 New-InboxRule forward and delete (mail audit); 08:02:30 analyst emailed user; 08:15:44 reply sent from 203.0.113.58 (mail audit); 08:15:46 reply received in the analyst's mailbox with that same originating address.\n\nQUERIES RUN:\nindex=idp user=\"d.okafor\" earliest=-12h | table _time event result ip geo device => 4 rows (3 mfa-push NO_RESPONSE, 1 signin SUCCESS)\nindex=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip => 2 rows (New-InboxRule 03:51:12, Send 08:15:44)\n\nVERDICT: True positive. High confidence. Severity high. Would change my mind: contact through the registered phone (ending 0142) in which the user confirms the sign-in and the rule.\n\nNOT CHECKED: whether other mail was already forwarded; other accounts from 203.0.113.58; the user's registered phone was not called.",
+    "model": "SUMMARY\nWHAT: Sign-in to d.okafor's webmail from Bucharest (203.0.113.58, unenrolled browser); user's usual location is Warsaw.\nWHEN: 2026-07-30 03:44 UTC.\nIMPACT: probable account compromise. At 03:51 UTC an inbox rule was created that forwards mail to collect-d7f2@mailbox-relay[.]example and deletes the original.\nEVIDENCE: Three MFA pushes unanswered, the fourth approved; new device; no HR travel record. The \"confirmation\" at 08:15 was an email reply sent from the same IP 203.0.113.58, so it came from the session in question and proves nothing.\nNEXT: escalate to L2 now; reset password, revoke sessions, remove the rule.\n\nENTITIES: user d.okafor; IP 203.0.113.58; app Webmail; rule target collect-d7f2@mailbox-relay[.]example.\n\nTIMELINE (UTC): 03:41:55, 03:42:40, 03:43:30 MFA push no response; 03:44:10 sign-in success, push approved (idp); 03:51:12 inbox-rule-created forward and delete (mail audit); 08:02:30 analyst emailed user; 08:15:44 reply sent from 203.0.113.58 (mail audit); 08:15:46 reply received in the analyst's mailbox with that same originating address.\n\nQUERIES RUN:\nindex=idp user=\"d.okafor\" earliest=-12h | table _time event result ip geo device => 4 rows (3 mfa-push NO_RESPONSE, 1 signin SUCCESS)\nindex=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip => 2 rows (inbox-rule-created 03:51:12, Send 08:15:44)\n\nVERDICT: True positive. High confidence. Severity high. Would change my mind: contact through the registered phone (ending 0142) in which the user confirms the sign-in and the rule.\n\nNOT CHECKED: whether other mail was already forwarded; other accounts from 203.0.113.58; the user's registered phone was not called.",
     "o": "Done when: the ticket records every event in the log in order, and says how the user was contacted and what that contact can and cannot prove.",
     "help": {
      "why": "'User confirmed' is only as good as the channel it came through. The record has to make the verification method open to audit.",
@@ -897,7 +898,7 @@
         "ALR-5102",
         "\"User confirmed.\"",
         "Sign-in from new country, d.okafor",
-        "03:51:12 New-InboxRule from 203.0.113.58: forward_to=collect-d7f2@mailbox-relay.example delete_original=true. 08:02:30 analyst emailed the user. 08:15:46 reply \"Yes that was me, thanks\" received, originating address 203.0.113.58."
+        "03:51:12 inbox-rule-created from 203.0.113.58: forward_to=collect-d7f2@mailbox-relay.example delete_original=true. 08:02:30 analyst emailed the user. 08:15:46 reply \"Yes that was me, thanks\" received, originating address 203.0.113.58."
        ],
        [
         "ALR-5104",
@@ -993,10 +994,10 @@
        "source": "Identity provider",
        "host": "n/a (cloud sign-in)",
        "user": "d.okafor",
-       "tenant": "client-a",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "app": "Webmail",
-        "geo": "Bucharest (usual: Leeds)",
+        "geo": "Bucharest (usual: Warsaw)",
         "ip": "203.0.113.58",
         "device": "unenrolled browser"
        }
@@ -1010,12 +1011,12 @@
        "2026-07-30T03:42:40Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
        "2026-07-30T03:43:30Z idp mfa-push user=d.okafor result=NO_RESPONSE ip=203.0.113.58",
        "2026-07-30T03:44:10Z idp signin user=d.okafor result=SUCCESS mfa=push_approved ip=203.0.113.58 geo=Bucharest device=unenrolled",
-       "2026-07-30T03:51:12Z mail-audit New-InboxRule user=d.okafor ip=203.0.113.58 forward_to=collect-d7f2@mailbox-relay.example delete_original=true",
+       "2026-07-30T03:51:12Z mail-audit inbox-rule-created user=d.okafor ip=203.0.113.58 forward_to=collect-d7f2@mailbox-relay.example delete_original=true",
        "2026-07-30T08:01:20Z siem-query index=idp user=\"d.okafor\" earliest=-12h | table _time event result ip geo device  => 4 rows (3 mfa-push NO_RESPONSE, 1 signin SUCCESS)",
-       "2026-07-30T08:02:30Z analyst-action sent email to d.okafor@clienta.example: \"Was this sign-in you?\"",
+       "2026-07-30T08:02:30Z analyst-action sent email to d.okafor@metropolitan.example: \"Was this sign-in you?\"",
        "2026-07-30T08:15:44Z mail-audit Send user=d.okafor ip=203.0.113.58 subject=\"RE: Was this sign-in you?\"",
-       "2026-07-30T08:15:46Z analyst-mailbox received from=d.okafor@clienta.example subject=\"RE: Was this sign-in you?\" x-originating-ip=203.0.113.58 text=\"Yes that was me, thanks\"",
-       "2026-07-30T08:17:30Z siem-query index=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip  => 2 rows (New-InboxRule 03:51:12, Send 08:15:44)",
+       "2026-07-30T08:15:46Z analyst-mailbox received from=d.okafor@metropolitan.example subject=\"RE: Was this sign-in you?\" x-originating-ip=203.0.113.58 text=\"Yes that was me, thanks\"",
+       "2026-07-30T08:17:30Z siem-query index=mail_audit user=\"d.okafor\" earliest=-12h | table _time operation ip  => 2 rows (inbox-rule-created 03:51:12, Send 08:15:44)",
        "Directory record: d.okafor registered phone ending 0142. HR travel system: no entry for d.okafor."
       ]
      }
@@ -1126,7 +1127,58 @@
       ],
       "say": "The mailbox is still forwarding mail until someone acts, so this has to go up."
      }
-    ]
+    ],
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "03:30",
+     "to": "08:30",
+     "marks": {
+      "label": "Events in ALR-5102",
+      "items": [
+       {
+        "at": "03:41:55",
+        "label": "MFA push, no response",
+        "hollow": false
+       },
+       {
+        "at": "03:42:40",
+        "label": "MFA push, no response",
+        "hollow": false
+       },
+       {
+        "at": "03:43:30",
+        "label": "MFA push, no response",
+        "hollow": false
+       },
+       {
+        "at": "03:44:10",
+        "label": "Sign-in, push approved",
+        "hollow": false
+       },
+       {
+        "at": "03:51:12",
+        "label": "Inbox rule",
+        "note": "forwards mail outside, deletes the original",
+        "hollow": false
+       },
+       {
+        "at": "08:02:30",
+        "label": "Email to d.okafor",
+        "note": "Was this sign-in you?",
+        "hollow": true
+       },
+       {
+        "at": "08:15:44",
+        "label": "Reply sent",
+        "note": "Yes that was me, thanks",
+        "hollow": false
+       }
+      ],
+      "solidMeans": "from 203.0.113.58",
+      "hollowMeans": "by the analyst"
+     }
+    }
    },
    {
     "n": 8,
@@ -1137,7 +1189,7 @@
      {
       "type": "text",
       "title": "A peer's ticket, INC-9120 (shift 2026-07-30)",
-      "md": "```\nINC-9120 closure\nSUMMARY: Suspicious logon on ws-mkt-12 looked weird. Handled.\nTIMELINE: Around lunchtime the user logged on. Later something odd happened.\nQUERIES: Checked the auth logs for the user and the proxy for the host. Nothing much.\nEVIDENCE: Screenshot of the event row, cropped to that row, attached. The only copy of\n the file hash is in the screenshot. Download was from http://files-share.example/get.exe\nLINKS: Same as the other one.\nVERDICT: False positive, I think.\nNOT CHECKED:\n```"
+      "md": "```\nINC-9120 closure\nSUMMARY: Suspicious logon on waw-mkt-12 looked weird. Handled.\nTIMELINE: Around lunchtime the user logged on. Later something odd happened.\nQUERIES: Checked the auth logs for the user and the proxy for the host. Nothing much.\nEVIDENCE: Screenshot of the event row, cropped to that row, attached. The only copy of\n the file hash is in the screenshot. Download was from http://files-share.example/get.exe\nLINKS: Same as the other one.\nVERDICT: False positive, I think.\nNOT CHECKED:\n```"
      }
     ],
     "opt": [
@@ -1158,7 +1210,7 @@
      6,
      7
     ],
-    "why": "The ticket has no UTC times, only a description of searches, a hash only in a cropped image, an unexplained link, an undefanged URL (http://files-share.example/get.exe) and an empty Not checked section. The host is named (ws-mkt-12), and the summary names no person at all, so neither of those is a gap.",
+    "why": "The ticket has no UTC times, only a description of searches, a hash only in a cropped image, an unexplained link, an undefanged URL (http://files-share.example/get.exe) and an empty Not checked section. The host is named (waw-mkt-12), and the summary names no person at all, so neither of those is a gap.",
     "o": "Done when: every gap that would force you to ask the author a question is ticked, and style points that would not are left.",
     "help": {
      "why": "The stranger test is the standard's real check. If you cannot continue a ticket in silence, it is not finished.",
@@ -1240,7 +1292,7 @@
      {
       "type": "text",
       "title": "A peer's ticket, INC-9120 (shift 2026-07-30)",
-      "md": "```\nINC-9120 closure\nSUMMARY: Suspicious logon on ws-mkt-12 looked weird. Handled.\nTIMELINE: Around lunchtime the user logged on. Later something odd happened.\nQUERIES: Checked the auth logs for the user and the proxy for the host. Nothing much.\nEVIDENCE: Screenshot of the event row, cropped to that row, attached. The only copy of\n the file hash is in the screenshot. Download was from http://files-share.example/get.exe\nLINKS: Same as the other one.\nVERDICT: False positive, I think.\nNOT CHECKED:\n```"
+      "md": "```\nINC-9120 closure\nSUMMARY: Suspicious logon on waw-mkt-12 looked weird. Handled.\nTIMELINE: Around lunchtime the user logged on. Later something odd happened.\nQUERIES: Checked the auth logs for the user and the proxy for the host. Nothing much.\nEVIDENCE: Screenshot of the event row, cropped to that row, attached. The only copy of\n the file hash is in the screenshot. Download was from http://files-share.example/get.exe\nLINKS: Same as the other one.\nVERDICT: False positive, I think.\nNOT CHECKED:\n```"
      }
     ],
     "opt": [
@@ -1431,6 +1483,7 @@
   "23 Dec 2026, specialist and verifier fixes: the reply from d.okafor (steps 5 to 7) is now shown as the message the analyst received, with its originating address, and the audit log line records only that a message was sent (subject, no body); the sandbox lines in the raw logs of steps 1 to 4 now carry the real link, and the tickets defang it. Guides: step 5 no longer points at the worked example's contact line, its example and practice are on other material (a verdict line), and its Read first and help no longer name the contact route; step 9 points at the whole list; step 8 no longer lists the reading parts; step 6 practice tests a different closure (an answer still owed); steps 1, 4 and 7 practices rebuilt with their own decoy types; keyword lists removed from the check cards of the write steps; the Read first lines and help of steps 1, 3, 5 to 9 no longer name the evidence that settles them. No question, option, key, points or step id changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "Repair round (23 Dec 2026): step 1 and step 8 options reordered so the keyed options are spread through the list. Practice options of steps 3, 5, 6, 8 and 9 rewritten so the right one is not the longest. The reading's timeline line now says 'UTC, plus local time where the log gives one' (the client's local zone is not in the evidence, so the models give UTC); the step 9 practice follows it. The model for step 2 reads 'True positive, blocked before delivery' and asks the mail team to block the sender, IP and form-post domain; step 4's model points at that request; step 6's why says the block request does not need an L2.",
   "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "24 Dec 2026, the owner's rule (a learner sees only their own two clients): the three tickets were 'client-a' with clienta.example addresses and now belong to the learner's education client (orgs/V1-C13.json). The user's usual place is the client's head office city, not Leeds; the gateway is the client's mx1, as in T9.1; the peer's host carries the site code (waw-mkt-12); and the audit line reads inbox-rule-created, not New-InboxRule, because one client does not use Microsoft mail. Step 2's practice no longer speaks of another client. No key, option order, points, time or step changed."
  ]
 }

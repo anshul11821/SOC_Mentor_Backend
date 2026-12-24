@@ -127,7 +127,7 @@ def _why_closed(c: dict, user: dict, r: dict, atts: list[dict]) -> str | None:
         return None
     content, ids = soc.content(), soc.task_ids()
     chs = content["chapters"]
-    # An extra task holds nothing back: it is optional, and no question is about it.
+    # An extra task (soc.is_extra) holds nothing back, and no question is about it.
     mine = [cid for cid in content["order"] if not soc.is_extra(chs[cid]) and (soc.prog_week(chs[cid]) == c["week"] if c["kind"] == "check" else chs[cid]["tier"] == c["tier"])]
     missing = [ids[cid] for cid in mine if cid not in r["_sub"]]
     if not missing:
@@ -183,7 +183,9 @@ def export(con: sqlite3.Connection, uid: int) -> list[dict]:
 def review(uid: int, c: dict, a: dict) -> dict:
     """A marked attempt, question by question, in the order it was shown: what was chosen, what is right, and why.
     The only place the key is read out."""
-    ks, content, ids = keys()[c["id"]], soc.content()["chapters"], soc.task_ids()
+    ks, content, ids, d = keys()[c["id"]], soc.content()["chapters"], soc.task_ids(), a["detail"]
+    # Questions are only ever added at the end of a file, so the first `total` are the ones this attempt was asked.
+    c = c | {"questions": c["questions"][:d.get("total")]}
     got = {q: set(picks) for q, picks in a["detail"].get("answers", [])}
     qs = []
     for q in _questions(uid, c, a["n"]):
@@ -195,7 +197,6 @@ def review(uid: int, c: dict, a: dict) -> dict:
             "picked": sorted(order.index(i) for i in mine if i in order), "correct": sorted(order.index(i) for i in k["ans"]),
             "right": mine == set(k["ans"]), "why": k["why"],
             "ref": {"chapter": chapter, "task_id": ids.get(chapter), "title": content.get(chapter, {}).get("title"), "sec": sec}})
-    d = a["detail"]
     return {"attempt": a["n"], "score": int(a["score"]), "passed": bool(a["passed"]), "right": d.get("right"), "total": d.get("total"),
             "at": d.get("at"), "timed_out": bool(d.get("timed_out")), "questions": qs}
 

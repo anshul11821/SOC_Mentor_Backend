@@ -1,0 +1,77 @@
+{
+ "role": "B",
+ "native": "metropolitan-research-university",
+ "terms": {
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "metropolitan-research-university": {
+   "learntech-educational-solutions": "learntech-educational-solutions"
+  },
+  "Metropolitan": {
+   "learntech-educational-solutions": "LearnTech"
+  },
+  "Microsoft 365": {
+   "learntech-educational-solutions": "Google Workspace"
+  },
+  "WAW-FIN-WS-011": {
+   "learntech-educational-solutions": "IST-FIN-WS-011"
+  },
+  "WAW-FIN-WS-018": {
+   "learntech-educational-solutions": "IST-FIN-WS-018"
+  },
+  "WAW-RES-LT-204": {
+   "learntech-educational-solutions": "IST-RES-LT-204"
+  },
+  "10.35.2.67": {
+   "learntech-educational-solutions": "10.36.2.67"
+  },
+  "10.35.3.18": {
+   "learntech-educational-solutions": "10.36.3.18"
+  },
+  "10.35.4.33": {
+   "learntech-educational-solutions": "10.36.4.33"
+  },
+  "10.35.5.21": {
+   "learntech-educational-solutions": "10.36.5.21"
+  },
+  "10.35.5.52": {
+   "learntech-educational-solutions": "10.36.5.52"
+  },
+  "10.35.6.9": {
+   "learntech-educational-solutions": "10.36.6.9"
+  },
+  "10.35.7.40": {
+   "learntech-educational-solutions": "10.36.7.40"
+  },
+  "10.35.8.14": {
+   "learntech-educational-solutions": "10.36.8.14"
+  },
+  "10.35.9.11": {
+   "learntech-educational-solutions": "10.36.9.11"
+  }
+ },
+ "was": {
+  "metrouni": "metropolitan",
+  "metro-uni": "metropolitan-research-university",
+  "MRU Human Resources": "Metropolitan Human Resources",
+  "d.ruiz.dean": "d.ruiz.director",
+  "Dean of Science": "Operations Director",
+  "the Dean": "the Director",
+  "10.30.2.67": "10.35.2.67",
+  "10.30.3.18": "10.35.3.18",
+  "10.30.4.33": "10.35.4.33",
+  "10.30.5.21": "10.35.5.21",
+  "10.30.5.52": "10.35.5.52",
+  "10.30.6.9": "10.35.6.9",
+  "10.30.7.40": "10.35.7.40",
+  "10.30.8.14": "10.35.8.14",
+  "10.30.9.11": "10.35.9.11",
+  "MRU-FIN-WS-011": "WAW-FIN-WS-011",
+  "MRU-FIN-WS-018": "WAW-FIN-WS-018",
+  "MRU-RES-LT-204": "WAW-RES-LT-204"
+ },
+ "written": [
+  "Term map for T9.1 (Phishing): the company name (long and short; the short form also turns the mail domain metropolitan.example and the cousin domain metropolitan-payro1l.example), the tenant label, the collaboration suite the alert names (Microsoft 365 for Metropolitan, Google Workspace for LearnTech, as on their cards), every whole host name and every internal address, each with a written form for LearnTech Educational Solutions. `was` holds the names used before 24 December 2026: metrouni, metro-uni, the MRU- hosts, the 10.30 addresses and the Dean."
+ ]
+}

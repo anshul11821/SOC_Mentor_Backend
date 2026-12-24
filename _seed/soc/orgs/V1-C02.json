@@ -1,0 +1,122 @@
+{
+ "role": "A",
+ "native": "enterprise-shared-services-group",
+ "terms": {
+  "Enterprise Shared Services Group": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "ESSG": {
+   "cloudtech-solutions-enterprise": "CloudTech",
+   "american-media-networks-corp": "American Media"
+  },
+  "enterprise-shared-services-group": {
+   "cloudtech-solutions-enterprise": "cloudtech-solutions-enterprise",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "enterprise.example": {
+   "cloudtech-solutions-enterprise": "cloudtech.example",
+   "american-media-networks-corp": "americanmedia.example"
+  },
+  "Prague": {
+   "cloudtech-solutions-enterprise": "Berlin",
+   "american-media-networks-corp": "Budapest"
+  },
+  "PRG-FIN-0447": {
+   "cloudtech-solutions-enterprise": "BER-FIN-0447",
+   "american-media-networks-corp": "BUD-FIN-0447"
+  },
+  "PRG-FIN-0512": {
+   "cloudtech-solutions-enterprise": "BER-FIN-0512",
+   "american-media-networks-corp": "BUD-FIN-0512"
+  },
+  "PRG-FIN-0391": {
+   "cloudtech-solutions-enterprise": "BER-FIN-0391",
+   "american-media-networks-corp": "BUD-FIN-0391"
+  },
+  "PRG-FIN-0603": {
+   "cloudtech-solutions-enterprise": "BER-FIN-0603",
+   "american-media-networks-corp": "BUD-FIN-0603"
+  },
+  "PRG-FIN-0188": {
+   "cloudtech-solutions-enterprise": "BER-FIN-0188",
+   "american-media-networks-corp": "BUD-FIN-0188"
+  },
+  "PRGFIN0391": {
+   "cloudtech-solutions-enterprise": "BERFIN0391",
+   "american-media-networks-corp": "BUDFIN0391"
+  },
+  "prg-fs-05": {
+   "cloudtech-solutions-enterprise": "ber-fs-05",
+   "american-media-networks-corp": "bud-fs-05"
+  },
+  "prgfs05": {
+   "cloudtech-solutions-enterprise": "berfs05",
+   "american-media-networks-corp": "budfs05"
+  },
+  "prg-dc-01": {
+   "cloudtech-solutions-enterprise": "ber-dc-01",
+   "american-media-networks-corp": "bud-dc-01"
+  },
+  "10.17.90.91": {
+   "cloudtech-solutions-enterprise": "10.1.40.91",
+   "american-media-networks-corp": "10.39.40.91"
+  },
+  "10.17.90.133": {
+   "cloudtech-solutions-enterprise": "10.1.40.133",
+   "american-media-networks-corp": "10.39.40.133"
+  },
+  "10.17.80.10": {
+   "cloudtech-solutions-enterprise": "10.1.30.10",
+   "american-media-networks-corp": "10.39.30.10"
+  },
+  "10.17.80.25": {
+   "cloudtech-solutions-enterprise": "10.1.30.25",
+   "american-media-networks-corp": "10.39.30.25"
+  },
+  "10.17.80.35": {
+   "cloudtech-solutions-enterprise": "10.1.30.35",
+   "american-media-networks-corp": "10.39.30.35"
+  },
+  "JgAgACcAQwA6AFwAUAByAG8AZwByAGEAbQAgAEYAaQBsAGUAcwAgACgAeAA4ADYAKQBcAEMAbwBuAHQAbwBzAG8AXABSAGUAcABvAHIAdABBAGQAZABpAG4AXABlAHgAcABvAHIAdAAuAHAAcwAxACcAIAAtAFAAZQByAGkAbwBkACAAMgAwADIANgAtADAANwAgAC0ATwB1AHQAIAAnAFwAXABwAHIAZwAtAGYAcwAtADAANQBcAHIAZQBwAG8AcgB0AHMAXABvAHUAdAAnAA==": {
+   "cloudtech-solutions-enterprise": "JgAgACcAQwA6AFwAUAByAG8AZwByAGEAbQAgAEYAaQBsAGUAcwAgACgAeAA4ADYAKQBcAEMAbwBuAHQAbwBzAG8AXABSAGUAcABvAHIAdABBAGQAZABpAG4AXABlAHgAcABvAHIAdAAuAHAAcwAxACcAIAAtAFAAZQByAGkAbwBkACAAMgAwADIANgAtADAANwAgAC0ATwB1AHQAIAAnAFwAXABiAGUAcgAtAGYAcwAtADAANQBcAHIAZQBwAG8AcgB0AHMAXABvAHUAdAAnAA==",
+   "american-media-networks-corp": "JgAgACcAQwA6AFwAUAByAG8AZwByAGEAbQAgAEYAaQBsAGUAcwAgACgAeAA4ADYAKQBcAEMAbwBuAHQAbwBzAG8AXABSAGUAcABvAHIAdABBAGQAZABpAG4AXABlAHgAcABvAHIAdAAuAHAAcwAxACcAIAAtAFAAZQByAGkAbwBkACAAMgAwADIANgAtADAANwAgAC0ATwB1AHQAIAAnAFwAXABiAHUAZAAtAGYAcwAtADAANQBcAHIAZQBwAG8AcgB0AHMAXABvAHUAdAAnAA=="
+  }
+ },
+ "was": {
+  "FIN-WS-0447": "PRG-FIN-0447",
+  "FIN-WS-0512": "PRG-FIN-0512",
+  "FIN-WS-0391": "PRG-FIN-0391",
+  "FIN-WS-0603": "PRG-FIN-0603",
+  "FIN-WS-0188": "PRG-FIN-0188",
+  "WS-0391": "FIN-0391",
+  "FINWS0391": "PRGFIN0391",
+  "fin-fs-01": "prg-fs-05",
+  "finfs01": "prgfs05",
+  "Client A": "ESSG",
+  "client-a": "enterprise-shared-services-group",
+  "client-a.example": "enterprise.example",
+  "10.20.3.91": "10.17.90.91",
+  "10.20.5.33": "10.17.90.133",
+  "10.20.0.40": "10.17.80.10",
+  "10.20.0.25": "10.17.80.25",
+  "10:02 +03:00": "10:02 +02:00",
+  "10:02 +03": "10:02 +02",
+  "10:02 UTC+03": "10:02 UTC+02",
+  "10:02 UTC+3": "10:02 UTC+2",
+  "10:02 (UTC+3)": "10:02 (UTC+2)",
+  "10:02:11 +03": "10:02:11 +02",
+  "2026-08-04T10:02:11+03:00": "2026-08-04T10:02:11+02:00",
+  "07:02Z": "08:02Z",
+  "07:02:11Z": "08:02:11Z",
+  "07:02 UTC": "08:02 UTC",
+  "04:46-04:49 +03": "03:46-03:49 +02",
+  "05:03 local": "04:03 local"
+ },
+ "also_native": [
+  "(?<![A-Za-z0-9])PRG-[A-Z]+-\\d+"
+ ],
+ "written": [
+  "Term map for T6.1 (The Seven-Step Triage Loop): the company name, its short form ESSG, the tenant label, the mail and internal domain, the Prague office (Berlin at CloudTech, Budapest at American Media: the same clock as Prague, so no time changes), the five finance hosts, the file server and the domain controller with the forms a key accepts, the five internal addresses in each client's own workstation and server ranges, and the encoded command, which holds the file server's name and so is a different string at each client; each one decodes to the text shown beside it. `was` reads answers stored before 24 Dec 2026, when the task was set at a generic 'Client A': the FIN-WS- hosts, fin-fs-01, the 10.20 addresses, and the local time written with its old offset (UTC+3) or the old UTC hour of ALR-3201."
+ ]
+}

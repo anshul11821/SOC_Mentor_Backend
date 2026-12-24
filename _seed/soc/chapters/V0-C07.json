@@ -5,7 +5,7 @@
  "tier": "soc100",
  "week": 4,
  "title": "The Tooling Map, and What Each Tool Lies About",
- "tenant": "Strategic Advisory Consultants",
+ "tenant": "American Media Networks Corp",
  "mentor": "Communications Coach — Collaborative Coach",
  "source": "V0-C07-The-Tooling-Map.md",
  "read": [
@@ -45,7 +45,7 @@
   "hrs": 1.5,
   "skill": "Choosing the right security tool for a question, stating its blind spot and reporting coverage gaps.",
   "card": {
-   "do": "You get the tool inventory of Strategic Advisory Consultants and six questions the SOC manager wants answered. You will match each question to a tool class, find the questions nothing can answer today and the smallest fix for each, name what could make an answer misleading, and check an AI summary of an alert against its raw event. You finish with a short coverage email.",
+   "do": "You get the tool inventory of American Media Networks Corp and six questions the SOC manager wants answered. You will match each question to a tool class, find the questions nothing can answer today and the smallest fix for each, name what could make an answer misleading, and check an AI summary of an alert against its raw event. You finish with a short coverage email.",
    "read": "Concepts (the six-row tool table, how the tools compose, the coverage question), the Worked example, What the AI assistant lies about and Common failure modes. In the lab: the tool inventory and the six investigative questions, and one raw event with its AI summary.",
    "deliver": "A coverage-gap memo: the tool for each question, the gaps with their fixes, and a two-paragraph email."
   },
@@ -112,7 +112,7 @@
   "id": "V0-L7",
   "title": "Lab 0.7: match each question to a tool and find the gaps",
   "brief": "You will match six investigative questions to the tool that answers them, name each tool's blind spot, and find the questions the current deployment cannot answer. You also check an AI summary of an alert against the raw event. You finish with a short coverage email to the SOC manager.",
-  "dataset": "Written for the platform, modelled on the advisory-toolmap scenario pack",
+  "dataset": "Written for the platform, modelled on a tool-map scenario pack",
   "artifact": "Your coverage-gap memo",
   "rubric": [
    [
@@ -141,13 +141,13 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "o": "Done when: four limits from the inventory are written down, each taken from the line that holds it.",
@@ -231,7 +231,7 @@
       ]
      }
     ],
-    "why": "The EDR paragraph says the agent is on 112 of 140 laptops and that 28 are without it; 112 is the covered count and 140 the total. All 9 Linux servers have no agent. The feed that stopped is the web proxy; the firewall, VPN, Entra and domain controller sources are listed as onboarded with no such note. It last arrived nine days ago; 30 days is how long the SIEM keeps data, and 14 months is when the playbook was last tested. Later steps lean on each of these, so a value taken from the wrong line becomes a wrong answer there.",
+    "why": "The EDR paragraph says the agent is on 112 of 140 laptops and that 28 are without it; 112 is the covered count and 140 the total. All 9 Linux servers have no agent. The feed that stopped is the web proxy; the firewall, VPN, Okta and domain controller sources are listed as onboarded with no such note. It last arrived nine days ago; 30 days is how long the SIEM keeps data, and 14 months is when the playbook was last tested. Later steps lean on each of these, so a value taken from the wrong line becomes a wrong answer there.",
     "how": {
      "work": "At work, an L1 analyst does this when they join a client's queue: reads what is actually deployed and notes each tool's limits before trusting any search result.",
      "job": "Copy four limits from the tool inventory into the boxes, each from the line that holds it.",
@@ -247,7 +247,7 @@
       },
       {
        "k": "where",
-       "x": "In `Strategic Advisory Consultants: tool inventory` there is one paragraph per tool, starting with its name in bold.\nIn each, read every number, every name and every phrase about time.\nSeveral paragraphs hold more than one figure, so check what each figure counts.",
+       "x": "In `American Media Networks Corp: tool inventory` there is one paragraph per tool, starting with its name in bold.\nIn each, read every number, every name and every phrase about time.\nSeveral paragraphs hold more than one figure, so check what each figure counts.",
        "on": "data:0"
       },
       {
@@ -265,10 +265,10 @@
      ],
      "try": {
       "kind": "fill",
-      "q": "Practise on another client's inventory. Copy two values from it.",
+      "q": "Practise on an invented inventory. Copy two values from it.",
       "data": {
        "type": "text",
-       "title": "Harbour Freight Ltd: tool inventory",
+       "title": "Practice tool inventory A",
        "md": "**NDR.** Two sensors: one on the office switch and one on the warehouse line. The data centre has no sensor.\n\n**SOAR.** One playbook, which blocks reported senders. It was last tested 8 months ago and handled 212 alerts last month."
       },
       "fields": [
@@ -307,13 +307,13 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "fields": [
@@ -391,7 +391,7 @@
       ]
      }
     ],
-    "why": "Q1 asks about a process on laptops (EDR). Q2 asks about sign-ins over a week, a cross-source history question (SIEM, which holds the Entra sign-ins). Q3 is about beaconing from visitors' own devices, which carry no agent: the chapter lists beacons and devices EDR cannot cover under NDR. Firewall logs in the SIEM would be a second lens, not the first. Q4 asks about a process on servers (EDR). Q5 is a browsing history question (the web proxy logs, which live in the SIEM). Q6 asks what others have seen (TIP). Q3, Q4 and Q5 are the ones this deployment cannot actually answer, which later steps show.",
+    "why": "Q1 asks about a process on laptops (EDR). Q2 asks about sign-ins over a week, a cross-source history question (SIEM, which holds the Okta sign-ins). Q3 is about beaconing from visitors' own devices, which carry no agent: the chapter lists beacons and devices EDR cannot cover under NDR. Firewall logs in the SIEM would be a second lens, not the first. Q4 asks about a process on servers (EDR). Q5 is a browsing history question (the web proxy logs, which live in the SIEM). Q6 asks what others have seen (TIP). Q3, Q4 and Q5 are the ones this deployment cannot actually answer, which later steps show.",
     "o": "Done when: each question has the one tool class you would ask first, chosen by what the question is about.",
     "help": {
      "why": "Asking the wrong tool wastes the first ten minutes of an investigation and can return a confident empty answer.",
@@ -475,13 +475,13 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "opt": [
@@ -554,10 +554,10 @@
      ],
      "try": {
       "kind": "multi",
-      "q": "Practise on another client. Tick every question that no tool in its inventory can answer.",
+      "q": "Practise on an invented inventory. Tick every question that no tool in it can answer.",
       "data": {
        "type": "text",
-       "title": "Thornfield Accounts: tool inventory",
+       "title": "Practice tool inventory B",
        "md": "**SIEM.** Onboarded: firewall and VPN. The door-badge system is not onboarded.\n\n**Case management.** Every ticket from the last 12 months is kept.\n\n**SOAR.** One playbook, which sorts reported emails and writes each run into the ticket. Only its latest version is stored; edits are not recorded."
       },
       "opt": [
@@ -584,13 +584,13 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "opt": [
@@ -656,7 +656,7 @@
       "q": "A manager wants to know how many times the car park gate opens each day. The SIEM shows nothing about the gate. What is the smallest change?",
       "data": {
        "type": "text",
-       "title": "Wharf Parking: tool inventory",
+       "title": "Practice tool inventory C",
        "md": "**Gate system.** Writes one log line per opening to its own disk. Nothing copies that disk.\n\n**SIEM.** Onboarded: the firewall and the office Wi-Fi.\n\n**EDR.** Agent on 12 of 12 laptops."
       },
       "opt": [
@@ -679,13 +679,13 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "opt": [
@@ -751,7 +751,7 @@
       "q": "A manager asks which named member of staff connected a personal phone to the office Wi-Fi last Friday. The controller's log does not answer it. What is the smallest change?",
       "data": {
        "type": "text",
-       "title": "Harbour Print Co: tool inventory",
+       "title": "Practice tool inventory D",
        "md": "**Wi-Fi controller.** Logs each connection with the phone's hardware address and the time. No user name is recorded: the network has one shared password.\n\n**SIEM.** Controller logs onboarded.\n\n**EDR.** 18 of 18 laptops."
       },
       "opt": [
@@ -774,13 +774,13 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "opt": [
@@ -846,7 +846,7 @@
       "q": "A manager asks which laptops ran the cleanup script with the option that deletes files last week. The agent's logs do not answer it. What is the smallest change?",
       "data": {
        "type": "text",
-       "title": "Wharf Dental Group: tool inventory",
+       "title": "Practice tool inventory E",
        "md": "**EDR.** Agent on 22 of 22 laptops. It logs the name of each program that starts and the time. It does not log the options typed after the name.\n\n**SIEM.** EDR logs onboarded."
       },
       "opt": [
@@ -869,13 +869,13 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "opt": [
@@ -941,7 +941,7 @@
       "q": "Someone asks the network sensor 'was payroll.xlsx sent to 192.0.2.150 yesterday?' and it finds no sign of the file. What could make that misleading?",
       "data": {
        "type": "text",
-       "title": "Lakeside Logistics: tool inventory",
+       "title": "Practice tool inventory F",
        "md": "**NDR.** One sensor on the main switch, which every link in the building passes through. It records who talked to whom, when and how much. It runs all day, every day. Most traffic on the network is encrypted.\n\n**Firewall.** Connection logs kept for 90 days.\n\n**EDR.** Agent on 40 of 40 laptops.\n\n**TIP.** One community feed, refreshed weekly."
       },
       "opt": [
@@ -964,23 +964,23 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      },
      {
       "type": "text",
       "title": "The six investigative questions",
-      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Did anyone sign in to the finance app from outside the Philippines last week?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
+      "md": "Q1. Did any laptop run a file called update.exe from a user's Temp folder in the last 7 days?\n\nQ2. Last week, did anyone sign in to the finance app from a country where the company has no office?\n\nQ3. Did any visitor's own device on the guest Wi-Fi beacon out to 198.51.100.23 yesterday?\n\nQ4. Which Linux servers started a new process as root yesterday?\n\nQ5. Did any workstation browse to a site named in last week's phishing report, in the last 7 days?\n\nQ6. Has 198.51.100.23 been reported as malicious by anyone else?"
      }
     ],
     "opt": [
      "It keeps 30 days of history, so last week's sign-ins have already been deleted",
      "It only sees the 112 laptops with an agent, so sign-ins from the other 28 are missed",
      "A log source that silently stopped or failed to parse looks like nobody signed in",
-     "The Entra sign-ins feed last arrived nine days ago, so last week is missing"
+     "The Okta sign-ins feed last arrived nine days ago, so last week is missing"
     ],
     "ans": 2,
-    "why": "The SIEM only knows what was onboarded and parsed. A stopped or broken feed looks the same as an empty week, so check that the Entra source is still flowing before trusting the answer. Retention is 30 days and last week is inside it. The 112 of 140 is the EDR's cover; sign-ins are recorded by Entra, not by laptop agents. The feed that last arrived nine days ago is the web proxy, not the sign-ins: nothing says Entra has stopped, and that is exactly why you check.",
+    "why": "The SIEM only knows what was onboarded and parsed. A stopped or broken feed looks the same as an empty week, so check that the Okta source is still flowing before trusting the answer. Retention is 30 days and last week is inside it. The 112 of 140 is the EDR's cover; sign-ins are recorded by Okta, not by laptop agents. The feed that last arrived nine days ago is the web proxy, not the sign-ins: nothing says Okta has stopped, and that is exactly why you check.",
     "o": "Done when: you have picked the limit of this tool that could turn its answer to Q2 into a false all-clear.",
     "help": {
      "why": "The central log store only knows what reached it. Before an empty search goes into a ticket, you need to know what else 'empty' can mean.",
@@ -1033,20 +1033,20 @@
      ],
      "try": {
       "kind": "pick",
-      "q": "Practise on another client. An analyst searches the SIEM for failed sign-ins 'between 9 and 10 this morning' and gets no results. What could make that misleading?",
+      "q": "Practise on an invented inventory. An analyst searches the SIEM for failed sign-ins 'between 9 and 10 this morning' and gets no results. What could make that misleading?",
       "data": {
        "type": "text",
-       "title": "Marlow Insurance: tool inventory",
-       "md": "**SIEM.** Stores and shows every time in UTC. The office is in Manila, 8 hours ahead.\n\n**Firewall.** Logs kept for 90 days.\n\n**Case management.** 120 tickets last quarter."
+       "title": "Practice tool inventory G",
+       "md": "**SIEM.** Stores and shows every time in UTC. The analysts' local time is 8 hours ahead of UTC.\n\n**Firewall.** Logs kept for 90 days.\n\n**Case management.** 120 tickets last quarter."
       },
       "opt": [
-       "The SIEM stores every time in UTC and Manila is eight hours ahead, so a search typed in local time covered the wrong hours",
+       "The SIEM stores every time in UTC and local time is eight hours ahead, so a search typed in local time covered the wrong hours",
        "The case tool holds only 120 tickets for last quarter, so some failed sign-ins must be missing from the case tool as well",
        "The firewall keeps its logs for 90 days only, so this morning's entries are probably already gone from the firewall too",
-       "The SIEM shows every time in Manila's hours, so a search typed in UTC looked at the wrong hours of the morning"
+       "The SIEM shows every time in local hours, so a search typed in UTC looked at the wrong hours of the morning"
       ],
       "key": 0,
-      "yes": "The SIEM keeps every time in UTC and Manila is eight hours ahead, so '9 to 10' typed as local time looks at the wrong hours and an empty result proves nothing. The other options do not follow from the inventory.",
+      "yes": "The SIEM keeps every time in UTC and local time is eight hours ahead, so '9 to 10' typed as local time looks at the wrong hours and an empty result proves nothing. The other options do not follow from the inventory.",
       "no": "Find the fact in the inventory about how this tool shows its own data. Then test each option against the inventory."
      }
     }
@@ -1063,8 +1063,8 @@
       "lines": [
        "EventID: 1 (Sysmon, process creation)",
        "UtcTime: 2026-07-29 01:12:09",
-       "Computer: SAC-WS-0117",
-       "User: SAC\\n.reyes",
+       "Computer: BUD-WS-0117",
+       "User: AMN\\n.reyes",
        "Image: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
        "CommandLine: powershell.exe -nop -w hidden -enc SQBFAFgA...",
        "ParentImage: C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE",
@@ -1075,12 +1075,12 @@
      {
       "type": "text",
       "title": "The AI assistant's summary",
-      "md": "At 01:12:09 UTC on SAC-WS-0117, Word started PowerShell under the account n.reyes. The window was hidden and the command was encoded. PowerShell then downloaded a second file from 203.0.113.80. Word had opened a document named Supplier-Update.docm."
+      "md": "At 01:12:09 UTC on BUD-WS-0117, Word started PowerShell under the account n.reyes. The window was hidden and the command was encoded. PowerShell then downloaded a second file from 203.0.113.80. Word had opened a document named Supplier-Update.docm."
      }
     ],
     "opt": [
      "PowerShell then downloaded a second file from 203.0.113.80",
-     "Word started PowerShell on SAC-WS-0117 at 01:12:09 UTC",
+     "Word started PowerShell on BUD-WS-0117 at 01:12:09 UTC",
      "It ran under the account n.reyes",
      "The window was hidden and the command was encoded",
      "Word had opened a document named Supplier-Update.docm"
@@ -1166,8 +1166,8 @@
     "data": [
      {
       "type": "text",
-      "title": "Strategic Advisory Consultants: tool inventory",
-      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Entra sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed in MISP, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
+      "title": "American Media Networks Corp: tool inventory",
+      "md": "**SIEM.** Onboarded: HQ firewall, VPN gateway, Okta sign-ins, Windows event logs from two domain controllers. The web proxy feed, the record of which sites each workstation visits, last arrived nine days ago and nothing has alerted. Retention: 30 days.\n\n**EDR.** Agent on 112 of 140 Windows laptops (80%). The 28 without are the sales team's. The 9 Linux servers have no agent.\n\n**NDR.** One Zeek sensor on the HQ core switch tap. No tap on the guest Wi-Fi, which goes out through its own line.\n\n**TIP.** One community feed, refreshed weekly.\n\n**SOAR.** One phishing enrichment playbook, last tested 14 months ago."
      }
     ],
     "must": [
@@ -1247,7 +1247,7 @@
       },
       {
        "k": "where",
-       "x": "From `Strategic Advisory Consultants: tool inventory` take each gap's figure or name word for word.\nCopy the inventory's wording, not your own.",
+       "x": "From `American Media Networks Corp: tool inventory` take each gap's figure or name word for word.\nCopy the inventory's wording, not your own.",
        "on": "data:0"
       },
       {
@@ -1270,7 +1270,7 @@
      ],
      "try": {
       "kind": "pick",
-      "q": "A practice finding about another client's vulnerability scanner. Which sentence states the gap with its figures, what it stops you answering, and a polite ask, without alarm?",
+      "q": "A practice finding about a vulnerability scanner. Which sentence states the gap with its figures, what it stops you answering, and a polite ask, without alarm?",
       "opt": [
        "URGENT: our scanner reaches only 31 of 40 servers and we are exposed everywhere! Someone has to fix this today, whatever it takes, before anything else happens on the network, in the buildings or in the cloud.",
        "Our vulnerability scanner reaches 31 of 40 servers (78%), so a clean scan says nothing about the other 9. Is adding them to its target list something you can approve? A list of the 9 is attached.",
@@ -1324,7 +1324,9 @@
   "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Practice yes and no of steps 7 to 9 no longer say the other options belong to other tools; step 8 and 9 no lines reworded; step 10's wrong samples lengthened so the right one is not the longest. No question, option, key or points changed.",
   "Round 4 fixes (23 Dec 2026): guide content only. Step 1 example moved to a figure in two units; step 3 practice rebuilt on SOAR and case management with its own decoys and the partial-cover line removed from the you card; step 4 practice is now a log kept on a local disk, with the date-order case and its wrong 'year first' reading removed; step 8 practice's ingest-lag option replaced; step 9 you card no longer names one column and its reading card names the section only; where cards on steps 4 to 9 name the table or the question, not the matching item; step 10 you and check cards no longer list the fact groups the check looks for, and every sample sentence there now carries the figure. Practice options on steps 7, 9 and 10 evened in length. No question, option, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "Repair round (23 Dec 2026): steps 5 and 6 wrong options now have the same compound shape as the right one and the right option is no longer the longest; practices for steps 4, 5 and 6 describe the symptom only, every option names a mechanism and the right one is shorter than a wrong one; hints and Read first lines for steps 5 to 9 keep to the claim, record and second-witness loop and point at whole sections. No key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Upgrade of 24 December 2026: a reading section on what an AI assistant gets wrong (basis: chapter V2-C13 of the programme); step 9 (the threat-intelligence blind spot, the weakest pick) became a check of an AI summary against its raw event, with an invented Sysmon event on SAC-WS-0117, keeping its number, kind and 10 points; the titles of steps 4 to 8 no longer state what steps 2 and 3 ask; a diagram; key phrases that contradict the method for the email. Written by the platform; not reviewed by a practising SOC analyst."
+  "Upgrade of 24 December 2026: a reading section on what an AI assistant gets wrong (basis: chapter V2-C13 of the programme); step 9 (the threat-intelligence blind spot, the weakest pick) became a check of an AI summary against its raw event, with an invented Sysmon event on SAC-WS-0117, keeping its number, kind and 10 points; the titles of steps 4 to 8 no longer state what steps 2 and 3 ask; a diagram; key phrases that contradict the method for the email. Written by the platform; not reviewed by a practising SOC analyst.",
+  "Moved to the learner's own enterprise client (24 Dec 2026): the case is written for American Media Networks Corp and shown under the learner's own client's names (orgs/V0-C07.json). The sign-in source is Okta there (Entra at the other two), the product name MISP is left out of the inventory, Q2 asks about a country where the company has no office in place of 'outside the Philippines', and the step 9 event is on BUD-WS-0117. No answer, option order, points or times changed.",
+  "Review fixes, 24 Dec 2026: the seven practice inventories are titled A to G and name no organisation, and the last one gives the local time as 8 hours ahead of UTC with no city."
  ],
  "diagram": {
   "title": "One question, the right tool",

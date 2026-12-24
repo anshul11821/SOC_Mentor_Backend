@@ -32,7 +32,7 @@
  "read": [
   {
    "h": "Cold open",
-   "md": "A ticket from last quarter, closed by an analyst no longer with the university's SOC: *\"Reviewed. Looks like normal admin activity. Closing.\"* The activity was PsExec from an IT subnet to a domain controller. Three weeks later the same credentials staged ransomware. The post-incident review spent two days on one question: what did \"looks like\" mean, and what evidence was it based on? Nobody could answer. The analyst wasn't wrong to consider it plausibly benign: they were wrong to close it *in words that carried no information*."
+   "md": "A ticket from last quarter, closed by an analyst who has since left the SOC: *\"Reviewed. Looks like normal admin activity. Closing.\"* The activity was PsExec from an IT subnet to a domain controller. Three weeks later the same credentials staged ransomware. The post-incident review spent two days on one question: what did \"looks like\" mean, and what evidence was it based on? Nobody could answer. The analyst wasn't wrong to consider it plausibly benign: they were wrong to close it *in words that carried no information*."
   },
   {
    "h": "Why this matters",
@@ -63,7 +63,7 @@
   "id": "V1-L3",
   "title": "Lab 1.3: reclassify the closed tickets",
   "brief": "You reclassify five closed tickets from the Metropolitan Research University tenant, using the evidence and not the closure note. You also name the cost of two wrong labels and write one escalation question.",
-  "dataset": "Written for the platform: five closed tickets in the style of the 25-ticket Metropolitan Research University export",
+  "dataset": "Written for the platform: five closed tickets in the style of the 25-ticket export",
   "artifact": "The reclassification memo",
   "rubric": [
    [
@@ -112,16 +112,16 @@
      {
       "type": "text",
       "title": "How the ticket export reads",
-      "md": "Each closed ticket in the export shows the alert as it fired, the evidence pulled from the logs at the time, and the original closure note exactly as the analyst wrote it. Some closures are right, some use the wrong label and one closed something that should not have been closed. Judge each ticket on its evidence, not on its closure note.\n\n- **Addresses.** The university's internal network is 10.30.0.0/16. Any other address is outside the university. All times are UTC (Z).\n- **`ticket_state`** is Closed on every ticket in the export. It says nothing about the verdict.\n- **`triage_time`** is how much of the triage budget the analyst had used at closure. Budgets for this tenant: High 10 minutes, Medium 15 minutes, Low 20 minutes.\n- **No new logs.** The review works from the export alone. You cannot pull fresh logs, so what each ticket shows is all the evidence there is.\n- **Escalated** means passed up to L2 with the evidence, not closed at L1."
+      "md": "Each closed ticket in the export shows the alert as it fired, the evidence pulled from the logs at the time, and the original closure note exactly as the analyst wrote it. Some closures are right, some use the wrong label and one closed something that should not have been closed. Judge each ticket on its evidence, not on its closure note.\n\n- **Addresses.** The client's internal network is 10.35.0.0/16. Any other address is outside it. All times are UTC (Z).\n- **`ticket_state`** is Closed on every ticket in the export. It says nothing about the verdict.\n- **`triage_time`** is how much of the triage budget the analyst had used at closure. Budgets for this tenant: High 10 minutes, Medium 15 minutes, Low 20 minutes.\n- **No new logs.** The review works from the export alone. You cannot pull fresh logs, so what each ticket shows is all the evidence there is.\n- **Escalated** means passed up to L2 with the evidence, not closed at L1."
      }
     ],
     "fields": [
      {
-      "label": "The university's internal network range",
-      "ans": "10.30.0.0/16",
+      "label": "The client's internal network range",
+      "ans": "10.35.0.0/16",
       "accept": [
-       "10.30.0.0 /16",
-       "10.30.0.0/16."
+       "10.35.0.0 /16",
+       "10.35.0.0/16."
       ]
      },
      {
@@ -153,7 +153,7 @@
       ]
      }
     ],
-    "why": "The note gives the internal network as 10.30.0.0/16, so the 192.0.2.x and 203.0.113.x addresses in the tickets are outside the university. Medium is 15 minutes and High is 10; 20 is the Low figure from the same bullet. No fresh logs can be pulled, so where a ticket's sources could not see, nobody can know. Later steps lean on each of these: whether a source is inside or outside, and whether a budget was used up.",
+    "why": "The note gives the internal network as 10.35.0.0/16, so the 192.0.2.x and 203.0.113.x addresses in the tickets are outside that network. Medium is 15 minutes and High is 10; 20 is the Low figure from the same bullet. No fresh logs can be pulled, so where a ticket's sources could not see, nobody can know. Later steps lean on each of these: whether a source is inside or outside, and whether a budget was used up.",
     "how": {
      "work": "At work, an L1 analyst does this before a closed-ticket review or a quality sample: reads the ground rules first, so every ticket in the batch is judged the same way.",
      "job": "Copy four ground rules from the export note into the four boxes.",
@@ -190,8 +190,8 @@
       "q": "Practise on the note from another export. Copy two facts from it, as the note writes them.",
       "data": {
        "type": "text",
-       "title": "From another export: the library note",
-       "md": "- **Addresses.** The library's own network is 10.52.0.0/16. All times are UTC (Z).\n- **`triage_time`** is the budget used at closure. High 12 minutes, Medium 18 minutes, Low 25 minutes.\n- **No new logs.** The review uses the export alone."
+       "title": "From another export: the training lab note",
+       "md": "- **Addresses.** The training lab's own network is 10.52.0.0/16. All times are UTC (Z).\n- **`triage_time`** is the budget used at closure. High 12 minutes, Medium 18 minutes, Low 25 minutes.\n- **No new logs.** The review uses the export alone."
       },
       "fields": [
        {
@@ -252,9 +252,9 @@
        "severity": "High",
        "time": "2026-07-17T03:15:44Z",
        "source": "SIEM correlation",
-       "host": "MRU-RDS-01",
+       "host": "WAW-RDS-01",
        "user": "it.admin2",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "20 or more failed logons followed by a success from the same source within 10 minutes",
         "source_ip": "203.0.113.77",
@@ -265,7 +265,7 @@
      },
      {
       "type": "table",
-      "title": "MRU-RDS-01 Security log, 03:05-03:16Z",
+      "title": "WAW-RDS-01 Security log, 03:05-03:16Z",
       "h": [
        "Time",
        "Event",
@@ -354,7 +354,7 @@
      ],
      "try": {
       "kind": "verdict",
-      "q": "A practice alert at 07:50Z. The rule says a sign-in came from a country the user has not used before. The raw event shows 198.51.100.9, the exit address of a VPN service the university pays for; a stale lookup table labelled it abroad. Give the verdict it should have had and whether it goes up to L2.",
+      "q": "A practice alert at 07:50Z. The rule says a sign-in came from a country the user has not used before. The raw event shows 198.51.100.9, the exit address of a VPN service the client pays for; a stale lookup table labelled it abroad. Give the verdict it should have had and whether it goes up to L2.",
       "data": {
        "type": "alert",
        "alert": {
@@ -374,8 +374,42 @@
        "verdict": "FP",
        "escalate": false
       },
-      "yes": "The sign-in came from the VPN service the university pays for. The lookup table was wrong, not the user, so the activity the rule describes did not happen. That is a false positive and nobody above L1 needs to act.",
+      "yes": "The sign-in came from the VPN service the client pays for. The lookup table was wrong, not the user, so the activity the rule describes did not happen. That is a false positive and nobody above L1 needs to act.",
       "no": "Compare what the alert claims with the raw event. Ask whether the described activity happened, or whether the data the rule relied on was wrong."
+     }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "03:08",
+     "to": "03:16",
+     "rows": [
+      {
+       "label": "4625 failed logons",
+       "note": "21 account names, 203.0.113.77",
+       "from": "03:09:12",
+       "to": "03:11:40"
+      }
+     ],
+     "marks": {
+      "label": "Other events",
+      "items": [
+       {
+        "at": "03:12:31",
+        "label": "4624 logon",
+        "note": "it.admin2, type 10, 203.0.113.77"
+       },
+       {
+        "at": "03:14:05",
+        "label": "4720 account created",
+        "note": "svc-update2"
+       },
+       {
+        "at": "03:14:22",
+        "label": "4732 group member added",
+        "note": "svc-update2"
+       }
+      ]
      }
     }
    },
@@ -411,9 +445,9 @@
        "severity": "High",
        "time": "2026-07-17T03:15:44Z",
        "source": "SIEM correlation",
-       "host": "MRU-RDS-01",
+       "host": "WAW-RDS-01",
        "user": "it.admin2",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "20 or more failed logons followed by a success from the same source within 10 minutes",
         "source_ip": "203.0.113.77",
@@ -424,7 +458,7 @@
      },
      {
       "type": "table",
-      "title": "MRU-RDS-01 Security log, 03:05-03:16Z",
+      "title": "WAW-RDS-01 Security log, 03:05-03:16Z",
       "h": [
        "Time",
        "Event",
@@ -507,16 +541,16 @@
       "q": "A practice ticket. Tick everything you would cite as evidence in its memo.",
       "data": {
        "type": "log",
-       "title": "LIB-FS-02 Security log, 08:25-08:35Z",
+       "title": "OPS-FS-02 Security log, 08:25-08:35Z",
        "lines": [
-        "08:30:05 4624 logon: j.ruiz from LIB-ADM-02",
+        "08:30:05 4624 logon: j.ruiz from OPS-ADM-02",
         "08:31:40 5145 share: j.ruiz opened Payroll",
         "08:32:10 4663 file read: j.ruiz, payroll-q3.xlsx"
        ]
       },
       "opt": [
        "Payroll data was stolen by j.ruiz at 08:32:10",
-       "j.ruiz logged on to LIB-FS-02 at 08:30:05 from LIB-ADM-02",
+       "j.ruiz logged on to OPS-FS-02 at 08:30:05 from OPS-ADM-02",
        "j.ruiz opened the Payroll share at 08:31:40",
        "j.ruiz read 12 files from the Payroll share by 08:35:00",
        "j.ruiz read payroll-q3.xlsx at 08:32:10"
@@ -568,12 +602,12 @@
        "severity": "Medium",
        "time": "2026-07-14T04:12:30Z",
        "source": "IDS",
-       "host": "10.30.0.0/16 (12 hosts hit)",
+       "host": "10.35.0.0/16 (12 hosts hit)",
        "user": "none",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "One source touching 500 or more ports on 10 or more hosts in 15 minutes",
-        "source_ip": "10.30.8.31",
+        "source_ip": "10.35.8.31",
         "ticket_state": "Closed",
         "triage_time": "3 of 15 minutes"
        }
@@ -581,7 +615,7 @@
      },
      {
       "type": "table",
-      "title": "Firewall and IDS summary for source 10.30.8.31, 03:55-04:30Z (Tuesday)",
+      "title": "Firewall and IDS summary for source 10.35.8.31, 03:55-04:30Z (Tuesday)",
       "h": [
        "Time",
        "Event",
@@ -591,12 +625,12 @@
        [
         "04:10:02",
         "First SYN",
-        "10.30.8.31 to 10.30.4.10, port 1"
+        "10.35.8.31 to 10.35.4.10, port 1"
        ],
        [
         "04:10:02 to 04:25:40",
         "Sweep",
-        "1,024 ports on each of 12 hosts in 10.30.0.0/16"
+        "1,024 ports on each of 12 hosts in 10.35.0.0/16"
        ],
        [
         "04:25:41",
@@ -608,7 +642,7 @@
      {
       "type": "text",
       "title": "Asset inventory and change calendar",
-      "md": "- `10.30.8.31` is MRU-SCAN-01, the vulnerability scanner.\n- Standing change CHG-9005 (owner D. Hall): vulnerability scan, Tuesdays 04:00-06:00Z, source 10.30.8.31, scope 10.30.0.0/16."
+      "md": "- `10.35.8.31` is WAW-SCAN-01, the vulnerability scanner.\n- Standing change CHG-9005 (owner D. Hall): vulnerability scan, Tuesdays 04:00-06:00Z, source 10.35.8.31, scope 10.35.0.0/16."
      },
      {
       "type": "text",
@@ -631,7 +665,7 @@
       "T1046"
      ]
     },
-    "why": "The sweep did happen as described, from MRU-SCAN-01 on a Tuesday inside the 04:00-06:00Z window of CHG-9005 and inside its scope. The rule was right and the activity was authorised, so this is a benign true positive. It would change if the source were any other address, or the same sweep came outside the window or beyond the scope. T1046 is the technique because the sweep counted ports, which is how services are found; Remote System Discovery is about finding hosts, and Scanning IP Blocks is reconnaissance from outside before a break-in, while this source is internal.",
+    "why": "The sweep did happen as described, from WAW-SCAN-01 on a Tuesday inside the 04:00-06:00Z window of CHG-9005 and inside its scope. The rule was right and the activity was authorised, so this is a benign true positive. It would change if the source were any other address, or the same sweep came outside the window or beyond the scope. T1046 is the technique because the sweep counted ports, which is how services are found; Remote System Discovery is about finding hosts, and Scanning IP Blocks is reconnaissance from outside before a break-in, while this source is internal.",
     "how": {
      "work": "At work, an L1 analyst does this whenever a scan alert fires from an internal address: looks the source up in the inventory and holds the day, time and range against the change calendar.",
      "job": "Record the verdict TKT-5012 should have had, an escalation decision and its technique.",
@@ -683,6 +717,35 @@
       },
       "yes": "The copy happened as the rule says, and nothing approves it. A person whose contract has ended is not entitled to that data, so policy would call it forbidden. It is a true positive and goes up to L2 with the evidence.",
       "no": "Check whether both sources show the described activity. Then ask whether any record or person approves it, and whether policy would let this account do it."
+     }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "03:30",
+     "to": "06:30",
+     "rows": [
+      {
+       "label": "Approved scan window",
+       "note": "CHG-9005, Tuesdays",
+       "from": "04:00",
+       "to": "06:00"
+      },
+      {
+       "label": "Sweep from 10.35.8.31",
+       "note": "WAW-SCAN-01",
+       "from": "04:10:02",
+       "to": "04:25:40"
+      }
+     ],
+     "marks": {
+      "label": "The alert",
+      "items": [
+       {
+        "at": "04:12:30",
+        "label": "Port Scan Detected"
+       }
+      ]
      }
     }
    },
@@ -762,7 +825,7 @@
       "data": {
        "type": "text",
        "title": "Practice closure note",
-       "md": "> Informational. No action needed.\n\nEvidence on the ticket: at 23:05Z a contractor account switched off the audit log on the library's student database server. No change record or ticket exists."
+       "md": "> Informational. No action needed.\n\nEvidence on the ticket: at 23:05Z a contractor account switched off the audit log on a student database server. No change record or ticket exists."
       },
       "opt": [
        "Nothing: an informational label is counted and then left alone, so the ticket cost no one anything at all",
@@ -813,9 +876,9 @@
        "severity": "High",
        "time": "2026-07-16T14:20:03Z",
        "source": "EDR",
-       "host": "MRU-FS-03",
+       "host": "WAW-FS-03",
        "user": "l.patel",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "Process creation where the command line contains 'psexec', any case",
         "process": "AcroRd32.exe (PID 5520)",
@@ -826,7 +889,7 @@
      },
      {
       "type": "table",
-      "title": "MRU-FS-03 events, 14:15-14:25Z",
+      "title": "WAW-FS-03 events, 14:15-14:25Z",
       "h": [
        "Time",
        "Event",
@@ -858,7 +921,7 @@
      {
       "type": "text",
       "title": "Change calendar, 2026-07-16",
-      "md": "No change records for MRU-FS-03 or for the patching team on this date."
+      "md": "No change records for WAW-FS-03 or for the patching team on this date."
      },
      {
       "type": "text",
@@ -967,7 +1030,7 @@
     "opt": [
      "The tuner suppresses the rule for the patching team, the broken matching on any command line containing psexec stays in service, and it will hide a real run later",
      "The tuner is sent to repair the rule's logic, which was working, so a sound rule is rewritten and the suppression the patching team needs is never written",
-     "A real PsExec run on MRU-FS-03 was closed without escalation at 14:20Z, so whoever ran it keeps access to the file server and nobody is told to look for them",
+     "A real PsExec run on WAW-FS-03 was closed without escalation at 14:20Z, so whoever ran it keeps access to the file server and nobody is told to look for them",
      "Nothing that matters: the ticket was closed either way, no attack on this host was missed because of the label, and the rule's matching never needs another look"
     ],
     "ans": 0,
@@ -1005,16 +1068,16 @@
       "data": {
        "type": "text",
        "title": "Practice closure note",
-       "md": "> Handled under TKT-7400.\n\nEvidence on the ticket: this alert is a certificate warning for LIB-WEB-03, which expires in 3 days. TKT-7400 was a full disk on LIB-WEB-01, fixed by clearing old logs. No ticket covers LIB-WEB-03's certificate."
+       "md": "> Handled under TKT-7400.\n\nEvidence on the ticket: this alert is a certificate warning for OPS-WEB-03, which expires in 3 days. TKT-7400 was a full disk on OPS-WEB-01, fixed by clearing old logs. No ticket covers OPS-WEB-03's certificate."
       },
       "opt": [
        "Nothing: the closure points at an earlier ticket, so the alert counts as handled and no information is lost",
-       "Later readers were sent to TKT-7400, a disk fault on another server, so LIB-WEB-03's warning had no owner",
-       "The disk on LIB-WEB-01 filled again, because the log clearing done under TKT-7400 was undone by mistake",
+       "Later readers were sent to TKT-7400, a disk fault on another server, so OPS-WEB-03's warning had no owner",
+       "The disk on OPS-WEB-01 filled again, because the log clearing done under TKT-7400 was undone by mistake",
        "The rule that raises certificate warnings was switched off, because the label called the alert a fault in the rule"
       ],
       "key": 1,
-      "yes": "The alert is about LIB-WEB-03, but the label points at a ticket about LIB-WEB-01. Later readers are sent to the wrong server and the warning has no owner. The other options describe harm that nothing on the ticket shows.",
+      "yes": "The alert is about OPS-WEB-03, but the label points at a ticket about OPS-WEB-01. Later readers are sent to the wrong server and the warning has no owner. The other options describe harm that nothing on the ticket shows.",
       "no": "Check which server the alert is about and which server the earlier ticket was about. Then ask what the next reader does on seeing this label."
      }
     }
@@ -1056,9 +1119,9 @@
        "severity": "Medium",
        "time": "2026-07-18T01:35:10Z",
        "source": "DNS analytics",
-       "host": "MRU-LAB-12",
+       "host": "WAW-LAB-12",
        "user": "g.fernandes",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "Domain queried by one host only, first seen in the tenant this week. Written to catch command-and-control over web traffic to a new domain",
         "query": "sync-lab.example resolves to 192.0.2.88",
@@ -1069,7 +1132,7 @@
      },
      {
       "type": "table",
-      "title": "What each source holds for MRU-LAB-12, 01:00-02:00Z",
+      "title": "What each source holds for WAW-LAB-12, 01:00-02:00Z",
       "h": [
        "Source",
        "Result"
@@ -1077,7 +1140,7 @@
       "r": [
        [
         "DNS log",
-        "01:35:10 query for sync-lab.example from MRU-LAB-12 (10.30.12.12), answer 192.0.2.88. First query for this name in the tenant."
+        "01:35:10 query for sync-lab.example from WAW-LAB-12 (10.35.12.12), answer 192.0.2.88. First query for this name in the tenant."
        ],
        [
         "Proxy log",
@@ -1085,7 +1148,7 @@
        ],
        [
         "Endpoint (EDR)",
-        "No agent on MRU-LAB-12: lab machines are exempt from the EDR rollout."
+        "No agent on WAW-LAB-12: lab machines are exempt from the EDR rollout."
        ],
        [
         "Firewall",
@@ -1133,7 +1196,7 @@
       },
       {
        "k": "example",
-       "x": "Invented row from another table: '22:10:05 query for pkg-mirror.example from LIB-PC-04, answer 192.0.2.15'.\nWrite what the row states: time, host, name and answer. Add nothing about what it might mean.\nDo the same for every row of the real table before you choose."
+       "x": "Invented row from another table: '22:10:05 query for pkg-mirror.example from OPS-PC-04, answer 192.0.2.15'.\nWrite what the row states: time, host, name and answer. Add nothing about what it might mean.\nDo the same for every row of the real table before you choose."
       },
       {
        "k": "you",
@@ -1142,7 +1205,7 @@
      ],
      "try": {
       "kind": "verdict",
-      "q": "A practice alert at 10:12Z. A staff member in the library staff group entered a password on a look-alike page at awareness.example. The awareness team's sign-off, from named owner P. Holm, lists that page, the 10:00 to 11:00Z slot and that group. Give the verdict it should have had and whether it goes up to L2.",
+      "q": "A practice alert at 10:12Z. A staff member in the support staff group entered a password on a look-alike page at awareness.example. The awareness team's sign-off, from named owner P. Holm, lists that page, the 10:00 to 11:00Z slot and that group. Give the verdict it should have had and whether it goes up to L2.",
       "data": {
        "type": "alert",
        "alert": {
@@ -1172,7 +1235,7 @@
     "kind": "write",
     "pts": 10,
     "min_words": 30,
-    "t": "Write the escalation note for TKT-5014, about MRU-LAB-12 and sync-lab.example. Say which of the sources you checked (DNS, proxy, endpoint, firewall) could not answer and why, then ask the one specific question you need answered, ending in a question mark, and say which record might answer it. If you think it should not be escalated, say so and why.",
+    "t": "Write the escalation note for TKT-5014, about WAW-LAB-12 and sync-lab.example. Say which of the sources you checked (DNS, proxy, endpoint, firewall) could not answer and why, then ask the one specific question you need answered, ending in a question mark, and say which record might answer it. If you think it should not be escalated, say so and why.",
     "o": "The note asks one question that a named team could answer from a named source.",
     "help": {
      "why": "Escalating without a question routes your confusion. Escalating with one routes your analysis.",
@@ -1205,9 +1268,9 @@
        "severity": "Medium",
        "time": "2026-07-18T01:35:10Z",
        "source": "DNS analytics",
-       "host": "MRU-LAB-12",
+       "host": "WAW-LAB-12",
        "user": "g.fernandes",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "Domain queried by one host only, first seen in the tenant this week. Written to catch command-and-control over web traffic to a new domain",
         "query": "sync-lab.example resolves to 192.0.2.88",
@@ -1218,7 +1281,7 @@
      },
      {
       "type": "table",
-      "title": "What each source holds for MRU-LAB-12, 01:00-02:00Z",
+      "title": "What each source holds for WAW-LAB-12, 01:00-02:00Z",
       "h": [
        "Source",
        "Result"
@@ -1226,7 +1289,7 @@
       "r": [
        [
         "DNS log",
-        "01:35:10 query for sync-lab.example from MRU-LAB-12 (10.30.12.12), answer 192.0.2.88. First query for this name in the tenant."
+        "01:35:10 query for sync-lab.example from WAW-LAB-12 (10.35.12.12), answer 192.0.2.88. First query for this name in the tenant."
        ],
        [
         "Proxy log",
@@ -1234,7 +1297,7 @@
        ],
        [
         "Endpoint (EDR)",
-        "No agent on MRU-LAB-12: lab machines are exempt from the EDR rollout."
+        "No agent on WAW-LAB-12: lab machines are exempt from the EDR rollout."
        ],
        [
         "Firewall",
@@ -1245,7 +1308,7 @@
     ],
     "must": [
      [
-      "MRU-LAB-12"
+      "WAW-LAB-12"
      ],
      [
       "sync-lab"
@@ -1276,7 +1339,7 @@
       "?"
      ]
     ],
-    "model": "Escalating TKT-5014 as indeterminate. MRU-LAB-12 queried sync-lab[.]example (192.0.2.88) at 01:35:10Z, the first time in the tenant. I cannot tell whether MRU-LAB-12 made an outbound connection to 192.0.2.88 afterwards: the proxy has no lines between 01:00 and 02:00, the host has no EDR agent and the lab firewall does not log connections. Question: can the network team pull flow data for the lab VLAN for 01:35-02:00Z to show whether MRU-LAB-12 connected to 192.0.2.88?",
+    "model": "Escalating TKT-5014 as indeterminate. WAW-LAB-12 queried sync-lab[.]example (192.0.2.88) at 01:35:10Z, the first time in the tenant. I cannot tell whether WAW-LAB-12 made an outbound connection to 192.0.2.88 afterwards: the proxy has no lines between 01:00 and 02:00, the host has no EDR agent and the lab firewall does not log connections. Question: can the network team pull flow data for the lab VLAN for 01:35-02:00Z to show whether WAW-LAB-12 connected to 192.0.2.88?",
     "how": {
      "work": "At work, an L1 analyst does this when a ticket goes up to L2 unresolved: writes the one question that would settle it, so L2 starts from the analysis and not from zero.",
      "job": "Write the escalation note for TKT-5014, ending in one specific question.",
@@ -1371,9 +1434,9 @@
        "severity": "Medium",
        "time": "2026-07-22T21:10:48Z",
        "source": "EDR",
-       "host": "MRU-LIB-05",
+       "host": "WAW-PRN-05",
        "user": "svc-printmgmt",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "A scheduled task created by a service account outside business hours",
         "task": "PrintSpoolerCleanup",
@@ -1384,7 +1447,7 @@
      },
      {
       "type": "table",
-      "title": "MRU-LIB-05 events, 21:05-21:15Z",
+      "title": "WAW-PRN-05 events, 21:05-21:15Z",
       "h": [
        "Time",
        "Event",
@@ -1394,7 +1457,7 @@
        [
         "21:08:30",
         "Security 4624 logon",
-        "svc-printmgmt, logon type 3, source MRU-IT-JUMP-01 (10.30.6.21)"
+        "svc-printmgmt, logon type 3, source WAW-IT-JUMP-01 (10.35.6.21)"
        ],
        [
         "21:10:48",
@@ -1411,7 +1474,7 @@
      {
       "type": "text",
       "title": "Change record CHG-9102",
-      "md": "**CHG-9102** (approved, owner R. Okonkwo): library print server migration. Window 2026-07-22 21:00-23:00Z. Scope MRU-LIB-05 to MRU-LIB-08. Account `svc-printmgmt` from MRU-IT-JUMP-01. Includes creating the task `PrintSpoolerCleanup`."
+      "md": "**CHG-9102** (approved, owner R. Okonkwo): print server migration. Window 2026-07-22 21:00-23:00Z. Scope WAW-PRN-05 to WAW-PRN-08. Account `svc-printmgmt` from WAW-IT-JUMP-01. Includes creating the task `PrintSpoolerCleanup`."
      },
      {
       "type": "text",
@@ -1434,7 +1497,7 @@
       "T1053.005"
      ]
     },
-    "why": "The task was created exactly as the alert says, and the host, account, source host, time and task name all match CHG-9102, which also lists the task. The script's hash is on the approved script list. That is a benign true positive. It would change if the task were created outside 21:00-23:00Z, on a host outside MRU-LIB-05 to MRU-LIB-08, or with a different script. Valid Accounts is not ticked: the service account was used by its owners under the change, and the alert is about the task.",
+    "why": "The task was created exactly as the alert says, and the host, account, source host, time and task name all match CHG-9102, which also lists the task. The script's hash is on the approved script list. That is a benign true positive. It would change if the task were created outside 21:00-23:00Z, on a host outside WAW-PRN-05 to WAW-PRN-08, or with a different script. Valid Accounts is not ticked: the service account was used by its owners under the change, and the alert is about the task.",
     "how": {
      "work": "At work, an L1 analyst does this whenever admin activity on a server trips a rule: matches the event to the change record one value at a time, because a note saying it looked normal proves nothing.",
      "job": "Record the verdict TKT-5015 should have had, an escalation decision and its technique.",
@@ -1473,7 +1536,7 @@
         "severity": "Low",
         "time": "2026-08-08T10:12:44Z",
         "source": "SIEM correlation",
-        "host": "LIB-FS-02",
+        "host": "OPS-FS-02",
         "user": "administrator",
         "fields": {
          "rule": "Logon by the account named administrator"
@@ -1527,9 +1590,9 @@
        "severity": "Medium",
        "time": "2026-07-22T21:10:48Z",
        "source": "EDR",
-       "host": "MRU-LIB-05",
+       "host": "WAW-PRN-05",
        "user": "svc-printmgmt",
-       "tenant": "metro-uni",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "rule": "A scheduled task created by a service account outside business hours",
         "task": "PrintSpoolerCleanup",
@@ -1540,7 +1603,7 @@
      },
      {
       "type": "table",
-      "title": "MRU-LIB-05 events, 21:05-21:15Z",
+      "title": "WAW-PRN-05 events, 21:05-21:15Z",
       "h": [
        "Time",
        "Event",
@@ -1550,7 +1613,7 @@
        [
         "21:08:30",
         "Security 4624 logon",
-        "svc-printmgmt, logon type 3, source MRU-IT-JUMP-01 (10.30.6.21)"
+        "svc-printmgmt, logon type 3, source WAW-IT-JUMP-01 (10.35.6.21)"
        ],
        [
         "21:10:48",
@@ -1567,7 +1630,7 @@
      {
       "type": "text",
       "title": "Change record CHG-9102",
-      "md": "**CHG-9102** (approved, owner R. Okonkwo): library print server migration. Window 2026-07-22 21:00-23:00Z. Scope MRU-LIB-05 to MRU-LIB-08. Account `svc-printmgmt` from MRU-IT-JUMP-01. Includes creating the task `PrintSpoolerCleanup`."
+      "md": "**CHG-9102** (approved, owner R. Okonkwo): print server migration. Window 2026-07-22 21:00-23:00Z. Scope WAW-PRN-05 to WAW-PRN-08. Account `svc-printmgmt` from WAW-IT-JUMP-01. Includes creating the task `PrintSpoolerCleanup`."
      },
      {
       "type": "text",
@@ -1584,7 +1647,7 @@
       "CHG-9102"
      ],
      [
-      "MRU-LIB-05"
+      "WAW-PRN-05"
      ],
      [
       "svc-printmgmt"
@@ -1605,7 +1668,7 @@
       "hours"
      ]
     ],
-    "model": "Benign true positive, high confidence. svc-printmgmt created the task PrintSpoolerCleanup on MRU-LIB-05 at 21:10:48Z from MRU-IT-JUMP-01, inside the 21:00-23:00Z window of change CHG-9102 (owner R. Okonkwo, scope MRU-LIB-05 to MRU-LIB-08), which lists the task. The hash of spool_cleanup.bat is on the approved script list. It would change if the task were created outside the window, on a host outside the scope or with a different script. Tuning: suppress this rule when account, source host and window all match an approved change record; do not suppress on the account alone.",
+    "model": "Benign true positive, high confidence. svc-printmgmt created the task PrintSpoolerCleanup on WAW-PRN-05 at 21:10:48Z from WAW-IT-JUMP-01, inside the 21:00-23:00Z window of change CHG-9102 (owner R. Okonkwo, scope WAW-PRN-05 to WAW-PRN-08), which lists the task. The hash of spool_cleanup.bat is on the approved script list. It would change if the task were created outside the window, on a host outside the scope or with a different script. Tuning: suppress this rule when account, source host and window all match an approved change record; do not suppress on the account alone.",
     "how": {
      "work": "At work, an L1 analyst does this on every closure that is not an escalation: writes it so that a stranger reading months later knows what happened, why it was safe and what would make it unsafe.",
      "job": "Write the paragraph that replaces the closure: verdict, cited facts, what would reverse it and a note for the rule's owner.",
@@ -1641,10 +1704,10 @@
       "kind": "pick",
       "q": "A practice ticket: two VPN sign-ins for one account, seven minutes apart, from two places. Which sample closure does what this step asks: verdict in the table's words, cited facts, what would reverse it, and an instruction for the rule's owner?",
       "opt": [
-       "True positive, medium confidence. d.lang's VPN account signed in from the library at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert.",
-       "True positive, medium confidence. d.lang's VPN account signed in from the library at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. The second sign-in is treated as hostile and the account is reset today. Next for the rule's owner: show each user's last sign-in place on the alert, so the first reader can compare.",
+       "True positive, medium confidence. d.lang's VPN account signed in from the office at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert.",
+       "True positive, medium confidence. d.lang's VPN account signed in from the office at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. The second sign-in is treated as hostile and the account is reset today. Next for the rule's owner: show each user's last sign-in place on the alert, so the first reader can compare.",
        "True positive, medium confidence. d.lang's VPN account signed in twice, a few minutes apart, from two different places, and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert.",
-       "Worth a closer look. d.lang's VPN account signed in from the library at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert, so the first reader can compare."
+       "Worth a closer look. d.lang's VPN account signed in from the office at 09:02Z and from 203.0.113.58 at 09:09Z (ticket TKT-9212), and d.lang says only one was theirs. A record that the second sign-in was theirs, such as a registered second device, would reverse this. Next for the rule's owner: show each user's last sign-in place on the alert, so the first reader can compare."
       ],
       "key": 0,
       "yes": "It uses the verdict's words, cites the account, times, address and ticket, says what would reverse it and gives the rule's owner a specific next step. Each other line is missing one of those parts.",
@@ -1666,7 +1729,7 @@
   ]
  },
  "task": {
-  "title": "Reclassify five closed university tickets from their evidence",
+  "title": "Reclassify five closed tickets from their evidence",
   "obj": "Five closed tickets from Metropolitan Research University each carry the verdict their evidence supports, in exact verdict language, with the cost of two wrong labels named and one escalation question written.",
   "owner": "SOC Manager",
   "hrs": 1.25,
@@ -1746,8 +1809,10 @@
   "Guide content (batch 3, 22 Dec 2026): every step rewritten in the points, chips, job and practice-item shape. Practice verdicts vary across the five reclassification steps (FP, IND, BTP, TP, FP) and none repeats its own step's verdict. No person has reviewed it.",
   "Guide content (batch 3, round 1 fixes, 22 Dec 2026): cards of steps 6, 7, 8, 10 and 11 rewritten so they point at the fields without naming the mismatch, the source categories, the unresolved label or the model tuning rule; 'Practise on' in step 1. No person has reviewed it.",
   "Guide content (batch 3, round 2 fixes, 22 Dec 2026): practice verdicts of steps 2, 4, 6, 8 and 10 are FP, TP, TP, BTP and FP on other cases (a stale lookup, a leaver's copy, a macro that starts a shell, an approved look-alike page, a wrong parser column); cards of steps 3, 5, 6, 7, 8, 9, 10 and 11 rewritten so they show the order of reading, a layout with labels or a test, and no model line; practices of steps 5, 7, 9 and 11 rebuilt. No person has reviewed it.",
-  "Guide pass on V1-C03 (23 Dec 2026). Facts: the PsExec log row now reads Security 4697 service install (7045 is a System log event); spool_cleanup.bat no longer claims a code signature, only a hash on the approved script list, in the evidence, the key's explanation and the model answer of steps 10 and 11; the DNS log row for MRU-LAB-12 is no longer defanged (the alert field and the ticket text still are). Guide: removed answer pointers and walk-through wording from the third hints and the cards of every step, removed the lists of checked facts from the check cards of steps 9 and 11, rewrote the worked examples of steps 1, 2, 4, 6, 7 on other material, rebuilt the practice items of steps 3, 5, 7, 9 and 11 so the right option is not the longest or the only specific one, made the step 2 practice address a named outside provider, and replaced the step 7 practice with a case on another host. No key, point, id or step order changed. Written by an AI model and not reviewed by a person.",
+  "Guide pass on V1-C03 (23 Dec 2026). Facts: the PsExec log row now reads Security 4697 service install (7045 is a System log event); spool_cleanup.bat no longer claims a code signature, only a hash on the approved script list, in the evidence, the key's explanation and the model answer of steps 10 and 11; the DNS log row for WAW-LAB-12 is no longer defanged (the alert field and the ticket text still are). Guide: removed answer pointers and walk-through wording from the third hints and the cards of every step, removed the lists of checked facts from the check cards of steps 9 and 11, rewrote the worked examples of steps 1, 2, 4, 6, 7 on other material, rebuilt the practice items of steps 3, 5, 7, 9 and 11 so the right option is not the longest or the only specific one, made the step 2 practice address a named outside provider, and replaced the step 7 practice with a case on another host. No key, point, id or step order changed. Written by an AI model and not reviewed by a person.",
   "Repair round (23 Dec 2026): TKT-5013 (step 6) and TKT-5014 (step 8) now key no technique, because no row shows the behaviour; every technique line in the chapter says to tick one only for a behaviour a row shows (same rule as V1-C11 step 6). Step 3 options reordered so the cited rows are spread through the list. Step 7 wrong options rewritten to the right option's length and specificity, and step 8's help and work line no longer state that silence from blind sources is no answer. The alert fields now show sync-lab.example plain; only the analyst notes defang.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "Two-organisation pass (24 Dec 2026): the task is now shown under the learner's own education client (orgs/V1-C03.json). Wording true for both: 'the university' is 'the client', the library print servers are print servers (MRU-LIB-05 to 08 are WAW-PRN-05 to 08), the cold open names no organisation, and the library is gone from the practice items. The internal range is the client card's own (10.30.x is now 10.35.x) and the tenant label is the card's. No key, option order, points, step or external address changed.",
+  "Review fixes, 24 Dec 2026: hosts take the head office site code (WAW-, were MRU-), as in every other task at this client."
  ]
 }

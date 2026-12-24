@@ -25,6 +25,7 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import sqlite3
 import time
 from typing import Any
@@ -45,7 +46,13 @@ db.migrate()  # at import, not in a startup hook: the schema is right before the
 # The route map is not for the public: /docs and /openapi.json exist only where DOCS_ENABLED says (off in production).
 app = FastAPI(title="SOC Mentor", redoc_url=None, **({} if settings.docs_enabled else {"docs_url": None, "openapi_url": None}))
 
-MAX_BODY, MAX_BODY_FEEDBACK = 100_000, 4_000_000  # bytes; a problem report may carry a screenshot
+MAX_BODY, MAX_BODY_QUEUE, MAX_BODY_FEEDBACK = 100_000, 300_000, 4_000_000  # bytes; a queue part carries up to 200 KB of tickets, a problem report a screenshot
+
+
+def max_body(method: str, path: str) -> int:
+    if path == "/me/feedback":
+        return MAX_BODY_FEEDBACK
+    return MAX_BODY_QUEUE if method == "POST" and re.fullmatch(r"/me/queues/[^/]+/(draft|submit)", path) else MAX_BODY
 
 
 @app.exception_handler(RequestValidationError)
@@ -66,7 +73,7 @@ async def safety(request: Request, call_next):
     URL and ignore Authorization, so GET /me/certificates would otherwise be one learner's page served to the next.
     ponytail: the size check trusts Content-Length; a chunked upload is bounded by the proxy in front (set one there)."""
     length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > (MAX_BODY_FEEDBACK if request.url.path == "/me/feedback" else MAX_BODY):
+    if length.isdigit() and int(length) > max_body(request.method, request.url.path):
         response = JSONResponse(status_code=413, content={"detail": "That request is too large."})
     else:
         response = await call_next(request)
@@ -160,7 +167,7 @@ def _task(chapter: str, user: dict, con: sqlite3.Connection) -> tuple[dict, dict
 def get_programme(user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
     """Every chapter in order, without its reading or lab data, with the learner's task state. `yours` is "A" or "B"
     on a task shown at the learner's own enterprise or education client, and null on every other. `extra` is true on an
-    optional AI practice task (docs/TASKS.md section 9)."""
+    extra practice task (docs/TASKS.md section 9; none today)."""
     c, r, ids = soc.content(), programme.rows(con, user["id"]), soc.task_ids()
     locked = programme.gate(user, r)
     out = []
@@ -334,13 +341,15 @@ def get_rules(user: dict = Depends(current_user)) -> dict:
     if _RULES is None:
         import yaml
 
-        _RULES = []
+        # Built aside, then set in one go: two first requests at once used to fill the same list, so every rule was there twice.
+        rules = []
         for f in sorted(settings.rules_dir.rglob("*.yml")):
             raw = f.read_text(encoding="utf-8")
             y = yaml.safe_load(raw) or {}
-            _RULES.append({"file": f.relative_to(settings.rules_dir).as_posix(), "category": f.parent.name, "raw": raw,
-                           "tested": (settings.rules_dir.parent / "tests" / "true_positive" / f"{f.stem}.jsonl").exists(),
-                           "falsepositives": [str(x) for x in y.get("falsepositives") or []],
-                           "tags": [str(t) for t in y.get("tags") or []], "logsource": y.get("logsource") or {},
-                           **{k: str(y.get(k) or "") for k in ("title", "id", "status", "description", "level", "author")}})
+            rules.append({"file": f.relative_to(settings.rules_dir).as_posix(), "category": f.parent.name, "raw": raw,
+                          "tested": (settings.rules_dir.parent / "tests" / "true_positive" / f"{f.stem}.jsonl").exists(),
+                          "falsepositives": [str(x) for x in y.get("falsepositives") or []],
+                          "tags": [str(t) for t in y.get("tags") or []], "logsource": y.get("logsource") or {},
+                          **{k: str(y.get(k) or "") for k in ("title", "id", "status", "description", "level", "author")}})
+        _RULES = rules
     return {"rules": _RULES}

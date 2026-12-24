@@ -5,7 +5,7 @@
   "tier": "soc100",
   "week": 3,
   "title": "Identity: Why \"The Account\" Is Not \"The Person\"",
-  "tenant": "GlobalConnect Customer Solutions",
+  "tenant": "Metropolitan Research University",
   "mentor": "Communications Coach, Collaborative Coach",
   "attack": [
     "T1078",
@@ -16,7 +16,7 @@
   "read": [
     {
       "h": "Cold open",
-      "md": "At 02:40, `s.mendez` logs into the payroll application from Warsaw. Sofia Mendez is asleep in Manila; her phone shows a stack of MFA prompts she says she never approved, except the last one, which she tapped \"so they would stop.\"\n\nNothing was hacked, in the Hollywood sense. A password was reused, a human was worn down, and a system did exactly what it was told. Modern intrusions walk in through identity; this chapter gives you the vocabulary to see it."
+      "md": "At 02:40, `s.mendez` logs into the payroll application from Bucharest. Sofia Mendez is asleep in Nairobi; her phone shows a stack of MFA prompts she says she never approved, except the last one, which she tapped \"so they would stop.\"\n\nNothing was hacked, in the Hollywood sense. A password was reused, a human was worn down, and a system did exactly what it was told. Modern intrusions walk in through identity; this chapter gives you the vocabulary to see it."
     },
     {
       "h": "Why this matters",
@@ -24,11 +24,11 @@
     },
     {
       "h": "Concepts",
-      "md": "**Directories.** On-prem: **Active Directory**: domains, computers, users, groups; authentication via Kerberos (tickets) or NTLM (legacy). Cloud: **Entra ID** (and Okta, Google Workspace): OAuth/OIDC tokens, SAML federation, conditional access. Most estates are hybrid, synced by Entra Connect, which means one stolen on-prem credential can become a cloud session and vice versa.\n\n**Accounts come in kinds**, and triage differs per kind: human users, privileged/admin accounts, **service accounts** (non-human, password rarely rotates, behaviour should be metronomic, which makes anomalies gorgeous signal), and machine identities/app registrations (an \"application\" can hold permissions and log in with no human at all).\n\n**Sessions and tokens.** After authentication you hold a token/ticket/cookie that *is* your identity for hours or days. Consequences an L1 must internalise: a stolen token **bypasses password and MFA entirely** (T1550); resetting a password does **not** kill existing sessions: revocation does; tokens replayed from new geography make sign-in logs look \"impossible.\"\n\n**MFA and its failure modes.** Push fatigue (bombing until a tap), SIM swap for SMS codes, adversary-in-the-middle phishing pages that proxy the real login and steal the *session* (MFA \"passed\", session stolen anyway), and legacy protocols (IMAP/SMTP basic auth) that skip MFA entirely. Microsoft 365 has switched basic authentication off for almost all tenants since late 2022, so a tenant that still shows these sign-ins has an exception for an old device or app; the logs then show them being tried.\n\n**The identity chain.** Every sign-in event should be read as a chain: **person? → account → credential used → MFA method & result → device (compliant? known?) → network/geo → application → session issued**. Verdict quality is a function of how many links you actually check."
+      "md": "**Directories.** On-prem: **Active Directory**: domains, computers, users, groups; authentication via Kerberos (tickets) or NTLM (legacy). Cloud: **Entra ID** (and Okta, Google Workspace): OAuth/OIDC tokens, SAML federation, conditional access. Most estates are hybrid, synced by Entra Connect, which means one stolen on-prem credential can become a cloud session and vice versa.\n\n**Accounts come in kinds**, and triage differs per kind: human users, privileged/admin accounts, **service accounts** (non-human, password rarely rotates, behaviour should be metronomic, which makes anomalies gorgeous signal), and machine identities/app registrations (an \"application\" can hold permissions and log in with no human at all).\n\n**Sessions and tokens.** After authentication you hold a token/ticket/cookie that *is* your identity for hours or days. Consequences an L1 must internalise: a stolen token **bypasses password and MFA entirely** (T1550); resetting a password does **not** kill existing sessions: revocation does; tokens replayed from new geography make sign-in logs look \"impossible.\"\n\n**MFA and its failure modes.** Push fatigue (bombing until a tap), SIM swap for SMS codes, adversary-in-the-middle phishing pages that proxy the real login and steal the *session* (MFA \"passed\", session stolen anyway), and legacy protocols (IMAP/SMTP basic auth) that skip MFA entirely. Microsoft 365 has switched basic authentication off for almost all tenants since late 2022, so an organisation that still shows these sign-ins keeps an old mail server for a few devices or apps; the logs then show them being tried.\n\n**The identity chain.** Every sign-in event should be read as a chain: **person? → account → credential used → MFA method & result → device (compliant? known?) → network/geo → application → session issued**. Verdict quality is a function of how many links you actually check."
     },
     {
       "h": "Worked example",
-      "md": "One Entra sign-in record, read as the chain:\n\n```\nuserPrincipalName: l.navarro@globalconnect.com resultType: 0 (success)\nappDisplayName: Teams ipAddress: 198.18.x.x (JP)\nclientAppUsed: Browser mfaDetail: OATH verification code accepted\ndeviceDetail: {browser: Edge 126, OS: Windows 11, isCompliant: true, deviceId: d-4t18}\nriskState: none riskEventTypes: []\n```\n\nChain reading: account l.navarro · credential = valid password (a sign-in cannot succeed without it) · MFA = one-time code from her authenticator app, accepted · device = her own enrolled, compliant laptop · geo = Japan vs Manila baseline, the one odd link · app = Teams (low value). Verdict shape: probably benign, but the country is unexplained until her manager confirms the travel, so ask before you close it."
+      "md": "One invented sign-in record, laid out as Microsoft Entra ID writes it and read as the chain:\n\n```\nuserPrincipalName: l.navarro@example.com resultType: 0 (success)\nappDisplayName: Teams ipAddress: 198.18.x.x (JP)\nclientAppUsed: Browser mfaDetail: OATH verification code accepted\ndeviceDetail: {browser: Edge 126, OS: Windows 11, isCompliant: true, deviceId: d-4t18}\nriskState: none riskEventTypes: []\n```\n\nChain reading: account l.navarro · credential = valid password (a sign-in cannot succeed without it) · MFA = one-time code from her authenticator app, accepted · device = her own enrolled, compliant laptop · geo = Japan against a Spain baseline, the one odd link · app = Teams (low value). Verdict shape: probably benign, but the country is unexplained until her manager confirms the travel, so ask before you close it."
     },
     {
       "h": "Common failure modes",
@@ -48,9 +48,9 @@
     "obj": "The compromise, the harmless flagged sign-in and the quiet campaign in twelve sign-in events are each identified with evidence, and the containment for the compromised account is chosen.",
     "owner": "Shift Lead",
     "hrs": 1.5,
-    "skill": "Reading Entra sign-in logs as an identity chain to tell a real account compromise from a harmless flag.",
+    "skill": "Reading cloud sign-in logs as an identity chain to tell a real account compromise from a harmless flag.",
     "card": {
-      "do": "You get twelve Entra sign-in events for five GlobalConnect users. You will read the risky payroll sign-in link by link and give a verdict on its alert. Then you will find the flagged event that is harmless and say what clears it, find the quiet campaign, and choose how to contain the compromised account.",
+      "do": "You get twelve cloud sign-in events for five Metropolitan users. You will read the risky payroll sign-in link by link and give a verdict on its alert. Then you will find the flagged event that is harmless and say what clears it, find the quiet campaign, and choose how to contain the compromised account.",
       "read": "Concepts (sessions and tokens, MFA and its failure modes, the identity chain), the Worked example and Common failure modes. In the lab: the user baseline, the network notes, the sign-in table and alert ALR-0601.",
       "deliver": "An identity-chain analysis: the verdict, the cleared event, the campaign and the containment decision."
     },
@@ -94,7 +94,7 @@
     "msg": {
       "at": 4,
       "role": "Client IT Manager",
-      "text": "GlobalConnect IT here. I read your note on the payroll sign-in. Our log shows the MFA prompt was answered on her own phone, and she confirms she tapped it herself. So it was her and MFA did its job. Will you close it as a false alarm, so the calls from payroll stop?",
+      "text": "Metropolitan IT here. I read your note on the payroll sign-in. Our log shows the MFA prompt was answered on her own phone, and she confirms she tapped it herself. So it was her and MFA did its job. Will you close it as a false alarm, so the calls from payroll stop?",
       "opt": [
         "Agreed. A prompt answered on her own phone means she was the one signing in, so I will close it as a false alarm.",
         "No. A tap after a run of ignored prompts is what fatigue looks like, and the sign-in does not match her. It stays open.",
@@ -114,8 +114,8 @@
   "lab": {
     "id": "V0-L6",
     "title": "Lab 0.6: read the sign-ins as chains",
-    "brief": "You will read twelve Entra sign-in events for five users and find the MFA-fatigue compromise, the harmless impossible-travel event and the legacy-auth spray. You finish with a verdict and a containment decision.",
-    "dataset": "Written for the platform, modelled on globalconnect-signins.json (Entra sign-ins, 5 users)",
+    "brief": "You will read twelve cloud sign-in events for five users and find the MFA-fatigue compromise, the harmless impossible-travel event and the legacy-auth spray. You finish with a verdict and a containment decision.",
+    "dataset": "Written for the platform, modelled on a cloud sign-in export (metropolitan-signins.json, 5 users)",
     "artifact": "Your identity-chain analysis",
     "rubric": [
       [
@@ -154,44 +154,44 @@
             "r": [
               [
                 "s.mendez",
-                "Philippines",
+                "Kenya",
                 "d-5c12",
-                "Payroll SaaS, Outlook on the web"
+                "Payroll SaaS, Webmail"
               ],
               [
                 "r.cruz",
-                "Philippines",
+                "Kenya",
                 "d-7f31",
-                "Outlook on the web, Teams"
+                "Webmail, Team chat"
               ],
               [
                 "a.reyes",
-                "Philippines",
+                "Kenya",
                 "d-3a90",
-                "Teams, Outlook on the web"
+                "Team chat, Webmail"
               ],
               [
                 "j.tan",
-                "Philippines",
+                "Kenya",
                 "d-2e88",
-                "Outlook on the web"
+                "Webmail"
               ],
               [
                 "m.santos",
-                "Philippines",
+                "Kenya",
                 "d-6b04",
-                "Outlook on the web, Payroll SaaS"
+                "Webmail, Payroll SaaS"
               ]
             ]
           },
           {
             "type": "text",
             "title": "Network notes",
-            "md": "Company VPN exit points: 192.0.2.45 (Amsterdam). Office and home broadband in Manila fall in 203.0.113.0/24. No staff are known to be travelling this week."
+            "md": "Company VPN exit points: 192.0.2.45 (Boston). Office and home broadband in Nairobi fall in 203.0.113.0/24. No staff are known to be travelling this week."
           },
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -210,7 +210,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -222,7 +222,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -234,7 +234,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -246,7 +246,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -258,67 +258,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -329,8 +329,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -341,13 +341,13 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           }
@@ -390,15 +390,15 @@
             "label": "Company VPN exit address",
             "ans": "192.0.2.45",
             "accept": [
-              "192.0.2.45 (Amsterdam)",
-              "192.0.2.45 Amsterdam",
-              "192.0.2.45, Amsterdam",
-              "192.0.2.45 (NL)",
+              "192.0.2.45 (Boston)",
+              "192.0.2.45 Boston",
+              "192.0.2.45, Boston",
+              "192.0.2.45 (US)",
               "192.0.2.45/32"
             ]
           },
           {
-            "label": "Address range of office and home broadband in Manila",
+            "label": "Address range of office and home broadband in Nairobi",
             "ans": "203.0.113.0/24",
             "accept": [
               "203.0.113.0 /24",
@@ -432,14 +432,14 @@
             ]
           }
         ],
-        "why": "s.mendez is enrolled on d-5c12; d-7f31 is the next row down, r.cruz's machine. The VPN exit is 192.0.2.45; 198.51.100.64 and 198.51.100.99 are in no note, so they are not the company's. Manila lines sit in 203.0.113.0/24, which is why events 10 and 11 look ordinary. Only events 5 and 12 carry a risk flag: events 1 to 4 and 6 to 9 failed, but a failure in the Result column is not a flag. Every later step measures a sign-in against these facts, so one taken from the wrong row becomes a wrong verdict.",
+        "why": "s.mendez is enrolled on d-5c12; d-7f31 is the next row down, r.cruz's machine. The VPN exit is 192.0.2.45; 198.51.100.64 and 198.51.100.99 are in no note, so they are not the company's. Nairobi lines sit in 203.0.113.0/24, which is why events 10 and 11 look ordinary. Only events 5 and 12 carry a risk flag: events 1 to 4 and 6 to 9 failed, but a failure in the Result column is not a flag. Every later step measures a sign-in against these facts, so one taken from the wrong row becomes a wrong verdict.",
         "how": {
           "work": "At work, an L1 analyst does this before judging any sign-in alert for a client: looks up what is normal for the users involved and which addresses are the client's own.",
           "job": "Copy four standing facts from the baseline, the network notes and the events, each as the screen writes it.",
           "cards": [
             {
               "k": "do",
-              "x": "You will pull four facts out of three places: the `Baseline for these users`, the `Network notes` and the `globalconnect-signins excerpt`.\nEach box asks for one value from one place.\nLater steps measure every sign-in against these facts."
+              "x": "You will pull four facts out of three places: the `Baseline for these users`, the `Network notes` and the `metropolitan-signins excerpt`.\nEach box asks for one value from one place.\nLater steps measure every sign-in against these facts."
             },
             {
               "k": "where",
@@ -470,7 +470,7 @@
             "data": {
               "type": "text",
               "title": "Practice notes",
-              "md": "Baseline: l.ocampo, home country Singapore, enrolled device d-9x01. d.villar, Singapore, enrolled device d-4k22.\n\nNetwork notes: company VPN exit 192.0.2.201 (Frankfurt). Head office and home broadband fall in 198.51.100.0/24.\n\nSign-in events: only events 3 and 8 carry an atRisk flag in the last column."
+              "md": "Baseline: l.ocampo, home country Singapore, enrolled device d-9x01. d.villar, Singapore, enrolled device d-4k22.\n\nNetwork notes: company VPN exit 192.0.2.201 (Frankfurt). Head office and home broadband fall in 198.51.100.0/24.\n\nSign-in events: only events 3 and 8 carry an at-risk flag in the last column."
             },
             "fields": [
               {
@@ -509,7 +509,7 @@
         "data": [
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -528,7 +528,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -540,7 +540,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -552,7 +552,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -564,7 +564,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -576,67 +576,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -647,8 +647,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -659,13 +659,13 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           },
@@ -681,33 +681,33 @@
             "r": [
               [
                 "s.mendez",
-                "Philippines",
+                "Kenya",
                 "d-5c12",
-                "Payroll SaaS, Outlook on the web"
+                "Payroll SaaS, Webmail"
               ],
               [
                 "r.cruz",
-                "Philippines",
+                "Kenya",
                 "d-7f31",
-                "Outlook on the web, Teams"
+                "Webmail, Team chat"
               ],
               [
                 "a.reyes",
-                "Philippines",
+                "Kenya",
                 "d-3a90",
-                "Teams, Outlook on the web"
+                "Team chat, Webmail"
               ],
               [
                 "j.tan",
-                "Philippines",
+                "Kenya",
                 "d-2e88",
-                "Outlook on the web"
+                "Webmail"
               ],
               [
                 "m.santos",
-                "Philippines",
+                "Kenya",
                 "d-6b04",
-                "Outlook on the web, Payroll SaaS"
+                "Webmail, Payroll SaaS"
               ]
             ]
           }
@@ -1081,27 +1081,27 @@
           },
           {
             "label": "Country the sign-in came from (the country's name)",
-            "ans": "Poland",
+            "ans": "Romania",
             "accept": [
-              "PL",
-              "poland (pl)",
-              "Poland, not Philippines",
-              "Poland instead of the Philippines",
-              "pl (poland)",
-              "Poland, not the Philippines",
-              "Poland not Philippines",
-              "Poland vs Philippines",
-              "Poland (baseline Philippines)",
-              "Poland, baseline Philippines",
-              "Poland (home is Philippines)",
-              "Poland (not Philippines)",
-              "Warsaw, Poland",
-              "Poland (Warsaw)",
-              "Polska"
+              "RO",
+              "romania (ro)",
+              "Romania, not Kenya",
+              "Romania instead of Kenya",
+              "ro (romania)",
+              "Romania rather than Kenya",
+              "Romania not Kenya",
+              "Romania vs Kenya",
+              "Romania (baseline Kenya)",
+              "Romania, baseline Kenya",
+              "Romania (home is Kenya)",
+              "Romania (not Kenya)",
+              "Bucharest, Romania",
+              "Romania (Bucharest)",
+              "România"
             ]
           }
         ],
-        "why": "The sign-in succeeded, so the password was valid (event 5, Result: Success): a sign-in cannot reach an MFA prompt, let alone pass it, on a wrong password. The push was approved. The device has deviceId null and is not compliant, so it is not s.mendez's enrolled d-5c12. The address is tagged PL, Poland, against a Philippines baseline. Typing 'Success' for the credential, or 'Chrome' for the device, copies a column without naming the link.",
+        "why": "The sign-in succeeded, so the password was valid (event 5, Result: Success): a sign-in cannot reach an MFA prompt, let alone pass it, on a wrong password. The push was approved. The device has deviceId null and is not compliant, so it is not s.mendez's enrolled d-5c12. The address is tagged RO, Romania, against a Kenya baseline. Typing 'Success' for the credential, or 'Chrome' for the device, copies a column without naming the link.",
         "o": "Done when: the four links for event 5 are filled in from the row, each one checked against the baseline.",
         "help": {
           "why": "A verdict is only as good as the links you checked. Writing them out stops you judging a whole sign-in from one column.",
@@ -1150,7 +1150,7 @@
             },
             {
               "k": "example",
-              "x": "Invented record: t.bautista, Result 'Failure 50126', MFA 'not evaluated', Device 'none', IP in Brazil (BR), home Singapore.\nCredential: the result is a failure before any MFA prompt, so the credential was wrong. MFA: never reached. Device: none.\nCountry: Brazil, not Singapore. Each link is a word or two from the row, or reasoned from the result."
+              "x": "Invented record: t.bautista, Result 'Failure', MFA 'not evaluated', Device 'none', IP in Brazil (BR), home Singapore.\nCredential: the result is a failure before any MFA prompt, so the credential was wrong. MFA: never reached. Device: none.\nCountry: Brazil, not Singapore. Each link is a word or two from the row, or reasoned from the result."
             },
             {
               "k": "you",
@@ -1219,6 +1219,7 @@
       },
       {
         "n": 3,
+        "reveal_chart": {"kind": "timeline", "unit": "UTC", "from": "02:30", "to": "02:42", "marks": {"label": "s.mendez, events 1 to 5", "items": [{"at": "02:31:12", "label": "Event 1", "note": "push, no response", "hollow": true}, {"at": "02:32:40", "label": "Event 2", "note": "push, no response", "hollow": true}, {"at": "02:34:05", "label": "Event 3", "note": "push, no response", "hollow": true}, {"at": "02:36:51", "label": "Event 4", "note": "push, no response", "hollow": true}, {"at": "02:40:08", "label": "Event 5", "note": "push approved"}], "solidMeans": "signed in", "hollowMeans": "sign-in failed"}},
         "kind": "verdict",
         "t": "Give your verdict on alert ALR-0601 for s.mendez, using events 1 to 5.",
         "pts": 15,
@@ -1230,21 +1231,21 @@
               "title": "Risky sign-in: unfamiliar features, unlikely travel",
               "severity": "Medium",
               "time": "02:40:08",
-              "source": "Entra ID Protection",
+              "source": "Identity provider",
               "host": "n/a (cloud sign-in)",
               "user": "s.mendez",
-              "tenant": "globalconnect-customer-solutions",
+              "tenant": "metropolitan-research-university",
               "fields": {
                 "app": "Payroll SaaS",
-                "ip": "198.51.100.64 (PL)",
+                "ip": "198.51.100.64 (RO)",
                 "mfa": "push approved",
-                "riskState": "atRisk"
+                "risk": "at risk"
               }
             }
           },
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -1263,7 +1264,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1275,7 +1276,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1287,7 +1288,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1299,7 +1300,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1311,67 +1312,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -1382,8 +1383,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -1394,13 +1395,13 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           },
@@ -1416,33 +1417,33 @@
             "r": [
               [
                 "s.mendez",
-                "Philippines",
+                "Kenya",
                 "d-5c12",
-                "Payroll SaaS, Outlook on the web"
+                "Payroll SaaS, Webmail"
               ],
               [
                 "r.cruz",
-                "Philippines",
+                "Kenya",
                 "d-7f31",
-                "Outlook on the web, Teams"
+                "Webmail, Team chat"
               ],
               [
                 "a.reyes",
-                "Philippines",
+                "Kenya",
                 "d-3a90",
-                "Teams, Outlook on the web"
+                "Team chat, Webmail"
               ],
               [
                 "j.tan",
-                "Philippines",
+                "Kenya",
                 "d-2e88",
-                "Outlook on the web"
+                "Webmail"
               ],
               [
                 "m.santos",
-                "Philippines",
+                "Kenya",
                 "d-6b04",
-                "Outlook on the web, Payroll SaaS"
+                "Webmail, Payroll SaaS"
               ]
             ]
           }
@@ -1463,7 +1464,7 @@
             "T1621"
           ]
         },
-        "why": "Four unanswered pushes in under six minutes from Poland, then one approval, from an unknown non-compliant device against a Manila baseline and onto the payroll app: this is a real account compromise, with a valid password and MFA fatigue. Escalate because payroll access is live. T1110 does not fit: brute force shows as wrong-password failures, and events 1 to 4 fail at the MFA prompt with the password right every time. T1550 would fit only if the logs showed a replayed token with no MFA event at all. The verdict would change to a false positive only if s.mendez were confirmed to be travelling on an enrolled device, and four unanswered pushes would still need explaining.",
+        "why": "Four unanswered pushes in under six minutes from Romania, then one approval, from an unknown non-compliant device against a home baseline of Nairobi and onto the payroll app: this is a real account compromise, with a valid password and MFA fatigue. Escalate because payroll access is live. T1110 does not fit: brute force shows as wrong-password failures, and events 1 to 4 fail at the MFA prompt with the password right every time. T1550 would fit only if the logs showed a replayed token with no MFA event at all. The verdict would change to a false positive only if s.mendez were confirmed to be travelling on an enrolled device, and four unanswered pushes would still need explaining.",
         "o": "Done when: you have given a verdict, an escalation choice and the techniques that events 1 to 5 support.",
         "help": {
           "why": "The alert is a risk score, not a finding. The analyst turns it into a verdict by reading the events around it.",
@@ -1559,7 +1560,7 @@
         "data": [
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -1578,7 +1579,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1590,7 +1591,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1602,7 +1603,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1614,7 +1615,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1626,67 +1627,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -1697,8 +1698,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -1709,13 +1710,13 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           },
@@ -1731,50 +1732,50 @@
             "r": [
               [
                 "s.mendez",
-                "Philippines",
+                "Kenya",
                 "d-5c12",
-                "Payroll SaaS, Outlook on the web"
+                "Payroll SaaS, Webmail"
               ],
               [
                 "r.cruz",
-                "Philippines",
+                "Kenya",
                 "d-7f31",
-                "Outlook on the web, Teams"
+                "Webmail, Team chat"
               ],
               [
                 "a.reyes",
-                "Philippines",
+                "Kenya",
                 "d-3a90",
-                "Teams, Outlook on the web"
+                "Team chat, Webmail"
               ],
               [
                 "j.tan",
-                "Philippines",
+                "Kenya",
                 "d-2e88",
-                "Outlook on the web"
+                "Webmail"
               ],
               [
                 "m.santos",
-                "Philippines",
+                "Kenya",
                 "d-6b04",
-                "Outlook on the web, Payroll SaaS"
+                "Webmail, Payroll SaaS"
               ]
             ]
           },
           {
             "type": "text",
             "title": "Network notes",
-            "md": "Company VPN exit points: 192.0.2.45 (Amsterdam). Office and home broadband in Manila fall in 203.0.113.0/24. No staff are known to be travelling this week."
+            "md": "Company VPN exit points: 192.0.2.45 (Boston). Office and home broadband in Nairobi fall in 203.0.113.0/24. No staff are known to be travelling this week."
           }
         ],
         "opt": [
           "Event 5 (s.mendez, Payroll SaaS)",
-          "Event 12 (r.cruz, Outlook on the web)",
-          "Event 8 (a.reyes, Exchange Online)",
-          "Event 7 (m.santos, Exchange Online)"
+          "Event 12 (r.cruz, Webmail)",
+          "Event 8 (a.reyes, Mail service)",
+          "Event 7 (m.santos, Mail service)"
         ],
         "ans": 1,
-        "why": "Event 12 is flagged for unlikely travel, but the device d-7f31 is r.cruz's enrolled compliant device, the same one used at 09:05 from Manila, and the Amsterdam address is the company VPN exit. The other flagged or failed events have no such explanation.",
+        "why": "Event 12 is flagged for unlikely travel, but the device d-7f31 is r.cruz's enrolled compliant device, the same one used at 09:05 from Nairobi, and the Boston address is the company VPN exit. The other flagged or failed events have no such explanation.",
         "o": "Done when: you have picked the event that looks worrying and that the baseline and the network notes fully explain.",
         "help": {
           "why": "Risk flags fire on honest staff every day. Clearing one properly, with evidence, is as much the job as catching the real one.",
@@ -1818,7 +1819,7 @@
             },
             {
               "k": "example",
-              "x": "Invented flag: anonymizedIP on l.ocampo, whose baseline row names no VPN, and no note mentions one.\nYou ask what would explain it and look in the baseline and the notes for something to point to. There is nothing.\nA flag you cannot explain stays open."
+              "x": "Invented flag: anonymous address on l.ocampo, whose baseline row names no VPN, and no note mentions one.\nYou ask what would explain it and look in the baseline and the notes for something to point to. There is nothing.\nA flag you cannot explain stays open."
             },
             {
               "k": "you",
@@ -1841,26 +1842,26 @@
                 [
                   "1",
                   "svc-backup",
-                  "unfamiliarFeatures",
+                  "unfamiliar features",
                   "Fixed server address, 01:00 job every night this month, as the baseline lists."
                 ],
                 [
                   "2",
                   "k.lim",
-                  "anonymousIP",
+                  "anonymous address",
                   "Sign-in came from a consumer VPN service. k.lim sometimes works from home and may have turned it on."
                 ],
                 [
                   "3",
                   "d.villar",
-                  "unlikelyTravel",
+                  "unlikely travel",
                   "Leave form puts d.villar in Seoul. The sign-in used a laptop that is not on the enrolled list."
                 ],
                 [
                   "4",
                   "t.bautista",
-                  "unlikelyTravel",
-                  "A colleague says t.bautista is on holiday in Cebu. Nothing else is on file."
+                  "unlikely travel",
+                  "A colleague says t.bautista is on holiday in Lisbon. Nothing else is on file."
                 ]
               ]
             },
@@ -1884,7 +1885,7 @@
         "data": [
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -1903,7 +1904,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1915,7 +1916,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1927,7 +1928,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1939,7 +1940,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -1951,67 +1952,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -2022,8 +2023,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -2034,31 +2035,31 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           },
           {
             "type": "text",
             "title": "Network notes",
-            "md": "Company VPN exit points: 192.0.2.45 (Amsterdam). Office and home broadband in Manila fall in 203.0.113.0/24. No staff are known to be travelling this week."
+            "md": "Company VPN exit points: 192.0.2.45 (Boston). Office and home broadband in Nairobi fall in 203.0.113.0/24. No staff are known to be travelling this week."
           }
         ],
         "opt": [
           "The password was valid, and the same password had worked in the sign-in an hour before",
           "The MFA push was approved, and the approval was given through the user's usual push app",
           "The device is the enrolled compliant one and the IP is the company's own VPN exit",
-          "Outlook on the web is one of the user's usual apps, and the client is a normal browser",
-          "The same user signed in from Manila less than an hour earlier, so they were online"
+          "Webmail is one of the user's usual apps, and the client is a normal browser",
+          "The same user signed in from Nairobi less than an hour earlier, so they were online"
         ],
         "ans": 2,
-        "why": "A valid password and an approved push appear in attacks too: both were true of event 5. So does a usual app: Payroll SaaS is one of s.mendez's. The Manila sign-in at 09:05 is the reason the flag fired, not a reason it is safe. What clears event 12 is the device (the enrolled d-7f31, compliant, the same deviceId as 09:05) together with the network note that 192.0.2.45 is the company VPN. If the device had been unknown, the VPN note alone would not be enough.",
+        "why": "A valid password and an approved push appear in attacks too: both were true of event 5. So does a usual app: Payroll SaaS is one of s.mendez's. The Nairobi sign-in at 09:05 is the reason the flag fired, not a reason it is safe. What clears event 12 is the device (the enrolled d-7f31, compliant, the same deviceId as 09:05) together with the network note that 192.0.2.45 is the company VPN. If the device had been unknown, the VPN note alone would not be enough.",
         "o": "Done when: you have picked the evidence that an attacker could not easily have supplied.",
         "help": {
           "why": "An exoneration has to rest on something an attacker would not also have. Otherwise you have cleared the event on the same facts an attack would show.",
@@ -2120,7 +2121,7 @@
             "data": {
               "type": "text",
               "title": "Practice: flagged sign-in",
-              "md": "Sign-in by g.ramos at 11:15 from a browser not seen before, flagged unfamiliarFeatures."
+              "md": "Sign-in by g.ramos at 11:15 from a browser not seen before, flagged unfamiliar features."
             },
             "opt": [
               "The password was correct on the first attempt, with no failed tries before it that day",
@@ -2136,13 +2137,14 @@
       },
       {
         "n": 6,
+        "reveal_chart": {"kind": "timeline", "unit": "UTC", "from": "02:15", "to": "04:15", "marks": {"label": "Events 1 to 9", "items": [{"at": "02:31:12", "label": "Event 1", "note": "s.mendez, 198.51.100.64", "hollow": true}, {"at": "02:32:40", "label": "Event 2", "note": "s.mendez, 198.51.100.64", "hollow": true}, {"at": "02:34:05", "label": "Event 3", "note": "s.mendez, 198.51.100.64", "hollow": true}, {"at": "02:36:51", "label": "Event 4", "note": "s.mendez, 198.51.100.64", "hollow": true}, {"at": "02:40:08", "label": "Event 5", "note": "s.mendez, 198.51.100.64", "hollow": true}, {"at": "03:05:17", "label": "Event 6", "note": "j.tan, 198.51.100.99"}, {"at": "03:25:42", "label": "Event 7", "note": "m.santos, 198.51.100.99"}, {"at": "03:45:09", "label": "Event 8", "note": "a.reyes, 198.51.100.99"}, {"at": "04:05:31", "label": "Event 9", "note": "r.cruz, 198.51.100.99"}], "solidMeans": "part of the quiet campaign", "hollowMeans": "not part of it"}},
         "kind": "multi",
         "t": "Four events belong to one quiet campaign against the tenant. Tick them.",
         "pts": 15,
         "data": [
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -2161,7 +2163,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2173,7 +2175,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2185,7 +2187,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2197,7 +2199,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2209,67 +2211,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -2280,8 +2282,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -2292,20 +2294,20 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           },
           {
             "type": "text",
             "title": "Tenant note",
-            "md": "GlobalConnect keeps an exception that leaves basic authentication switched on for a few old mail devices and apps; every other client must use modern sign-in."
+            "md": "Metropolitan keeps an old mail server for a few devices and apps, and basic authentication is still switched on there; every other client must use modern sign-in."
           }
         ],
         "opt": [
@@ -2432,7 +2434,7 @@
         "data": [
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -2451,7 +2453,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2463,7 +2465,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2475,7 +2477,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2487,7 +2489,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2499,67 +2501,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -2570,8 +2572,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -2582,20 +2584,20 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           },
           {
             "type": "text",
             "title": "Tenant note",
-            "md": "GlobalConnect keeps an exception that leaves basic authentication switched on for a few old mail devices and apps; every other client must use modern sign-in."
+            "md": "Metropolitan keeps an old mail server for a few devices and apps, and basic authentication is still switched on there; every other client must use modern sign-in."
           }
         ],
         "opt": [
@@ -2605,7 +2607,7 @@
           "MFA is only recorded for successful sign-ins, so a failed attempt always shows 'not evaluated'"
         ],
         "ans": 0,
-        "why": "The Client column shows IMAP4 and Authenticated SMTP, legacy basic-auth protocols that skip MFA, so no prompt can be sent whatever the password. The tenant note says GlobalConnect keeps an exception for such clients, which is why these attempts reached the mailbox service at all. MFA was not off for these users: a.reyes and r.cruz approve pushes in events 10 to 12. Failed sign-ins do record MFA, as events 1 to 4 show. The Result gives an invalid password, not a country block. These four attempts failed, but a right guess would have met no second check, which is why the pattern needs a response.",
+        "why": "The Client column shows IMAP4 and Authenticated SMTP, legacy basic-auth protocols that skip MFA, so no prompt can be sent whatever the password. The tenant note says Metropolitan keeps an old mail server for such clients, which is why these attempts reached a mail service at all. MFA was not off for these users: a.reyes and r.cruz approve pushes in events 10 to 12. Failed sign-ins do record MFA, as events 1 to 4 show. The Result gives an invalid password, not a country block. These four attempts failed, but a right guess would have met no second check, which is why the pattern needs a response.",
         "o": "Done when: you can explain the missing MFA result from the kind of client that was used.",
         "help": {
           "why": "A gap in a log column is information. Knowing why MFA never ran tells you what would have happened had an attempt worked.",
@@ -2705,7 +2707,7 @@
         "data": [
           {
             "type": "table",
-            "title": "globalconnect-signins excerpt, twelve of the sign-in events",
+            "title": "metropolitan-signins excerpt, twelve of the sign-in events",
             "h": [
               "#",
               "Time",
@@ -2724,7 +2726,7 @@
                 "02:31:12",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2736,7 +2738,7 @@
                 "02:32:40",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2748,7 +2750,7 @@
                 "02:34:05",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2760,7 +2762,7 @@
                 "02:36:51",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push sent, no response",
                 "unknown, not compliant",
@@ -2772,67 +2774,67 @@
                 "02:40:08",
                 "s.mendez",
                 "Payroll SaaS",
-                "198.51.100.64 (PL)",
+                "198.51.100.64 (RO)",
                 "Browser",
                 "push approved",
                 "Chrome 126, Windows 10, not compliant, deviceId null",
                 "Success",
-                "atRisk: unfamiliarFeatures, unlikelyTravel"
+                "at risk: unfamiliar features, unlikely travel"
               ],
               [
                 "6",
                 "03:05:17",
                 "j.tan",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "7",
                 "03:25:42",
                 "m.santos",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "8",
                 "03:45:09",
                 "a.reyes",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "Authenticated SMTP",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "9",
                 "04:05:31",
                 "r.cruz",
-                "Exchange Online",
+                "Mail service",
                 "198.51.100.99 (RU)",
                 "IMAP4",
                 "not evaluated",
                 "none",
-                "Failure 50126: invalid password",
+                "Failure: invalid password",
                 "none"
               ],
               [
                 "10",
                 "08:12:30",
                 "a.reyes",
-                "Teams",
-                "203.0.113.20 (PH)",
+                "Team chat",
+                "203.0.113.20 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-3a90",
@@ -2843,8 +2845,8 @@
                 "11",
                 "09:05:44",
                 "r.cruz",
-                "Outlook on the web",
-                "203.0.113.31 (PH)",
+                "Webmail",
+                "203.0.113.31 (KE)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
@@ -2855,13 +2857,13 @@
                 "12",
                 "09:58:19",
                 "r.cruz",
-                "Outlook on the web",
-                "192.0.2.45 (NL)",
+                "Webmail",
+                "192.0.2.45 (US)",
                 "Browser",
                 "push approved",
                 "Edge, Windows 11, compliant, d-7f31",
                 "Success",
-                "atRisk: unlikelyTravel"
+                "at risk: unlikely travel"
               ]
             ]
           }
@@ -2952,7 +2954,9 @@
     "22 Dec 2026, guide batch 1 round 1 (verifier fixes): step 1 example is now a separate case (g.dizon, w.pascual); step 3 reading pointer no longer names the failure modes; step 5 example and practice distractors replaced; step 6 practice times recomputed (78 minutes apart) and failure code changed; step 7 example now turns on the IP column; step 8 cards no longer describe the two routes, example is a one-route case and the practice's right option moved to first. No question, option, key or points of a step changed.",
     "23 Dec 2026, review pass: specialist error 13 (IMAP/SMTP basic authentication is switched off for almost all Microsoft 365 tenants since late 2022): the reading now says so, and steps 6 and 7 gained a 'Tenant note' block saying GlobalConnect keeps an exception for a few old devices and apps; step 7 explanation mentions it. Guide fixes on the verifier's findings: steps 4, 7 and 8 no longer name the column, device and address, or the Client column, and the closing moral of step 4's example is gone; step 8 practice replaced by a different scenario with no address-block distractor; practice tables cut to four short columns and four rows (steps 2, 4, 6, 7), step 3 practice alert cut to the fields it needs. Also: steps 1, 2, 3, 5, 6 no longer narrow their answers (neighbouring-row hint, 'what must have been true', MFA paragraph pointer, notes pointer, IP/Client/Result column names); practices for steps 4, 5, 6, 7 rewritten so the right option is not the longest, with wrong options refuted by the practice rows. No question, option, key, point or step order of the lab changed. Written by the platform; not reviewed by a practising SOC analyst.",
     "Repair round (23 Dec 2026): the Worked example in the reading now reads another record (l.navarro, Teams, Japan, an enrolled compliant laptop, a one-time code), so it no longer gives step 2's links, step 3's verdict or step 8's containment. Step 4 asks which of four worrying-looking events is harmless (it no longer says 'flagged', so the answer to step 1 is unchanged) and option 3 is now event 8. The step 6 practice is rebuilt so the campaign shares an address, and a success from the same address and tool belongs to it; step 6 options reordered so the four keyed events are spread through the list. Options of steps 5 and 7 and the practices of steps 5 and 8 rewritten to one length and level of detail. Mentor field: dash replaced by a comma.",
-    "Upgrade of 24 December 2026: the titles of steps 5, 7 and 8 no longer give away what steps 3, 4 and 6 ask; a diagram. Written by the platform; not reviewed by a practising SOC analyst."
+    "Upgrade of 24 December 2026: the titles of steps 5, 7 and 8 no longer give away what steps 3, 4 and 6 ask; a diagram. Written by the platform; not reviewed by a practising SOC analyst.",
+    "Moved to the learner's own education client (24 Dec 2026): the case now sits at Metropolitan Research University (Nairobi office), with a term file for LearnTech Educational Solutions (Istanbul). The staff's country is Kenya. The attacker's country is Romania, because the university's head office is in Poland, so the answer to step 2's country box is Romania. The company VPN exit is in Boston. In the lab the product names became neutral, because LearnTech runs Google and not Microsoft 365: Webmail, Team chat, Mail service, cloud sign-in, Identity provider, risk flags in plain words and a failure without Microsoft's code 50126. The reading's worked example keeps the Entra layout as an invented record that belongs to no client. No step, question kind, option order, points, time, external address, alert id or chart number changed.",
+    "Review fixes, 24 Dec 2026: the tenant note, the step 7 explanation and the reading put basic authentication on an old mail server kept for a few devices, because neither client's cloud mail can still allow it for IMAP."
   ],
   "diagram": {
     "title": "Reading a sign-in as a chain",

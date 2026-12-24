@@ -1,6 +1,8 @@
 """SOC 101 alert triage queues: check the generated alert sets and split them into what a learner is sent and the keys.
 
-    python scripts/build_queues.py --check TQ1B    check one set's folder and write nothing
+    python scripts/build_queues.py --check TQ1B    check one or more sets' folders; the sets go to a scratch folder and
+                                                   nowhere else (the exam's own-client versions, VERSIONS below, too:
+                                                   tools/range/out/EXAM_BUILD.md)
     python scripts/build_queues.py    1. for every set folder in tools/range/out/: run tools/range/check_alerts.py, check
                                          the key against the alerts, write _seed/soc/queues/<SET>.json (the committed
                                          seed: the backend is deployed without tools/). A set with no folder keeps its
@@ -21,12 +23,13 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import queues  # noqa: E402
+from app import orgs, queues  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "_seed"
@@ -60,6 +63,17 @@ TICKET = re.compile(r"change request|\bticket\b|travel notice|\bCHG-?\d|\bTRV-?\
 EDITIONS = {"CAP2R2": ("CAP2", "CAP2-25"), "CAP3R2": ("CAP3", "CAP3-20"), "L1AR2": ("L1A", "L1A-01"), "L1BR2": ("L1B", "L1B-16")}
 NOW = {was: new for new, (was, _) in EDITIONS.items()}
 CAP = ("CAP1", "CAP2", "CAP3")
+# The capstone and the L1 exam at the learner's own clients (docs/orgs/EXAM_ORGS_PLAN.md). False: every version can be
+# checked (--check) and none is built or served. On since 24 Dec 2026, after the blind re-triage of all 14.
+OWN_CLIENTS = True
+PROMPTS = {"C": "01-cloudtech-solutions-enterprise.md", "E": "17-enterprise-shared-services-group.md", "M": "39-american-media-networks-corp.md",
+           "U": "35-metropolitan-research-university.md", "L": "36-learntech-educational-solutions.md"}
+# version -> (the released set whose calls it keeps, the native version it is made from, its client's prompt). A native
+# version (CAP1C, L1AC, L1BU) is a folder like any other set's. The others are made from it: version().
+VERSIONS = {f"{base}{x}": (NOW.get(base, base), f"{base}{of[0]}", PROMPTS[x]) for base, of in (*((c, "CEM") for c in CAP), ("L1A", "CEM"), ("L1B", "UL")) for x in of}
+ALL = SETS | {v: (prompt, SETS[was][1], None) for v, (was, _, prompt) in VERSIONS.items()}  # kept() holds the true positives to the released set's
+if OWN_CLIENTS:
+    SETS = ALL
 CAPS = (*CAP, *(e for e, (was, _) in EDITIONS.items() if was in CAP))
 # The approved vulnerability scanner of each set's client. The prompts' device tables do not list it, so without this the
 # learner cannot tell its alerts from an attack (specialist review, section 6 item 4). Added to the card's devices.
@@ -67,6 +81,23 @@ SCANNER = {"TQ1": {"host": "qualys-cloud-scanner", "ip": "203.0.113.50", "role":
            "L1A": {"host": "approved scanner", "ip": "10.5.7.40", "role": "Approved vulnerability scanner (security operations, Seoul)", "product": "Tenable Nessus"},
            **{c: {"host": "mnl-vas-01", "ip": "10.16.7.24", "role": "Approved vulnerability scan engine (Manila)", "product": "Rapid7 InsightVM"} for c in CAPS}}
 SCANNER["L1AR2"] = SCANNER["L1A"]
+# A version's scanner is the one in its client's practice records. Metropolitan's is in the prompt's own table as "Vulnerability
+# management", which does not say that it is approved, as every other client's card does.
+# Its role gives every time it scans at that client, in the practice records and in these sets, because the records alone list fewer.
+_MONTHLY = "and the second Wednesday of the month from 15:00 UTC"
+_SCAN = {"C": SCANNER["TQ1"] | {"role": f"Approved vulnerability scanner (cloud): Mondays 03:00 to 05:00 UTC, {_MONTHLY}"},
+         "E": {"host": "Qualys scanner appliance", "ip": "10.17.7.24", "role": f"Approved vulnerability scanner (Bengaluru): Mondays 02:00 to 05:00 UTC, every night from 18:00 UTC, {_MONTHLY}", "product": "Qualys VMDR"},
+         "M": {"host": "bud-scan-01", "ip": "10.39.7.25", "role": f"Approved vulnerability scan engine (Budapest): Mondays 02:00 to 04:00 UTC, every night from 18:00 UTC, {_MONTHLY}", "product": "Rapid7 InsightVM"},
+         "L": {"host": "ist-nxe-01", "ip": "10.36.7.27", "role": "Approved vulnerability scan engine (Istanbul): Mondays and Tuesdays 01:30 to 03:00 UTC, and Thursdays from 01:00 UTC", "product": "Rapid7 InsightVM"},
+         "U": {"host": "waw-vm-01", "ip": "10.35.7.26", "role": "Approved vulnerability scanner (Warsaw): Mondays 20:00 to 22:00 UTC, and Thursdays from 01:00 UTC", "product": "Greenbone OpenVAS"}}
+SCANNER |= {v: _SCAN[v[-1]] for v in VERSIONS}
+# The capstone scans servers from inside. CloudTech's practice scanner is on the internet and cannot, so its capstone has the appliance.
+SCANNER |= {f"{c}C": {"host": "ber-scan-01", "ip": "10.1.7.24", "role": "Approved vulnerability scanner (Berlin): every night from 18:00 UTC", "product": "Qualys VMDR"} for c in CAP}
+SCANNER |= {f"{c}E": _SCAN["E"] | {"host": "blr-scan-01"} for c in CAP}  # the name its scan alerts give
+# On every version's card. A practice set can be the same client on the same day, with an intruder on a server that is clean here (TQ1EB-12, TQ1MB-18).
+ALONE = " This set stands on its own: nothing that happened in a practice queue is part of it."
+# The finance system the capstone turns on, where the client's prompt does not name it (Shared Services' card has SAP). Capstone cards only.
+FINANCE = {"C": "Finance system (Microsoft Dynamics 365)", "M": "Finance system (Oracle NetSuite)"}
 # slot -> the current set of each client that can be drawn, in pool order (app/orgs.py, spec L). "A" is the enterprise
 # client (the TQ1 item), "B" the education client (the TQ2 item). A set that any learner may have attempted is never
 # removed from SETS and never edited in place: a correction is a new set id, named here for that client, and the old
@@ -95,8 +126,13 @@ ALSO_CAUSE = {
     "CAP1-13": ("service_password", "authorised_change"), "TQ1-01": ("service_password", "authorised_change"), "L1A-05": ("authorised_change", "service_password"), "L1B-02": ("authorised_change", "service_password"),
     # An administrator handling that password in the vault to put the task right.
     "CAP2-15": ("service_password", "authorised_change"), "CAP3-07": ("service_password", "authorised_change"),
+    # A click in the company's own phishing exercise: a staff mistake, and the exercise doing its work (CAP2-16, the same campaign, is keyed so).
+    "CAP1-23": ("user_error", "business_normal"),
     # The service account signing in again once its password is right: nothing is failing any more.
     "CAP3-02": ("service_password", "business_normal")}
+# The early steps of a chain that have a second priority (also()) in the clients' own versions, and there only: all three blind analysts, who
+# see the whole set as a learner does, called them P1. The released sets keep the one priority they were marked with.
+ALSO_EARLY = ("CAP1-10", "L1A-11")
 TPS = {"A": 3, "B": 2}  # true positives in a set of the slot, so every learner's pair gives the design's 5 in 40
 
 
@@ -110,13 +146,24 @@ def _item(qid: str, kind: str, title: str, week: int, gate: str, minutes: int | 
 # `week` is the app's running week: SOC 101 weeks 6, 8, 11 and 12.
 ITEMS = [_item("TQ1", "practice", "Graded triage queue 1", 10, "week", None, None, [(None, ["TQ1"], False)], "A"),
          _item("TQ2", "practice", "Graded triage queue 2", 12, "week", None, None, [(None, ["TQ2"], False)], "B"),
-         _item("CAP", "capstone", "Capstone: a 72-hour shift at GlobalConnect Customer Solutions", 15, "tier", None, 3,
+         _item("CAP", "capstone", "Capstone: a 72-hour shift" + ("" if OWN_CLIENTS else " at GlobalConnect Customer Solutions"), 15, "tier", None, 3,
                [(f"Day {n}", [f"CAP{n}"], True) for n in (1, 2, 3)]),
          _item("L1", "exam", "L1 triage exam", 16, "tier", 90, 3, [(None, ["L1A", "L1B"], False)])]
 # `now`: the current editions of a part's sets, which a new attempt is served and records. `sets` stays what an attempt
 # stored before 24 Dec 2026 was made on, and reads.
 for _p in (p for q in ITEMS for p in q["parts"] if set(p["sets"]) & set(NOW)):
     _p["now"] = [NOW.get(s, s) for s in _p["sets"]]
+
+
+def own(sets: list[str]) -> list[dict[str, str]]:
+    """A part's `own`: for each of its sets {client tenant label: that client's version}, which queues._yours serves
+    in place of `now` to a learner who has the client."""
+    return [{prompt[3:-3]: v for v, (_, _, prompt) in VERSIONS.items() if v[:-1] == s} for s in sets]
+
+
+if OWN_CLIENTS:
+    for _p in (p for q in ITEMS if not q["slot"] for p in q["parts"]):
+        _p["own"] = own(_p["sets"])
 KEY_FIELDS = ("verdict", "priority", "cause", "step", "reason", "evidence")
 HINTS = re.compile(r"training|simulated|scenario", re.I)
 MOJIBAKE = re.compile("[\u00c2-\u00c5][\u0080-\u00bf]|\u00e2\u20ac")  # UTF-8 read as cp1252
@@ -146,12 +193,24 @@ def card(text: str) -> dict:
         "devices": [{"host": m.group(1), "ip": m.group(2), "role": r[3], "product": r[2]} for m, r in devices if m]}
 
 
+def _card(sid: str, prompt: Path) -> dict:
+    """The client card of one set: card(), its approved scanner, and what a client's version adds."""
+    c = card(prompt.read_text(encoding="utf-8"))
+    if sid in SCANNER:
+        c["devices"] = [*(d for d in c["devices"] if d["host"] != SCANNER[sid]["host"]), SCANNER[sid]]
+    if sid in VERSIONS:
+        c["about"] += ALONE
+        if _name(sid) in CAP and sid[-1] in FINANCE:
+            c["systems_cloud"] += f"; {FINANCE[sid[-1]]}"
+    return c
+
+
 def _when(alert: dict) -> float:
     return datetime.strptime(alert["timestamp"], "%Y-%m-%dT%H:%M:%S.%f%z").timestamp()
 
 
 def also(k: dict) -> str | None:
-    """The second priority marked right on a fresh set, and on the one changed alert of an edition. The blind analysts split on exactly two things: the early step of a
+    """The second priority marked right on a fresh set, on the one changed alert of an edition, and on ALSO_EARLY. The blind analysts split on exactly two things: the early step of a
     chain (P2 as it fires, P1 once the later step is seen) and the alert nobody can settle. Never on a P1 key: calling
     a live intrusion P2 is the mistake the queue teaches against."""
     return {("TP", "P2"): "P1", ("IND", "P3"): "P2", ("IND", "P2"): "P3"}.get((k["verdict"], k["priority"]))
@@ -177,14 +236,14 @@ def _fresh(seed: dict) -> list[str]:
 
 
 def _name(sid: str) -> str:
-    """What a set's references start with: its own id, or for an edition the id of the set it replaces."""
-    return EDITIONS[sid][0] if sid in EDITIONS else sid
+    """What a set's references start with: its own id, or for an edition or a client's version the id of the set it stands for."""
+    return EDITIONS[sid][0] if sid in EDITIONS else sid[:-1] if sid in VERSIONS else sid
 
 
 def validate(seed: dict) -> list[str]:
     """Every way a seed breaks the contract (spec A2), as plain sentences. Empty = valid. Pure: no file, no process."""
     sid, alerts, key = seed["id"], seed["alerts"], seed["key"]
-    _, want, want_tp = SETS[sid]
+    _, want, want_tp = ALL[sid]
     e = []
     refs = [x["ref"] for x in alerts]
     if refs != [f"{_name(sid)}-{n:02d}" for n in range(1, len(alerts) + 1)] or list(key) != refs or any(key[x["ref"]].get("id") != x["alert"].get("id") for x in alerts):
@@ -223,11 +282,11 @@ def validate(seed: dict) -> list[str]:
     text = [json.dumps(x["alert"], ensure_ascii=False) for x in alerts]
     e += [f"{x['ref']}: the alert says training, simulated or scenario" for x, t in zip(alerts, text) if HINTS.search(t)]
     h, story = seed.get("handover"), seed.get("story")
-    if (sid in CAPS) != isinstance(story, dict) or story and (not str(story.get("title") or "").strip() or list(story.get("events", {})) != tps or not all(str(t).strip() for t in story["events"].values())):
+    if (_name(sid) in CAP) != isinstance(story, dict) or story and (not str(story.get("title") or "").strip() or list(story.get("events", {})) != tps or not all(str(t).strip() for t in story["events"].values())):
         e.append("a capstone day, and no other set, has a story: a title and one sentence for each true positive, in order")
     if "—" in json.dumps(story, ensure_ascii=False):
         e.append("the story holds an em dash")
-    if sid in CAPS:
+    if _name(sid) in CAP:
         if times and times[-1] - times[0] > 86400:
             e.append("a capstone day spans more than 24 hours")
         lists = [h.get(f) for f in ("hosts", "users", "watch")] if isinstance(h, dict) else []
@@ -255,6 +314,10 @@ def cross(seeds: dict[str, dict]) -> list[str]:
         a, b = ({x["ref"]: [x["alert"], *(s["key"][x["ref"]][f] for f in ("verdict", "priority", "cause"))] for x in s["alerts"]} for s in (seeds[was], seeds[new]))
         if list(a) != list(b) or [r for r in a if a[r] != b[r]] != [ref]:
             e.append(f"{new}: every alert, verdict, priority and cause but {ref}'s must be those of {was}, in the same order")
+    for sid in VERSIONS.keys() & seeds.keys():
+        e += [f"{sid}: {x}" for x in kept(seeds[sid], seeds[VERSIONS[sid][0]], list({s["client"]["tenant"]: s["client"] for s in seeds.values()}.values()))]
+        e += [f"{sid}: {x}" for x in clash(seeds[sid], [s for i, s in seeds.items() if i not in VERSIONS])[0]]
+    e += shared(seeds)
     for ref, (cause, other) in ALSO_CAUSE.items():
         found = [s["key"][ref]["cause"] for s in seeds.values() if ref in s["key"]]
         if not found or set(found) != {cause} or other in ("hostile", cause) or other not in dict(queues.CAUSES):
@@ -262,24 +325,214 @@ def cross(seeds: dict[str, dict]) -> list[str]:
     return e
 
 
+# ── The capstone and the exam at the learner's own clients (docs/orgs/EXAM_ORGS_PLAN.md) ──
+
+OUTSIDE = re.compile(r"(?<![\d.])(?:192\.0\.2|198\.51\.100|203\.0\.113)\.\d{1,3}(?![\d.])")
+FIXED = ("verdict", "priority", "cause", "step")
+OLD = {"globalconnect-customer-solutions": ("globalconnect", r"\bGCCS\b"), "apex-software-development-group": (r"\bapex\b",),
+       "strategic-advisory-consultants": ("strategic advisory", "strategic-advisory")}  # the clients of the released capstone and exam
+BODY = {"alert", "reason", "evidence", "story"}
+BODY_ALERT = {"rule", "agent", "decoder", "location"}  # what a replacement alert must hold
+WAZUH = BODY_ALERT | {"timestamp", "manager", "id", "full_log", "data", "previous_output", "predecoder", "syscheck"}  # all that a learner's alert may hold
+
+
+def _plain(o):
+    """Wazuh writes every number and true or false in `data` as text; the log keeps them."""
+    return {k: _plain(v) for k, v in o.items()} if isinstance(o, dict) else [_plain(v) for v in o] if isinstance(o, list) else o if isinstance(o, str) else json.dumps(o)
+
+
+def kept(seed: dict, released: dict, cards: list[dict]) -> list[str]:
+    """What a client's version owes on top of validate(): the released set's references, order, ids, times and calls, and
+    no other client's name, domain, host or internal network anywhere a learner may read. `cards`: every client's card."""
+    e, key, was = [], seed["key"], {x["ref"]: x["alert"] for x in released["alerts"]}
+    if [x["ref"] for x in seed["alerts"]] != list(was):
+        return [f"the references are not those of {released['id']}, in its order"]
+    for x in seed["alerts"]:
+        ref, a = x["ref"], x["alert"]
+        e += [f"{ref}: {f!r} is not a field of a Wazuh alert" for f in sorted(set(a) - WAZUH)]
+        e += [f"{ref}: {f} is {a.get(f)!r}; {released['id']} has {was[ref][f]!r}" for f in ("id", "timestamp") if a.get(f) != was[ref][f]]
+        e += [f"{ref}: {f} is {key[ref].get(f)!r}; {released['id']} has {released['key'][ref][f]!r}" for f in FIXED if key[ref].get(f) != released["key"][ref][f]]
+        if a.get("decoder", {}).get("name") == "json":
+            try:
+                same = _plain(json.loads(a["full_log"])) == _plain(a["data"])
+            except (KeyError, TypeError, ValueError):
+                same = False
+            e += [] if same else [f"{ref}: full_log and data do not hold the same record"]
+    me = seed["client"]
+    others = [c for c in cards if c["tenant"] != me["tenant"]]
+    native = {k: [f"(?<!proc){p}" for p in v["native_patterns"]] for k, v in (orgs._file("clients") or {"clients": {}})["clients"].items()}
+    # (?<!proc): "essg" is in every processGuid
+    stem = lambda c: c["domains"]["public"].split(".")[0]  # noqa: E731
+    names = [p for c in others for p in (*(rf"\b{re.escape(x)}\b" for x in (c["name"], c["tenant"])), rf"{re.escape(stem(c))}\.example", *native.get(c["tenant"], ()), *OLD.get(c["tenant"], ()))]
+    sites = {s["code"] for c in others for s in c["sites"]} - {s["code"] for s in me["sites"]}
+    net = me["sites"][0]["network"].split(".")[1]
+    rx = [re.compile("|".join(names), re.I), re.compile(rf"(?<![A-Za-z0-9])(?:{'|'.join(sorted(sites))})-[a-z]+-?\d+", re.I), re.compile(rf"(?<![\d.])10\.(?!{net}\.)\d+\.\d+\.\d+(?![\d.])")]
+    parts = [(x["ref"], [x["alert"], key[x["ref"]]]) for x in seed["alerts"]] + [(f, seed.get(f)) for f in ("handover", "story")]
+    e += [f"{w}: names another client: {m!r}" for w, o in parts for t in [json.dumps(o, ensure_ascii=False)] for m in sorted({m.group(0) for p in rx if p.pattern for m in p.finditer(t)})]
+    return e
+
+
+def _outside(seed: dict) -> tuple[set[str], set[str]]:
+    """(the outside addresses only hostile alerts hold, all of them)."""
+    tp, rest = set(), set()
+    for x in seed["alerts"]:
+        (tp if seed["key"][x["ref"]]["verdict"] == "TP" else rest).update(OUTSIDE.findall(json.dumps(x["alert"])))
+    return tp - rest, tp | rest
+
+
+def clash(seed: dict, practice: list[dict]) -> tuple[list[str], list[str]]:
+    """(problems, things to look at): the outside addresses a version shares with its client's own practice sets. One that is hostile
+    in either helps or misleads that client's learners only. One in the client's records is to be the same thing in both."""
+    bad, look, (tp, every) = [], [], _outside(seed)
+    for s in practice:
+        if s["client"]["tenant"] == seed["client"]["tenant"]:
+            ptp, pall = _outside(s)
+            bad += [f"{ip} is in the client's practice set {s['id']}, and hostile in one of the two: use another address" for ip in sorted(tp & pall | every & ptp)]
+            look += [f"{ip} is in the client's records in {s['id']}: is it the same thing here?" for ip in sorted(every & set(OUTSIDE.findall(json.dumps(s["client"].get("records")))))]
+    return bad, look
+
+
+def shared(seeds: dict[str, dict]) -> list[str]:
+    """Outside addresses that mean two things to one learner, who meets one enterprise and one education client: an address
+    hostile in one client's practice sets or version, and in use at the other client. Two released practice sets may."""
+    side = {slot: [(s["id"], *_outside(s)) for s in seeds.values() if s["client"]["tenant"] in {ALL[n][0][3:-3] for n in ids}] for slot, ids in SLOTS.items()}
+    return [f"{ip} is in {a} and in {y}, and hostile in one of the two: one learner can meet both" for a, atp, every in side["A"] for y, ytp, all_y in side["B"]
+            if a in VERSIONS or y in VERSIONS for ip in sorted(atp & all_y | ytp & every)]
+
+
+def version(sid: str, native: dict, folder: Path, prompts: Path | None = None, checker: Path | None = None) -> tuple[dict | None, list[str]]:
+    """(the seed of one client's version, its problems): the native version under this client's names (the term file
+    _seed/soc/orgs/CAP.json, L1A.json or L1B.json, by orgs.swapper), then the bodies in <folder>/bodies.json, then the agents' ids,
+    addresses and tenant label from the client's card."""
+    prompt = (prompts or RANGE / "prompts") / ALL[sid][0]
+    file, label = "CAP" if _name(sid) in CAP else _name(sid), ALL[sid][0][3:-3]
+    try:
+        client = _card(sid, prompt)
+        bodies = json.loads((folder / "bodies.json").read_text(encoding="utf-8")) if (folder / "bodies.json").exists() else {}
+        terms = (orgs._file(file) or {})["terms"]
+    except (OSError, ValueError, KeyError) as x:
+        return None, [f"cannot read ({x!r}); it needs {prompt.name}, orgs/{file}.json with `terms`, and valid JSON"]
+    e = [f"orgs/{file}.json: {t!r} has no form for {label}" for t, v in terms.items() if not isinstance(v.get(label), str) or not v[label].strip()]
+    hand, bodies = bodies.get("handover"), {k: v for k, v in bodies.items() if k != "handover"}
+    for ref, b in bodies.items():
+        if ref not in native["key"]:
+            e.append(f"bodies.json: {ref} is not a reference of this set")
+        elif not isinstance(b, dict) or not b or set(b) - BODY:
+            e.append(f"bodies.json {ref}: may hold only {', '.join(sorted(BODY))} (the call is the released set's and never changes)")
+        elif "alert" in b and (not isinstance(b["alert"], dict) or not BODY_ALERT <= set(b["alert"]) or {"id", "timestamp", "manager"} & set(b["alert"]) or not isinstance(b["alert"]["agent"], dict)):
+            e.append(f"bodies.json {ref}: the alert needs {', '.join(sorted(BODY_ALERT))}, and no id, timestamp or manager")
+        elif "alert" in b and not {"reason", "evidence"} <= set(b):
+            e.append(f"bodies.json {ref}: a replaced alert needs its own reason and evidence")
+        elif "story" in b and ref not in (native.get("story") or {}).get("events", {}):
+            e.append(f"bodies.json {ref}: this alert has no line in the story")
+    if e:
+        return None, e
+    # What is replaced is taken out first, so that the swap need not fit text that nobody will read.
+    src = json.loads(json.dumps({f: native[f] for f in ("alerts", "key", "handover", "story") if f in native}))
+    for x in src["alerts"]:
+        if "alert" in bodies.get(x["ref"], {}):
+            x["alert"] = {f: x["alert"][f] for f in ("id", "timestamp", "manager")}
+    for ref, b in bodies.items():
+        src["key"][ref] |= {f: "" for f in ("reason", "evidence") if f in b}
+        if "story" in b:
+            src["story"]["events"][ref] = ""
+    if hand is not None:
+        src["handover"] = None
+    pairs = {t: v[label] for t, v in terms.items()}
+    out = orgs.walk(src, orgs.swapper(pairs)) if pairs else src
+    if pairs:
+        back = orgs.walk(out, orgs.swapper({v: k for k, v in pairs.items()}))
+        flat = lambda o: [(x["ref"], [x["alert"], o["key"][x["ref"]]]) for x in o["alerts"]] + [(f, o.get(f)) for f in ("handover", "story")]  # noqa: E731
+        e += [f"{w}: the swap does not read back (two terms share a form, or a new form is already in the native text)" for (w, a), (_, b) in zip(flat(src), flat(back)) if a != b]
+        inside = re.compile(rf"\\[nrtu](?:{'|'.join(re.escape(t) for t, v in pairs.items() if t.lower() != v.lower()) or '(?!)'})(?![A-Za-z0-9])", re.I)
+        e += [f"{w}: {m.group(0)!r}: a term straight after an escape such as \\n is not swapped; put a space before it in the native text"
+              for x in out["alerts"] for w in [x["ref"]] for m in inside.finditer(str(x["alert"].get("full_log", "")) + str(x["alert"].get("previous_output", "")))]
+    agents = {a["name"]: a for a in client["agents"]}
+    for x in out["alerts"]:
+        b, a = bodies.get(x["ref"], {}), x["alert"]
+        if "alert" in b:
+            a = x["alert"] = {"timestamp": a["timestamp"], "rule": b["alert"]["rule"], "agent": b["alert"]["agent"], "manager": a["manager"], "id": a["id"]} | b["alert"]
+        if on := agents.get(a["agent"].get("name")):
+            a["agent"] = {f: on[f] for f in ("id", "name", "ip")} | {"labels": {"tenant": client["tenant"]}}
+        else:
+            e.append(f"{x['ref']}: agent {a['agent'].get('name')!r} is not on the card of {label}")
+        out["key"][x["ref"]] |= {f: b[f] for f in ("reason", "evidence") if f in b}
+        if "story" in b:
+            out["story"]["events"][x["ref"]] = b["story"]
+    if hand is not None:
+        out["handover"] = hand
+    raw = "".join(json.dumps(x["alert"], ensure_ascii=False) + "\n" for x in out["alerts"]).encode()
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "alerts.ndjson").write_bytes(raw)
+        e += _checked(prompt, Path(tmp) / "alerts.ndjson", checker)
+    seed = {"id": sid, "source": {"prompt": ALL[sid][0], "native": native["id"], "alerts_sha256": hashlib.sha256(raw).hexdigest()}, "client": client} | out
+    return seed, e + validate(seed)
+
+
+def _checked(prompt: Path, alerts: Path, checker: Path | None) -> list[str]:
+    """What check_alerts.py says of one file of alerts."""
+    r = subprocess.run([sys.executable, str(checker or RANGE / "check_alerts.py"), str(prompt), str(alerts)], capture_output=True, text=True, encoding="utf-8")
+    return [f"check_alerts.py: {line}" for line in (r.stdout + r.stderr).strip().splitlines()] if r.returncode else []
+
+
+def read(sid: str, seeds: dict[str, dict]) -> tuple[dict | None, list[str]]:
+    """(one set, its problems): from its folder in tools/range/out/, or its seed file where there is no folder. A version that is
+    made from a native one needs that one in `seeds` first."""
+    folder, seed_file, native = RANGE / "out" / sid, SEED / "soc" / "queues" / f"{sid}.json", VERSIONS.get(sid, (0, sid))[1]
+    if native != sid and (RANGE / "out" / native).is_dir():
+        return version(sid, seeds[native], folder) if native in seeds else (None, [f"its native version {native} is not sound"])
+    if folder.is_dir():
+        return from_folder(sid, folder)
+    if seed_file.exists():
+        seed = json.loads(seed_file.read_text(encoding="utf-8"))
+        return seed, validate(seed)
+    return None, [f"no folder {folder} and no seed file"]
+
+
+def check(ids: list[str], to: Path) -> int:
+    """--check: each set and the native version it is made from, written to `to` and nowhere else, and every problem by alert."""
+    if unknown := [s for s in ids if s not in ALL]:
+        print(f"unknown set: {', '.join(unknown)}. Known: {', '.join(ALL)}")
+        return 1
+    released = lambda s: json.loads((SEED / "soc" / "queues" / f"{s}.json").read_text(encoding="utf-8"))  # noqa: E731
+    seeds, bad = {}, 0
+    to.mkdir(parents=True, exist_ok=True)
+    for sid in dict.fromkeys(x for s in ids for x in (VERSIONS.get(s, (0, s))[1], s)):
+        seed, errs = read(sid, seeds)
+        look = []
+        if seed and sid in VERSIONS:
+            cards = [card(p.read_text(encoding="utf-8")) for p in sorted((RANGE / "prompts").glob("*.md"))]
+            more, look = clash(seed, [released(s) for s in SETS if s.startswith("TQ")])
+            errs += kept(seed, released(VERSIONS[sid][0]), cards) + more
+            for x in seed["alerts"]:
+                text = json.dumps(x["alert"], ensure_ascii=False).replace("\\", "").lower()
+                look += [f"{x['ref']}: evidence {v!r} is not in the alert" for v in str(seed["key"][x["ref"]]["evidence"]).split("; ")
+                         if "=" in v and v.split("=", 1)[1].replace("\\", "").lower() not in text]
+        errs = [re.sub(r"^check_alerts\.py: line (\d+):", lambda m: f"{_name(sid)}-{int(m.group(1)):02d}:", x) for x in errs]
+        print("\n".join(f"{sid}: {x}" for x in [*errs, *(f"look: {x}" for x in look)]), end="\n" if errs or look else "")
+        if seed:
+            (to / f"{sid}.json").write_text(json.dumps(seed, ensure_ascii=False, indent=1), encoding="utf-8")
+            (to / f"{sid}.ndjson").write_text("".join(json.dumps(x["alert"], ensure_ascii=False) + "\n" for x in seed["alerts"]), encoding="utf-8")
+            seeds[sid] = seed  # sound or not, so that a version can be checked while its native is being written
+        print(f"{sid}: {f'{len(errs)} problem(s)' if errs else 'sound'}" + (f", written to {to / sid}.json" if seed else ""))
+        bad += len(errs)
+    return int(bool(bad))
+
+
 def from_folder(sid: str, folder: Path, prompts: Path | None = None, checker: Path | None = None) -> tuple[dict | None, list[str]]:
     """(the seed for one generated set, its problems). The generator's key is a list of rows, or {"alerts": rows,
     "handover"}; a row names its chain step `chain_step` (a number) and its evidence as a list. Both are converted
     here to the spec's shape; nothing is loosened."""
-    prompt = (prompts or RANGE / "prompts") / SETS[sid][0]
-    r = subprocess.run([sys.executable, str(checker or RANGE / "check_alerts.py"), str(prompt), str(folder / "alerts.ndjson")],
-                       capture_output=True, text=True, encoding="utf-8")
-    errs = [f"check_alerts.py: {line}" for line in (r.stdout + r.stderr).strip().splitlines()] if r.returncode else []
+    prompt = (prompts or RANGE / "prompts") / ALL[sid][0]
+    errs = _checked(prompt, folder / "alerts.ndjson", checker)
     try:
         raw = (folder / "alerts.ndjson").read_bytes()
         alerts = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
         key = json.loads((folder / "key.json").read_text(encoding="utf-8"))
-        client = card(prompt.read_text(encoding="utf-8"))
-        if sid in SCANNER:
-            client["devices"] = [*client["devices"], SCANNER[sid]]
+        client = _card(sid, prompt)
         if sid in FRESH:
             client["records"] = json.loads((folder / "records.json").read_text(encoding="utf-8"))
-        story = json.loads((folder / "story.json").read_text(encoding="utf-8")) if sid in CAPS else None
+        story = json.loads((folder / "story.json").read_text(encoding="utf-8")) if _name(sid) in CAP else None
     except (OSError, ValueError, KeyError, AttributeError) as x:
         return None, errs + [f"cannot read ({x!r})"]
     rows, handover = (key, None) if isinstance(key, list) else (key.get("alerts") or [], key.get("handover"))
@@ -296,7 +549,7 @@ def from_folder(sid: str, folder: Path, prompts: Path | None = None, checker: Pa
                 "step": f"Chain step {step}" if isinstance(step, int) else step, "reason": k.get("reason"),
                 "evidence": "; ".join(ref.get(x, str(x)) for x in ev) if isinstance(ev, list) else ev}
 
-    seed = {"id": sid, "source": {"prompt": SETS[sid][0], "alerts_sha256": hashlib.sha256(raw).hexdigest()}, "client": client,
+    seed = {"id": sid, "source": {"prompt": ALL[sid][0], "alerts_sha256": hashlib.sha256(raw).hexdigest()}, "client": client,
             "alerts": [{"ref": ref[a["id"]], "alert": a} for a in alerts], "key": {ref[i]: row(by_id[i]) for i in ids}}
     if handover is not None:
         seed["handover"] = handover
@@ -320,9 +573,13 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
         mine = [q for q in items if q.get("slot") == slot]
         assert len(mine) == 1 and len(mine[0]["parts"]) == 1 and not mine[0]["parts"][0]["note"], f"slot {slot}: exactly one item, of one part without a note"
     assert all(q.get("slot") in (None, *slots) for q in items), "an item names a slot that is not in SLOTS"
+    for p in (p for q in items for p in q["parts"] if "own" in p):
+        assert len(p["own"]) == len(p["sets"]) and all(seeds[i]["client"]["tenant"] == t for o in p["own"] for t, i in o.items()), "`own` does not name each client's version"
+        assert all(set(o) in [set(s) for s in pub["slots"].values()] for o in p["own"]), "`own` must hold every client of one slot"
     keys = {}
     for sid, s in seeds.items():
-        keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} | ({"k_also": also(k)} if (sid in FRESH or ref == EDITIONS.get(sid, (0, 0))[1]) and also(k) else {})
+        changed = EDITIONS.get(VERSIONS.get(sid, (sid,))[0], (0, 0))[1]  # the alert of an edition, and of its versions, that has a second priority
+        keys[sid] = {"alerts": {ref: {"id": k["id"]} | {f"k_{f}": k[f] for f in KEY_FIELDS} | ({"k_also": also(k)} if (sid in FRESH or ref == changed or sid in VERSIONS and ref in ALSO_EARLY) and also(k) else {})
                                 | ({"k_also_cause": ALSO_CAUSE[ref][1]} if ALSO_CAUSE.get(ref, ("",))[0] == k["cause"] else {}) for ref, k in s["key"].items()}}
         if s.get("story"):
             keys[sid]["k_story_title"] = s["story"]["title"]
@@ -337,7 +594,7 @@ def split(seeds: dict[str, dict], items: list[dict] = ITEMS, slots: dict[str, li
             keys[sid]["note"] = {"kind": "write"} | queues.NOTE | {
                 "must": [[ref, k["id"]] for ref, k in s["key"].items() if k["verdict"] == "TP"] + [h["hosts"] + h["users"], h["watch"]]}
     for q in items:
-        both = [(p, s) for p in q["parts"] for s in (p["sets"], p.get("now", p["sets"]))]
+        both = [(p, s) for p in q["parts"] for s in (p["sets"], p.get("now", p["sets"]), *([i] for o in p.get("own", ()) for i in o.values()))]
         assert all(x in seeds for _, s in both for x in s), f"{q['id']} names a set that is not built"
         assert all(len(s) == 1 and "note" in keys[s[0]] for p, s in both if p["note"]), f"{q['id']}: a note part is one capstone set"
         assert not q["minutes"] or (len(q["parts"]) == 1 and not q["parts"][0]["note"]), f"{q['id']}: only a one-part item without a note is timed"
@@ -375,7 +632,9 @@ def written(seeds: dict[str, dict]) -> str:
         "(app/orgs.py: no model call, nothing stored; with n pairs, each block of n account numbers in a row holds every pair once). A learner who has "
         "attempted a practice queue keeps that client. Each client's set and key are AI-generated like the others above. The pool: " + "; ".join(
             f"{name} " + ", ".join(f"{seeds[s]['client']['name']} (set {s})" for s in SLOTS[slot]) for slot, name in (("A", "enterprise"), ("B", "education")))
-        + ". The capstone and the L1 triage exam are the same sets for every learner. The weekly tasks do not follow these clients.",
+        + (". The capstone and the L1 triage exam are the learner's own clients too, one version of each set for each client, with the same calls, times "
+           "and marks: " + "; ".join(f"{v} (from {VERSIONS[v][1]}, the calls of {VERSIONS[v][0]})" for v in VERSIONS) + ". The versions' alerts, reasons and evidence were written by an AI model."
+           if OWN_CLIENTS else ". The capstone and the L1 triage exam are the same sets for every learner."),
         "- QUEUES: The item titles (Graded triage queue 1 and 2, each followed by the learner's client's name; Capstone: a 72-hour shift; L1 triage exam), the two week titles "
         "(15 'Apply: the capstone shift', 16 'Apply: the L1 triage exam') and every rule sentence a learner reads are platform-written: "
         + " ".join(f"'{s}'" for s in (*queues.PASS_RULE.values(), *queues.HELD.values(), queues.TIMED_OUT)),
@@ -404,20 +663,12 @@ def written(seeds: dict[str, dict]) -> str:
 
 
 def main() -> int:
-    if sys.argv[1:2] == ["--check"]:  # one set's folder, nothing written
-        _, errs = from_folder(sys.argv[2], RANGE / "out" / sys.argv[2])
-        print("\n".join(errs) or f"{sys.argv[2]}: sound")
-        return int(bool(errs))
+    if sys.argv[1:2] == ["--check"]:  # these sets only, and nothing written but the scratch folder
+        ids, _, to = " ".join(sys.argv[2:]).partition("--to ")
+        return check(ids.split(), Path(to.strip()) if to else Path(tempfile.gettempdir()) / "soc-queue-check")
     seeds, bad = {}, 0
     for sid in SETS:
-        folder, seed_file = RANGE / "out" / sid, SEED / "soc" / "queues" / f"{sid}.json"
-        if folder.is_dir():
-            seed, errs = from_folder(sid, folder)
-        elif seed_file.exists():
-            seed = json.loads(seed_file.read_text(encoding="utf-8"))
-            errs = validate(seed)
-        else:
-            seed, errs = None, [f"no folder {folder} and no seed file"]
+        seed, errs = read(sid, seeds)
         for err in errs:
             print(f"{sid}: {err}")
         bad += bool(errs)

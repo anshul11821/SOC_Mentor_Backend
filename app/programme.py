@@ -54,9 +54,11 @@ def rows(con: sqlite3.Connection, uid: int) -> dict[str, dict]:
     restarts counted (a row with 0 marks a task cleared by support), "_sub" -> chapter -> {"at", "msg"} for each
     submitted task, and "_org" -> chapter -> the learner's client label for each task shown at their own client
     (orgs.skins). Every reader of a chapter or its key takes this and asks orgs.chapter / orgs.keys, so it needs no
-    user id; rows built any other way have no "_org" and read the chapter as written."""
+    user id; rows built any other way have no "_org" and read the chapter as written. Work stored under a task's older
+    names is read in the names it has now (orgs.mend)."""
     r = all_rows(con, [uid]).get(uid) or {"_tries": {}, "_sub": {}}
-    return r | {"_org": orgs.skins(con, uid, r)}
+    org = orgs.skins(con, uid)
+    return r | {cid: orgs.mend(cid, label, r[cid]) for cid, label in org.items() if cid in r} | {"_org": org}
 
 
 def lab(cid: str, r: dict) -> dict:
@@ -379,6 +381,8 @@ def certs(con: sqlite3.Connection, uid: int) -> list[dict]:
             "also": also, "missing": [] if s else _missing(chs, also),
             "tier": tier, "name": rec["name"], "status": _status(s["expires_at"]) if s else "preview",
             "id": s["id"] if s else None, "verify_url": verify_url(s["id"]) if s else None,
+            # A tier can grow after a certificate is issued: `chapters` is the tier today, this is what the certificate says.
+            "issued_chapters": s["chapters"] if s else None,
             "started_at": started_at(mine, tier), "issued_at": s["issued_at"] if s else None, "expires_at": s["expires_at"] if s else None,
             "distinction": bool(s["distinction"]) if s else False,
             "score": s["score"] if s else round(sum(ch["lab"]["score"] for ch in chs), 1),

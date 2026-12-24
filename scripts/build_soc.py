@@ -36,7 +36,7 @@ TIERS = {0: "soc100", 1: "soc101"}
 LAB_POINTS = 100
 CAST = ("Shift Lead", "L2 Analyst", "SOC Manager", "Detection Engineer", "Incident Responder", "Client IT Manager", "Client Service Desk")
 VERDICT_WORDS = {"TP": "true positive", "BTP": "benign true positive", "FP": "false positive", "IND": "indeterminate"}
-# All 23 chapters have a task block (8 Dec 2026), so one without is refused. False turns that back into a warning.
+# Every chapter has a task block (since 8 Dec 2026), so one without is refused. False turns that back into a warning.
 TASK_REQUIRED = True
 # docs/TASKS.md section 7. Both are switches while the content lands chapter by chapter: turn HOW_REQUIRED on and
 # READ_ALLOWED off once every step has a guide and no read-and-tick step is left.
@@ -69,10 +69,11 @@ def validate(ch: dict, name: str) -> list[str]:
     if ch["id"] != name:
         e.append(f"id {ch['id']!r} does not match the file name {name!r}")
     if not re.fullmatch(r"V\d-C\d\d[A-Z]?", ch["id"]):
-        e.append("id must look like V1-C02 (an extra task: V1-C06A)")
-    # A letter on the id and extra: true go together, so a chapter put between two others can never be a counted one.
-    if not isinstance(ch.get("extra", False), bool) or soc.is_extra(ch) != ch["id"][-1:].isalpha():
-        e.append("extra must be true on a chapter whose id ends in a letter, and left out on every other")
+        e.append("id must look like V1-C02 (one put between two others: V1-C06A)")
+    # A lettered id is a chapter added between two others, counted or extra. An extra always has the letter, so an
+    # ordinary chapter can never drop out of the totals by a stray key.
+    if ch.get("extra", True) is not True or (soc.is_extra(ch) and not ch["id"][-1:].isalpha()):
+        e.append("extra is true or left out, and only a chapter whose id ends in a letter may be extra")
     if TIERS.get(ch["volume"]) != ch["tier"]:
         e.append(f"tier must be {TIERS.get(ch['volume'])} for volume {ch['volume']}")
     if not isinstance(ch.get("written", []), list):
@@ -150,6 +151,11 @@ def validate(ch: dict, name: str) -> list[str]:
                 e.append(f"{w}: a write step needs min_words, must (a list of word groups) and model (the model answer)")
         elif kind == "query":
             e += [f"{w}: {x}" for x in query_errors(s)]
+    # Charts before the answer on true positives only would be read as "true positive" before the evidence is.
+    told = {(s.get("ans") or {}).get("verdict") for s in steps if s.get("kind") == "verdict" and any(isinstance(b, dict) and "chart" in b for b in s.get("data", []))}
+    if len(told) == 1:
+        e.append(f"chart: every verdict step with a chart before the answer is {told.pop()}, so the chart gives the verdict away: "
+                 "chart one with another verdict too, or use reveal_chart")
     if total != LAB_POINTS:
         e.append(f"the lab's points add up to {total}, not {LAB_POINTS}")
     if "task" in ch:
@@ -606,14 +612,16 @@ def own_answers(key: dict) -> list[tuple[str, object]]:
     return [("the key's answer", key["ans"])] if kind in ("pick", "multi", "verdict") else []
 
 
-def org_left(m: dict, cfg: dict) -> list[str]:
+def org_left(m: dict, cfg: dict, label: str = "") -> list[str]:
     """The patterns (any case) that find what is left of a chapter's own client in a copy renamed for another: its
     terms under the swap's own rule, each also in its spaced and glued form (a key accepts "ess app 07" and "essapp07"
     for ESS-APP-07, and a form with no term of its own would stay in the key, where no renamed learner can meet it),
     the client's name and host shapes, and the chapter's extra patterns. Not a plain substring scan: "ess" sits
     inside "process"."""
-    forms = {t.replace("-", sep) for t in m["terms"] for sep in ("-", " ", "")}
-    return [orgs.term_rx(forms).pattern, *cfg["clients"][m["native"]]["native_patterns"], *m.get("also_native", [])]
+    kept = set(label.split("|"))  # an "AB" chapter shown at one of its own two clients keeps that one's names
+    gone = [x for x in m["native"].split("|") if x not in kept]
+    forms = {t.replace("-", sep) for t, v in m["terms"].items() if len(gone) == len(m["role"]) or kept & set(v) for sep in ("-", " ", "")}
+    return [orgs.term_rx(forms).pattern, *[p for x in gone for p in cfg["clients"][x]["native_patterns"]], *m.get("also_native", [])]
 
 
 def org_errors(name: str, ch: dict, m: dict | None = None, clients: dict | None = None) -> list[str]:
@@ -627,22 +635,27 @@ def org_errors(name: str, ch: dict, m: dict | None = None, clients: dict | None 
     if not m:
         return []
     cfg = clients or orgs._file("clients") or {"slots": {}, "clients": {}}
-    native, others = m.get("native"), [c for c in cfg["slots"].get(m.get("role"), []) if c != m.get("native")]
-    if native not in cfg["clients"] or native not in cfg["slots"].get(m.get("role"), []) or not others or not m.get("terms"):
+    role, own = m.get("role") or "", (m.get("native") or "").split("|")
+    known = role in ("A", "B", "AB") and len(own) == len(role) and all(x in cfg["slots"].get(s, []) and x in cfg["clients"] for x, s in zip(own, role))
+    others = orgs.variants(m, cfg["slots"]) if known else []
+    if not others or not m.get("terms"):
         return [f"orgs/{name}.json: needs a role, a native client of that slot (orgs/clients.json) and terms"]
     e: list[str] = []
     src = {k: v for k, v in ch.items() if k != "written"}  # the build log is never sent to a learner
     for o in others:
         w = f"orgs/{name}.json for {o}"
-        if any(not isinstance(v.get(o), str) or not v[o].strip() for v in m["terms"].values()):
+        need = [cfg["slots"][s] for s in role]  # each term serves one slot: every client of it but the chapter's own
+        if any(not any(all(isinstance(v.get(c), str) and v[c].strip() for c in slot if c not in own) for slot in need) for v in m["terms"].values()):
             e.append(f"{w}: a term has no form for this client")
             continue
-        ps = {t: v[o] for t, v in m["terms"].items()}
+        want = o.split("|")
+        ps = {t: next(v[x] for x in want if x in v) for t, v in m["terms"].items() if set(want) & set(v)}
         out = orgs.walk(src, orgs.swapper(ps))
         if orgs.walk(out, orgs.swapper({v: k for k, v in ps.items()})) != src:
             e.append(f"{w}: the renamed chapter does not read back to the chapter as written (two terms share a form, or one of the new forms is already in the chapter)")
+        pats = org_left(m, cfg, o)
         e += [f"{w}: {x.group(0)!r} still names the chapter's own client, in {s[max(0, x.start() - 30):x.end() + 30]!r}"
-              for s in soc._strings(out) for pat in org_left(m, cfg) for x in re.finditer(pat, s, re.I)]
+              for s in soc._strings(out) for pat in pats for x in re.finditer(pat, s, re.I)]
         e += [f"{w}: {x}" for x in leaks(out) + (diagram_errors(out["diagram"]) if "diagram" in out else [])]  # a longer name must still fit its box
         pub, ks = split(out)
         for n, key in ks.items():

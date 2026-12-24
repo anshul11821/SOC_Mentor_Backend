@@ -1,0 +1,33 @@
+{
+ "role": "B",
+ "native": "metropolitan-research-university",
+ "terms": {
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "metropolitan-research-university": {
+   "learntech-educational-solutions": "learntech-educational-solutions"
+  },
+  "Metropolitan": {
+   "learntech-educational-solutions": "LearnTech"
+  },
+  "Warsaw": {
+   "learntech-educational-solutions": "Istanbul"
+  },
+  "waw-mkt-12": {
+   "learntech-educational-solutions": "ist-mkt-12"
+  }
+ },
+ "was": {
+  "client-a": "metropolitan-research-university",
+  "clienta.example": "metropolitan.example",
+  "login-clienta": "login-metropolitan",
+  "Leeds": "Warsaw",
+  "MAIL-GW-01": "mx1.metropolitan.example",
+  "ws-mkt-12": "waw-mkt-12",
+  "New-InboxRule": "inbox-rule-created"
+ },
+ "written": [
+  "Term map for T13.2 (writing the ticket): the company name (long and short; the short form also turns the mail domain metropolitan.example and the look-alike login-metropolitan.invoice-portal.example), the tenant label, the user's usual city (the head office, Warsaw or Istanbul) and the one host name, each with a written form for LearnTech Educational Solutions. `was` holds the names used before 24 December 2026: client-a, clienta.example, Leeds, MAIL-GW-01, ws-mkt-12 and New-InboxRule."
+ ]
+}

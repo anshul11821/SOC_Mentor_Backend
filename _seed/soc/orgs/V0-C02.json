@@ -1,0 +1,89 @@
+{
+ "role": "A",
+ "native": "cloudtech-solutions-enterprise",
+ "terms": {
+  "CloudTech Solutions Enterprise": {
+   "enterprise-shared-services-group": "Enterprise Shared Services Group",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "CloudTech": {
+   "enterprise-shared-services-group": "ESSG",
+   "american-media-networks-corp": "American Media"
+  },
+  "cloudtech.example": {
+   "enterprise-shared-services-group": "enterprise.example",
+   "american-media-networks-corp": "americanmedia.example"
+  },
+  "CLOUDTECH\\j.rashid": {
+   "enterprise-shared-services-group": "ESSG\\j.rashid",
+   "american-media-networks-corp": "AMN\\j.rashid"
+  },
+  "CLOUDTECH\\s.nair": {
+   "enterprise-shared-services-group": "ESSG\\s.nair",
+   "american-media-networks-corp": "AMN\\s.nair"
+  },
+  "CLOUDTECH\\svc-backup": {
+   "enterprise-shared-services-group": "ESSG\\svc-backup",
+   "american-media-networks-corp": "AMN\\svc-backup"
+  },
+  "CLOUDTECH\\": {
+   "enterprise-shared-services-group": "ESSG\\",
+   "american-media-networks-corp": "AMN\\"
+  },
+  "BER-WS-0231": {
+   "enterprise-shared-services-group": "BLR-WS-0231",
+   "american-media-networks-corp": "BUD-WS-0231"
+  },
+  "BER-FS-02": {
+   "enterprise-shared-services-group": "BLR-FS-02",
+   "american-media-networks-corp": "BUD-FS-02"
+  },
+  "BER-JUMP-01": {
+   "enterprise-shared-services-group": "BLR-JUMP-01",
+   "american-media-networks-corp": "BUD-JUMP-01"
+  },
+  "10.1.2.17": {
+   "enterprise-shared-services-group": "10.17.2.17",
+   "american-media-networks-corp": "10.39.2.17"
+  },
+  "10.1.3.20": {
+   "enterprise-shared-services-group": "10.17.3.20",
+   "american-media-networks-corp": "10.39.3.20"
+  },
+  "10.1.3.40": {
+   "enterprise-shared-services-group": "10.17.3.40",
+   "american-media-networks-corp": "10.39.3.40"
+  },
+  "10.1.7.52": {
+   "enterprise-shared-services-group": "10.17.7.52",
+   "american-media-networks-corp": "10.39.7.52"
+  },
+  "10.1.7.61": {
+   "enterprise-shared-services-group": "10.17.7.61",
+   "american-media-networks-corp": "10.39.7.61"
+  },
+  "10.1.7.88": {
+   "enterprise-shared-services-group": "10.17.7.88",
+   "american-media-networks-corp": "10.39.7.88"
+  },
+  "10.1.30.41": {
+   "enterprise-shared-services-group": "10.17.30.41",
+   "american-media-networks-corp": "10.39.30.41"
+  }
+ },
+ "was": {
+  "CT-WS-0231": "BER-WS-0231",
+  "CT-FS-02": "BER-FS-02",
+  "CT-JUMP-01": "BER-JUMP-01",
+  "10.4.2.17": "10.1.2.17",
+  "10.4.3.20": "10.1.3.20",
+  "10.4.3.40": "10.1.3.40",
+  "10.4.7.52": "10.1.7.52",
+  "10.4.7.61": "10.1.7.61",
+  "10.4.7.88": "10.1.7.88",
+  "10.4.7.20": "10.1.30.41"
+ },
+ "written": [
+  "Term map for T1.2 (Logs Are Just Sentences): the company name, the public domain (in portal.cloudtech.example), the CLOUDTECH\\ accounts as whole names and the bare domain prefix, and every whole host name in the log, the asset list and the key, each with a written form for Enterprise Shared Services Group and American Media Networks Corp. Hosts take the target's head office site code (BLR, BUD) and keep the chapter's role and number. The NetBIOS prefixes (ESSG, AMN) are ours, not on the cards. The Bahrain office left the chapter. The seven internal addresses take each client's own plan (10.1, 10.17, 10.39). `was` holds the CT- hosts and the 10.4 addresses used before 24 December 2026."
+ ]
+}

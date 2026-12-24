@@ -1,0 +1,32 @@
+{
+ "role": "A",
+ "native": "american-media-networks-corp",
+ "terms": {
+  "American Media Networks Corp": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "enterprise-shared-services-group": "Enterprise Shared Services Group"
+  },
+  "AMN\\n.reyes": {
+   "cloudtech-solutions-enterprise": "CLOUDTECH\\n.reyes",
+   "enterprise-shared-services-group": "ESSG\\n.reyes"
+  },
+  "BUD-WS-0117": {
+   "cloudtech-solutions-enterprise": "BER-WS-0117",
+   "enterprise-shared-services-group": "BLR-WS-0117"
+  },
+  "Okta": {
+   "cloudtech-solutions-enterprise": "Entra",
+   "enterprise-shared-services-group": "Entra"
+  }
+ },
+ "was": {
+  "Strategic Advisory Consultants": "American Media Networks Corp",
+  "Strategic Advisory": "American Media Networks Corp",
+  "SAC\\n.reyes": "AMN\\n.reyes",
+  "SAC-WS-0117": "BUD-WS-0117",
+  "Entra": "Okta"
+ },
+ "written": [
+  "Term map for T4.1 (the tooling map): the company name, the sign-in service each client's card lists (Okta at American Media, Entra at CloudTech and ESSG), the account name with its domain prefix and the one host name, which takes the target's head office site code and keeps its role and number. `was` reads answers stored under Strategic Advisory Consultants. The chapter was reworded for this; see its own written list."
+ ]
+}

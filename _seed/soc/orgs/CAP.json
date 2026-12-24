@@ -1,0 +1,386 @@
+{
+ "role": "A",
+ "native": "cloudtech-solutions-enterprise",
+ "terms": {
+  "CloudTech Solutions Enterprise": {
+   "enterprise-shared-services-group": "Enterprise Shared Services Group",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "cloudtech.example": {
+   "enterprise-shared-services-group": "enterprise.example",
+   "american-media-networks-corp": "americanmedia.example"
+  },
+  "cloudtech.sharepoint.example": {
+   "enterprise-shared-services-group": "enterprise.sharepoint.example",
+   "american-media-networks-corp": "americanmedia.sharepoint.example"
+  },
+  "cloudtech-my.sharepoint.example": {
+   "enterprise-shared-services-group": "enterprise-my.sharepoint.example",
+   "american-media-networks-corp": "americanmedia-my.sharepoint.example"
+  },
+  "cloudtech.powerbi.example": {
+   "enterprise-shared-services-group": "enterprise.powerbi.example",
+   "american-media-networks-corp": "americanmedia.looker.example"
+  },
+  "cloudtech.zendesk.example": {
+   "enterprise-shared-services-group": "enterprise.service-now.example",
+   "american-media-networks-corp": "americanmedia.atlassian.example"
+  },
+  "025fef51-9efd-5dee-87bc-1ca4cc777b81": {
+   "enterprise-shared-services-group": "a17c93e5-4b02-5d68-8f9a-3e6d1c7b0425",
+   "american-media-networks-corp": "025fef51-9efd-5dee-87bc-1ca4cc777b81"
+  },
+  "S-1-5-21-1844237615-435250318-1417001333": {
+   "enterprise-shared-services-group": "S-1-5-21-2301447815-918240531-3310947716",
+   "american-media-networks-corp": "S-1-5-21-2907734116-1840226375-3311870942"
+  },
+  "Zendesk": {
+   "enterprise-shared-services-group": "ServiceNow",
+   "american-media-networks-corp": "Zendesk"
+  },
+  "Twilio": {
+   "enterprise-shared-services-group": "Customer Insights",
+   "american-media-networks-corp": "Mailchimp"
+  },
+  "Veeam": {
+   "enterprise-shared-services-group": "Commvault",
+   "american-media-networks-corp": "Cohesity"
+  },
+  "svc_veeam": {
+   "enterprise-shared-services-group": "svc_commvault",
+   "american-media-networks-corp": "svc_cohesity"
+  },
+  "svc_scanner": {
+   "enterprise-shared-services-group": "svc_scanner",
+   "american-media-networks-corp": "svc_insightvm"
+  },
+  "Singapore": {
+   "enterprise-shared-services-group": "Kuala Lumpur",
+   "american-media-networks-corp": "Singapore"
+  },
+  "Central Singapore": {
+   "enterprise-shared-services-group": "Federal Territory of Kuala Lumpur",
+   "american-media-networks-corp": "Central Singapore"
+  },
+  "SG": {
+   "enterprise-shared-services-group": "MY",
+   "american-media-networks-corp": "SG"
+  },
+  "DE": {
+   "enterprise-shared-services-group": "CZ",
+   "american-media-networks-corp": "DE"
+  },
+  "Berlin": {
+   "enterprise-shared-services-group": "Prague",
+   "american-media-networks-corp": "Budapest"
+  },
+  "Berlin servers": {
+   "enterprise-shared-services-group": "Bengaluru servers",
+   "american-media-networks-corp": "Budapest servers"
+  },
+  "Berlin-Servers": {
+   "enterprise-shared-services-group": "Bengaluru-Servers",
+   "american-media-networks-corp": "Budapest-Servers"
+  },
+  "Berlin file server": {
+   "enterprise-shared-services-group": "Bengaluru file server",
+   "american-media-networks-corp": "Budapest file server"
+  },
+  "Berlin jump host": {
+   "enterprise-shared-services-group": "Bengaluru jump host",
+   "american-media-networks-corp": "Budapest jump host"
+  },
+  "New York": {
+   "enterprise-shared-services-group": "Toronto",
+   "american-media-networks-corp": "New York"
+  },
+  "New York servers": {
+   "enterprise-shared-services-group": "Prague servers",
+   "american-media-networks-corp": "New York servers"
+  },
+  "Cheryl Ong": {
+   "enterprise-shared-services-group": "Siti Hamzah",
+   "american-media-networks-corp": "Priscilla Yeo"
+  },
+  "cheryl.ong": {
+   "enterprise-shared-services-group": "siti.hamzah",
+   "american-media-networks-corp": "priscilla.yeo"
+  },
+  "Cheryl": {
+   "enterprise-shared-services-group": "Siti",
+   "american-media-networks-corp": "Priscilla"
+  },
+  "Daphne Lau": {
+   "enterprise-shared-services-group": "Aida Rahim",
+   "american-media-networks-corp": "Joanne Seah"
+  },
+  "daphne.lau": {
+   "enterprise-shared-services-group": "aida.rahim",
+   "american-media-networks-corp": "joanne.seah"
+  },
+  "Matthias Roth": {
+   "enterprise-shared-services-group": "Suresh Iyer",
+   "american-media-networks-corp": "Tamás Vincze"
+  },
+  "matthias.roth": {
+   "enterprise-shared-services-group": "suresh.iyer",
+   "american-media-networks-corp": "tamas.vincze"
+  },
+  "adm.mroth": {
+   "enterprise-shared-services-group": "adm.siyer",
+   "american-media-networks-corp": "adm.tvincze"
+  },
+  "Vanessa Kwok": {
+   "enterprise-shared-services-group": "Hana Ismail",
+   "american-media-networks-corp": "Sharon Low"
+  },
+  "vanessa.kwok": {
+   "enterprise-shared-services-group": "hana.ismail",
+   "american-media-networks-corp": "sharon.low"
+  },
+  "Desmond Chia": {
+   "enterprise-shared-services-group": "Faizal Osman",
+   "american-media-networks-corp": "Adrian Toh"
+  },
+  "desmond.chia": {
+   "enterprise-shared-services-group": "faizal.osman",
+   "american-media-networks-corp": "adrian.toh"
+  },
+  "Kavitha Nair": {
+   "enterprise-shared-services-group": "Mei Yee Chong",
+   "american-media-networks-corp": "Suhaila Rashid"
+  },
+  "kavitha.nair": {
+   "enterprise-shared-services-group": "meiyee.chong",
+   "american-media-networks-corp": "suhaila.rashid"
+  },
+  "Franziska Ebert": {
+   "enterprise-shared-services-group": "Lucie Benesova",
+   "american-media-networks-corp": "Zsófia Kertész"
+  },
+  "franziska.ebert": {
+   "enterprise-shared-services-group": "lucie.benesova",
+   "american-media-networks-corp": "zsofia.kertesz"
+  },
+  "Marcus Delgado": {
+   "enterprise-shared-services-group": "Owen Fraser",
+   "american-media-networks-corp": "Tyler Brennan"
+  },
+  "marcus.delgado": {
+   "enterprise-shared-services-group": "owen.fraser",
+   "american-media-networks-corp": "tyler.brennan"
+  },
+  "Allison Pierce": {
+   "enterprise-shared-services-group": "Hannah Leclerc",
+   "american-media-networks-corp": "Brooke Sullivan"
+  },
+  "allison.pierce": {
+   "enterprise-shared-services-group": "hannah.leclerc",
+   "american-media-networks-corp": "brooke.sullivan"
+  },
+  "Stefan Krause": {
+   "enterprise-shared-services-group": "Ondrej Marek",
+   "american-media-networks-corp": "Tunde Bakare"
+  },
+  "stefan.krause": {
+   "enterprise-shared-services-group": "ondrej.marek",
+   "american-media-networks-corp": "tunde.bakare"
+  },
+  "Kelvin Foo": {
+   "enterprise-shared-services-group": "Azman Yusof",
+   "american-media-networks-corp": "Raymond Teo"
+  },
+  "servicedesk.newyork": {
+   "enterprise-shared-services-group": "servicedesk.toronto",
+   "american-media-networks-corp": "servicedesk.newyork"
+  },
+  "ber-col-01": {
+   "enterprise-shared-services-group": "blr-col-01",
+   "american-media-networks-corp": "bud-col-01"
+  },
+  "ber-apicol-01": {
+   "enterprise-shared-services-group": "blr-apicol-01",
+   "american-media-networks-corp": "bud-apicol-01"
+  },
+  "ber-dc-01": {
+   "enterprise-shared-services-group": "blr-dc-01",
+   "american-media-networks-corp": "bud-dc-01"
+  },
+  "ber-fs-01": {
+   "enterprise-shared-services-group": "blr-fs-01",
+   "american-media-networks-corp": "bud-fs-01"
+  },
+  "ber-jump-01": {
+   "enterprise-shared-services-group": "blr-jump-01",
+   "american-media-networks-corp": "bud-jump-01"
+  },
+  "ber-scan-01": {
+   "enterprise-shared-services-group": "blr-scan-01",
+   "american-media-networks-corp": "bud-scan-01"
+  },
+  "ber-pam-02": {
+   "enterprise-shared-services-group": "blr-pam-02",
+   "american-media-networks-corp": "bud-pam-01"
+  },
+  "ber-nac-01": {
+   "enterprise-shared-services-group": "blr-nac-01",
+   "american-media-networks-corp": "bud-nac-01"
+  },
+  "ber-bkp-01": {
+   "enterprise-shared-services-group": "blr-bkp-01",
+   "american-media-networks-corp": "bud-bkp-01"
+  },
+  "ber-ws-01": {
+   "enterprise-shared-services-group": "prg-lt-041",
+   "american-media-networks-corp": "bud-ws-01"
+  },
+  "ber-lt-042": {
+   "enterprise-shared-services-group": "prg-lt-042",
+   "american-media-networks-corp": "los-lt-042"
+  },
+  "nyc-col-01": {
+   "enterprise-shared-services-group": "yto-col-01",
+   "american-media-networks-corp": "nyc-col-01"
+  },
+  "nyc-dc-01": {
+   "enterprise-shared-services-group": "prg-dc-01",
+   "american-media-networks-corp": "nyc-dc-01"
+  },
+  "nyc-lt-031": {
+   "enterprise-shared-services-group": "yto-lt-031",
+   "american-media-networks-corp": "nyc-lt-031"
+  },
+  "sin-col-01": {
+   "enterprise-shared-services-group": "kul-col-01",
+   "american-media-networks-corp": "sin-col-01"
+  },
+  "sin-lt-023": {
+   "enterprise-shared-services-group": "kul-lt-023",
+   "american-media-networks-corp": "sin-lt-023"
+  },
+  "sin-lt-022": {
+   "enterprise-shared-services-group": "kul-lt-022",
+   "american-media-networks-corp": "sin-lt-022"
+  },
+  "10.1.0.10": {
+   "enterprise-shared-services-group": "10.17.0.10",
+   "american-media-networks-corp": "10.39.0.10"
+  },
+  "10.1.0.11": {
+   "enterprise-shared-services-group": "10.17.0.11",
+   "american-media-networks-corp": "10.39.0.11"
+  },
+  "10.1.30.10": {
+   "enterprise-shared-services-group": "10.17.30.10",
+   "american-media-networks-corp": "10.39.30.10"
+  },
+  "10.1.30.31": {
+   "enterprise-shared-services-group": "10.17.30.31",
+   "american-media-networks-corp": "10.39.30.31"
+  },
+  "10.1.30.41": {
+   "enterprise-shared-services-group": "10.17.30.41",
+   "american-media-networks-corp": "10.39.30.41"
+  },
+  "10.1.7.24": {
+   "enterprise-shared-services-group": "10.17.7.24",
+   "american-media-networks-corp": "10.39.7.25"
+  },
+  "10.1.3.23": {
+   "enterprise-shared-services-group": "10.17.3.23",
+   "american-media-networks-corp": "10.39.3.23"
+  },
+  "10.1.1.25": {
+   "enterprise-shared-services-group": "10.17.1.24",
+   "american-media-networks-corp": "10.39.1.24"
+  },
+  "10.1.5.23": {
+   "enterprise-shared-services-group": "10.17.5.24",
+   "american-media-networks-corp": "10.39.5.23"
+  },
+  "10.1.40.51": {
+   "enterprise-shared-services-group": "10.17.90.71",
+   "american-media-networks-corp": "10.39.40.51"
+  },
+  "10.1.40.52": {
+   "enterprise-shared-services-group": "10.17.90.52",
+   "american-media-networks-corp": "10.39.190.52"
+  },
+  "10.1.50.10": {
+   "enterprise-shared-services-group": "10.17.100.10",
+   "american-media-networks-corp": "10.39.50.10"
+  },
+  "10.1.80.10": {
+   "enterprise-shared-services-group": "10.17.80.10",
+   "american-media-networks-corp": "10.39.80.10"
+  },
+  "10.1.90.71": {
+   "enterprise-shared-services-group": "10.17.140.71",
+   "american-media-networks-corp": "10.39.90.71"
+  },
+  "10.1.100.10": {
+   "enterprise-shared-services-group": "10.17.150.10",
+   "american-media-networks-corp": "10.39.100.10"
+  },
+  "10.1.140.51": {
+   "enterprise-shared-services-group": "10.17.190.51",
+   "american-media-networks-corp": "10.39.140.51"
+  },
+  "10.1.140.72": {
+   "enterprise-shared-services-group": "10.17.190.72",
+   "american-media-networks-corp": "10.39.140.72"
+  },
+  "192.0.2.10": {
+   "enterprise-shared-services-group": "192.0.2.20",
+   "american-media-networks-corp": "192.0.2.30"
+  },
+  "192.0.2.12": {
+   "enterprise-shared-services-group": "192.0.2.50",
+   "american-media-networks-corp": "192.0.2.32"
+  },
+  "192.0.2.62": {
+   "enterprise-shared-services-group": "192.0.2.70",
+   "american-media-networks-corp": "192.0.2.72"
+  },
+  "192.0.2.110": {
+   "enterprise-shared-services-group": "192.0.2.120",
+   "american-media-networks-corp": "192.0.2.130"
+  },
+  "198.51.100.140": {
+   "enterprise-shared-services-group": "198.51.100.140",
+   "american-media-networks-corp": "198.51.100.149"
+  },
+  "198.51.100.23": {
+   "enterprise-shared-services-group": "198.51.100.46",
+   "american-media-networks-corp": "198.51.100.23"
+  },
+  "cloudtech.crm.dynamics.example": {
+   "enterprise-shared-services-group": "enterprise.crm.dynamics.example",
+   "american-media-networks-corp": "americanmedia.hubspot.example"
+  },
+  "cheryl_ong_cloudtech_example": {
+   "enterprise-shared-services-group": "siti_hamzah_enterprise_example",
+   "american-media-networks-corp": "priscilla_yeo_americanmedia_example"
+  },
+  "stefan_krause_cloudtech_example": {
+   "enterprise-shared-services-group": "ondrej_marek_enterprise_example",
+   "american-media-networks-corp": "tunde_bakare_americanmedia_example"
+  },
+  "BER-JUMP-Daily": {
+   "enterprise-shared-services-group": "BLR-JUMP-Daily",
+   "american-media-networks-corp": "BUD-JUMP-Daily"
+  },
+  "10.1.80.0": {
+   "enterprise-shared-services-group": "10.17.80.0",
+   "american-media-networks-corp": "10.39.80.0"
+  }
+ },
+ "written": [
+  "24 Dec 2026: names for the capstone's three days, one file. The cast, with what each person does, is in tools/range/out/CAP_A/plan.md. Everyone here is invented and none is in the clients' practice sets. Where a workstation on the card has another user in practice or in the exam, the person here has a laptop that is not on the card.",
+  "Berlin is two places for Shared Services: its staff are in Prague and its servers in Bengaluru, so 'Berlin servers', 'Berlin-Servers', 'Berlin file server' and 'Berlin jump host' are terms of their own. 'New York servers' is Prague for the same reason (the day 2 scan of the second domain controller), and staff in New York are in Toronto.",
+  "198.51.100.23 (a visitor's browser) is hostile in Shared Services' practice set TQ1E, and 198.51.100.140 (the hotel) is a supplier in American Media's records: each gets another address for that client only. The owner approved both.",
+  "The scanner is Qualys at an internal address for CloudTech (ber-scan-01), because its practice scanner 203.0.113.50 is on the internet and cannot reach a file server. Shared Services and American Media keep the address in their practice records; Shared Services' appliance has no host name there, and blr-scan-01 is ours.",
+  "The same form is written for American Media where every alert that holds the term has its own body there: Zendesk, the Microsoft 365 organisation id, SharePoint's addresses.",
+  "Added with days 2 and 3: the CRM address, the two OneDrive folder names, the jump host's backup job and the New York server network. Customer survey, payment journal and scan names are the same at all three clients."
+ ]
+}

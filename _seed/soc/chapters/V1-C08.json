@@ -5,7 +5,7 @@
  "tier": "soc101",
  "week": 6,
  "title": "Credential Attacks: The Big Six, Playbook Three",
- "tenant": "GlobalConnect Customer Solutions",
+ "tenant": "Metropolitan Research University",
  "mentor": "IR & Crisis Manager",
  "attack": [
   "T1110.001",
@@ -56,7 +56,7 @@
   },
   {
    "h": "Worked example",
-   "md": "The 40k-failure window, decomposed with three queries:\n\n```\n1) Failures by (account, source): one account = 38,102 from GC-APP-04, same\n wrong hash for 9 days → broken service account (svc-reporting). BTP.\n Defect ticket to app team; suppress-by-context note.\n2) Remaining ~1,900: 612 accounts × ≤3 attempts, one password pattern\n (\"Summer2026!\"), 14 rotating residential IPs, 05:00 to 06:00 → SPRAY.\n3) Successes in window for the 612: six. Four MFA-denied (attack stopped at\n MFA). One MFA push APPROVED at 05:12 after 4 denies (c.mensah, fatigue).\n One legacy-IMAP success, no MFA challenge (svc-scanner mailbox).\nESCALATION: two confirmed compromises (c.mensah interactive; svc-scanner\n mailbox via legacy auth), spray context, containment ask: revoke sessions\n + reset ×2, disable legacy auth for svc-scanner, block source ASNs.\n```\n\nForty thousand events became: one app defect, one blocked spray, and two real compromises with names. That's the job."
+   "md": "The 40k-failure window, decomposed with three queries:\n\n```\n1) Failures by (account, source): one account = 38,102 from WAW-APP-04, same\n wrong hash for 9 days → broken service account (svc-reporting). BTP.\n Defect ticket to app team; suppress-by-context note.\n2) Remaining ~1,900: 612 accounts × ≤3 attempts, one password pattern\n (\"Summer2026!\"), 14 rotating residential IPs, 05:00 to 06:00 → SPRAY.\n3) Successes in window for the 612: six. Four MFA-denied (attack stopped at\n MFA). One MFA push APPROVED at 05:12 after 4 denies (c.mensah, fatigue).\n One legacy-IMAP success, no MFA challenge (svc-scanner mailbox).\nESCALATION: two confirmed compromises (c.mensah interactive; svc-scanner\n mailbox via legacy auth), spray context, containment ask: revoke sessions\n + reset ×2, disable legacy auth for svc-scanner, block source ASNs.\n```\n\nForty thousand events became: one app defect, one blocked spray, and two real compromises with names. That's the job."
   },
   {
    "h": "Common failure modes",
@@ -75,7 +75,7 @@
   "id": "V1-L8",
   "title": "Lab 1.8: decompose 40,000 failed sign-ins and find the successes",
   "brief": "You will classify four failure populations from a summarised sign-in export, find the successes that belong to attackers, give each a verdict, and write the escalation and two tuning notes. You finish with a classification, a success table and the notes.",
-  "dataset": "Written for the platform, summarising the globalconnect-40k sign-in export described in the chapter",
+  "dataset": "Written for the platform, summarising the metropolitan-40k sign-in export described in the chapter",
   "artifact": "The decomposition: classifications, success table, verdicts and notes",
   "rubric": [
    [
@@ -160,7 +160,7 @@
         "1 (svc-reporting)",
         "1",
         "38,102",
-        "1 (10.30.4.14, GC-APP-04)",
+        "1 (10.35.30.14, WAW-APP-04)",
         "About 2 a second, steady in every hour of the window; the same in every hour for the past 9 days",
         "Account is exempt from lockout"
        ],
@@ -426,7 +426,7 @@
         "1 (svc-reporting)",
         "1",
         "38,102",
-        "1 (10.30.4.14, GC-APP-04)",
+        "1 (10.35.30.14, WAW-APP-04)",
         "About 2 a second, steady in every hour of the window; the same in every hour for the past 9 days",
         "Account is exempt from lockout"
        ],
@@ -691,7 +691,7 @@
      {
       "type": "text",
       "title": "Sources from the failure table",
-      "md": "Population A: 198.51.100.40-51, 1,208 failures from 05:00 to 06:00. Population B: 10.30.4.14, 38,102 failures from 00:10 to 06:10. Population C: 203.0.113.10-57, 300 failures from 04:40 to 06:10. Population D: 192.0.2.77, 390 failures from 05:35 to 05:51. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
+      "md": "Population A: 198.51.100.40-51, 1,208 failures from 05:00 to 06:00. Population B: 10.35.30.14, 38,102 failures from 00:10 to 06:10. Population C: 203.0.113.10-57, 300 failures from 04:40 to 06:10. Population D: 192.0.2.77, 390 failures from 05:35 to 05:51. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
      }
     ],
     "opt": [
@@ -802,11 +802,11 @@
        "time": "2026-08-04T05:12:07Z",
        "source": "Identity provider sign-in log",
        "user": "p.donovan",
-       "tenant": "globalconnect",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "source_ip": "198.51.100.41",
         "client": "Chrome on Windows",
-        "usual_location": "Manila, registered laptop GC-LT-0388"
+        "usual_location": "Warsaw, registered laptop WAW-LT-0388"
        }
       }
      },
@@ -824,7 +824,7 @@
         "05:10:48",
         "Password",
         "Correct",
-        "198.51.100.41, Chrome on Windows, location Netherlands"
+        "198.51.100.41, Chrome on Windows, location Belgium"
        ],
        [
         "05:10:49",
@@ -874,7 +874,65 @@
         "Rule created",
         "Forward all mail to an outside address (ext-box@mail.example)"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "05:10:30",
+       "to": "05:13:30",
+       "marks": {
+        "label": "Events for p.donovan",
+        "solidMeans": "Any other result",
+        "hollowMeans": "Denied",
+        "items": [
+         {
+          "at": "05:10:48",
+          "label": "Password",
+          "note": "Correct, 198.51.100.41"
+         },
+         {
+          "at": "05:10:49",
+          "label": "MFA push",
+          "note": "Sent"
+         },
+         {
+          "at": "05:10:58",
+          "label": "MFA push",
+          "hollow": true
+         },
+         {
+          "at": "05:11:20",
+          "label": "MFA push",
+          "hollow": true
+         },
+         {
+          "at": "05:11:41",
+          "label": "MFA push",
+          "hollow": true
+         },
+         {
+          "at": "05:11:58",
+          "label": "MFA push",
+          "hollow": true
+         },
+         {
+          "at": "05:12:07",
+          "label": "MFA push",
+          "note": "Approved"
+         },
+         {
+          "at": "05:12:08",
+          "label": "Session",
+          "note": "Issued"
+         },
+         {
+          "at": "05:13:22",
+          "label": "Mailbox",
+          "note": "Rule created"
+         }
+        ]
+       }
+      }
      }
     ],
     "tech_opt": [
@@ -991,12 +1049,12 @@
        "time": "2026-08-04T05:20:33Z",
        "source": "Identity provider sign-in log",
        "user": "l.tanaka",
-       "tenant": "globalconnect",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "source_ip": "198.51.100.44",
         "client": "IMAP (basic auth)",
-        "usual_client": "Outlook desktop on registered laptop GC-LT-0214",
-        "tenant_setting": "Basic authentication for IMAP is still allowed here under a client exception"
+        "usual_client": "Desktop mail app on registered laptop WAW-LT-0214",
+        "tenant_setting": "An old mail server kept beside the main mail service still accepts IMAP with basic authentication"
        }
       }
      },
@@ -1053,7 +1111,7 @@
       "T1078"
      ]
     },
-    "why": "The source is a spray address and the client is IMAP with basic authentication, a path that never asks for MFA. The session read 311 messages in two minutes, while l.tanaka normally uses Outlook on a registered laptop. This is a compromise that MFA never had a chance to stop. It would change if IMAP were the user's normal client from a known address. Techniques: password spraying and valid accounts. MFA request generation does not apply, because no prompt was ever sent. The tenant still allows IMAP basic authentication under a client exception, which is why this sign-in was possible at all.",
+    "why": "The source is a spray address and the client is IMAP with basic authentication, a path that never asks for MFA. The session read 311 messages in two minutes, while l.tanaka normally uses a desktop mail app on a registered laptop. This is a compromise that MFA never had a chance to stop. It would change if IMAP were the user's normal client from a known address. Techniques: password spraying and valid accounts. MFA request generation does not apply, because no prompt was ever sent. The client keeps an old mail server that still accepts IMAP with basic authentication, which is why this sign-in was possible at all.",
     "how": {
      "work": "At work, an L1 analyst does this when a sign-in shows no second-factor result at all: checks which client made it and whether that client could have been challenged.",
      "job": "Record a verdict, an escalation decision and the techniques for the sign-in in the second row.",
@@ -1074,7 +1132,7 @@
       },
       {
        "k": "example",
-       "x": "Invented: a user normally signs in from the Cebu office on a laptop. An alert shows a sign-in from the Cebu office on a tablet.\nThe place matches the usual one and the device does not.\nEach is its own fact from the chain, and each goes into your reasoning before you pick a verdict."
+       "x": "Invented: a user normally signs in from the branch office on a laptop. An alert shows a sign-in from the branch office on a tablet.\nThe place matches the usual one and the device does not.\nEach is its own fact from the chain, and each goes into your reasoning before you pick a verdict."
       },
       {
        "k": "you",
@@ -1146,11 +1204,11 @@
        "time": "2026-08-04T05:47:02Z",
        "source": "Identity provider sign-in log",
        "user": "r.castellano",
-       "tenant": "globalconnect",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "source_ip": "203.0.113.19",
         "client": "Chrome on Windows",
-        "usual_location": "Cebu, registered laptop GC-LT-0512"
+        "usual_location": "Boston, registered laptop BOS-LT-0512"
        }
       }
      },
@@ -1184,9 +1242,9 @@
        ],
        [
         "05:48:30",
-        "SharePoint",
+        "Document store",
         "Download",
-        "62 files downloaded from the Customer Contracts library in 4 minutes"
+        "62 files downloaded from the Supplier Contracts folder in 4 minutes"
        ]
       ]
      }
@@ -1237,7 +1295,7 @@
      ],
      "try": {
       "kind": "verdict",
-      "q": "Facts: svc-ledgerbot signed in from a cloud provider's address range (198.51.100.140) on registered automation host GC-AUTO-12, with no second step under the service-account policy. Change record CHG-6140: the monthly ledger export runs as this account from the cloud scheduler at 05:20 on the 9th. One 2.1 MB file was written. Give a verdict and an escalation decision.",
+      "q": "Facts: svc-ledgerbot signed in from a cloud provider's address range (198.51.100.140) on registered automation host WAW-AUTO-12, with no second step under the service-account policy. Change record CHG-6140: the monthly ledger export runs as this account from the cloud scheduler at 05:20 on the 9th. One 2.1 MB file was written. Give a verdict and an escalation decision.",
       "data": {
        "type": "alert",
        "alert": {
@@ -1299,11 +1357,11 @@
        "time": "2026-08-04T05:52:12Z",
        "source": "Identity provider sign-in log",
        "user": "j.ferreira",
-       "tenant": "globalconnect",
+       "tenant": "metropolitan-research-university",
        "fields": {
         "source_ip": "192.0.2.150",
         "client": "Chrome on Windows",
-        "usual_location": "Manila, registered laptop GC-LT-0291"
+        "usual_location": "Warsaw, registered laptop WAW-LT-0291"
        }
       }
      },
@@ -1333,7 +1391,7 @@
         "05:52:10",
         "Password",
         "Correct",
-        "192.0.2.150, Chrome on Windows, location Manila (her 90-day usual)"
+        "192.0.2.150, Chrome on Windows, location Warsaw (her 90-day usual)"
        ],
        [
         "05:52:11",
@@ -1345,9 +1403,49 @@
         "05:52:12",
         "Session",
         "Issued",
-        "Registered laptop GC-LT-0291"
+        "Registered laptop WAW-LT-0291"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "05:10",
+       "to": "06:00",
+       "marks": {
+        "label": "Events for j.ferreira",
+        "solidMeans": "Correct, approved or issued",
+        "hollowMeans": "Wrong",
+        "items": [
+         {
+          "at": "05:15:02",
+          "label": "Password",
+          "note": "198.51.100.50",
+          "hollow": true
+         },
+         {
+          "at": "05:46:18",
+          "label": "Password",
+          "note": "198.51.100.50",
+          "hollow": true
+         },
+         {
+          "at": "05:52:10",
+          "label": "Password",
+          "note": "192.0.2.150"
+         },
+         {
+          "at": "05:52:11",
+          "label": "MFA push",
+          "note": "Approved"
+         },
+         {
+          "at": "05:52:12",
+          "label": "Session",
+          "note": "Issued"
+         }
+        ]
+       }
+      }
      }
     ],
     "tech_opt": [
@@ -1395,7 +1493,7 @@
      ],
      "try": {
       "kind": "verdict",
-      "q": "Facts: d.espiritu signed in at 02:58 from Manila on registered laptop GC-LT-0601. At 03:06 the same session token was used from 203.0.113.217 in Brazil, with no password or second step in the log, while that laptop is online in Manila. Her recovery phone number was then changed. Give a verdict and an escalation decision.",
+      "q": "Facts: d.espiritu signed in at 02:58 from Warsaw on registered laptop WAW-LT-0601. At 03:06 the same session token was used from 203.0.113.217 in Brazil, with no password or second step in the log, while that laptop is online in Warsaw. Her recovery phone number was then changed. Give a verdict and an escalation decision.",
       "data": {
        "type": "alert",
        "alert": {
@@ -1518,7 +1616,7 @@
      {
       "type": "text",
       "title": "Sources from the failure table",
-      "md": "Population A: 198.51.100.40-51. Population B: 10.30.4.14. Population C: 203.0.113.10-57. Population D: 192.0.2.77. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
+      "md": "Population A: 198.51.100.40-51. Population B: 10.35.30.14. Population C: 203.0.113.10-57. Population D: 192.0.2.77. Row 5's account, j.ferreira, was one of the 604 accounts in population A."
      }
     ],
     "must": [
@@ -1688,7 +1786,7 @@
         "1 (svc-reporting)",
         "1",
         "38,102",
-        "1 (10.30.4.14, GC-APP-04)",
+        "1 (10.35.30.14, WAW-APP-04)",
         "About 2 a second, steady in every hour of the window; the same in every hour for the past 9 days",
         "Account is exempt from lockout"
        ],
@@ -1720,8 +1818,8 @@
       "svc-reporting"
      ],
      [
-      "GC-APP-04",
-      "10.30.4.14"
+      "WAW-APP-04",
+      "10.35.30.14"
      ],
      [
       "defect",
@@ -1751,7 +1849,7 @@
       "secret"
      ]
     ],
-    "model": "Tuning note: svc-reporting has failed about 2 times a second from GC-APP-04 (10.30.4.14) with the same wrong password for 9 days, 38,102 failures in this window. Open a defect ticket with the app team to update the stored password. Suppress by context: this account, from this source address only, and review the suppression when the ticket closes. Do not suppress by volume or by the rule as a whole, because the spray in the same window sits under the same rule.",
+    "model": "Tuning note: svc-reporting has failed about 2 times a second from WAW-APP-04 (10.35.30.14) with the same wrong password for 9 days, 38,102 failures in this window. Open a defect ticket with the app team to update the stored password. Suppress by context: this account, from this source address only, and review the suppression when the ticket closes. Do not suppress by volume or by the rule as a whole, because the spray in the same window sits under the same rule.",
     "how": {
      "work": "At work, an L1 analyst does this when one known-broken thing floods a rule every day: writes up the cause for the team that can repair it and proposes a narrow way to keep the rule readable meanwhile.",
      "job": "Write the tuning note for the steady population: who fixes the cause, and the narrowest change to the alert.",
@@ -1785,12 +1883,12 @@
      ],
      "try": {
       "kind": "pick",
-      "q": "A different job: the account svc-export runs a nightly job on host GC-BATCH-02. It fails to sign in every 5 minutes, and began on 11 November, 6 days ago. Which sentence for whoever must fix it lets another analyst check the claim?",
+      "q": "A different job: the account svc-export runs a nightly job on host WAW-BATCH-02. It fails to sign in every 5 minutes, and began on 11 November, 6 days ago. Which sentence for whoever must fix it lets another analyst check the claim?",
       "opt": [
-       "svc-export has failed about 12 times an hour from GC-BATCH-01 since 11 November, 6 days, with the same error each time.",
-       "svc-export has failed about 12 times an hour from GC-BATCH-02 since 11 November, 6 days, with the same error each time.",
-       "svc-export has failed about 120 times an hour from GC-BATCH-02 since 11 November, 6 days, with the same error each time.",
-       "svc-export has failed about 12 times an hour from GC-BATCH-02 since 5 November, 12 days, with the same error each time."
+       "svc-export has failed about 12 times an hour from WAW-BATCH-01 since 11 November, 6 days, with the same error each time.",
+       "svc-export has failed about 12 times an hour from WAW-BATCH-02 since 11 November, 6 days, with the same error each time.",
+       "svc-export has failed about 120 times an hour from WAW-BATCH-02 since 11 November, 6 days, with the same error each time.",
+       "svc-export has failed about 12 times an hour from WAW-BATCH-02 since 5 November, 12 days, with the same error each time."
       ],
       "key": 1,
       "yes": "It gives the account, the host, the rate and the start date, and each one matches the facts. The others give the wrong host, the wrong rate or the wrong start date.",
@@ -1878,7 +1976,7 @@
      {
       "type": "text",
       "title": "Detection rules in place",
-      "md": "spray_low_and_slow_many_accounts alerts on many accounts failing from one source. mfa_fatigue_multiple_denies_then_approve alerts on repeated denied pushes. The client keeps basic authentication for IMAP switched on under a documented exception."
+      "md": "spray_low_and_slow_many_accounts alerts on many accounts failing from one source. mfa_fatigue_multiple_denies_then_approve alerts on repeated denied pushes. The client keeps an old mail server beside the main mail service, and it still accepts IMAP with basic authentication under a documented exception."
      }
     ],
     "must": [
@@ -1909,7 +2007,7 @@
       "conditional access"
      ]
     ],
-    "model": "Detection gap: the spray rules count failures and the fatigue rule needs an MFA prompt, so a sign-in over legacy IMAP with basic authentication, which never prompts, produced a success with no alert. Add a rule for a legacy-protocol success from an address that failed against other accounts, and block basic authentication in the tenant where no mailbox needs it.",
+    "model": "Detection gap: the spray rules count failures and the fatigue rule needs an MFA prompt, so a sign-in over legacy IMAP with basic authentication, which never prompts, produced a success with no alert. Add a rule for a legacy-protocol success from an address that failed against other accounts, and block basic authentication on the old mail server where no mailbox needs it.",
     "how": {
      "work": "At work, an L1 analyst does this after an incident that no rule announced: tells the detection engineers exactly what the existing rules could not see, so the same route alerts next time.",
      "job": "Write the note to the detection team: what kind of sign-in it was, why nothing fired, and two proposals.",
@@ -1977,8 +2075,8 @@
     "n": 11,
     "kind": "pick",
     "pts": 5,
-    "t": "The client also wants a precautionary forced reset of the other sprayed and stuffed accounts at 09:00 Manila time. What do you predict, and what do you do first?",
-    "o": "You can say what the forced resets will cause at the start of the shift and what you do ahead of sending them.",
+    "t": "The client also wants a precautionary forced reset of the other sprayed and stuffed accounts at 09:00 Warsaw time tomorrow. What do you predict, and what do you do first?",
+    "o": "You can say what the forced resets will cause at the start of the day and what you do ahead of sending them.",
     "help": {
      "why": "Containment has side effects. Predicting them is the difference between a clean response and a second incident of your own making.",
      "h1": "Read the environment note line by line.",
@@ -1993,21 +2091,21 @@
      {
       "k": "data",
       "block": 0,
-      "find": "the shift start, the helpdesk size and the two account counts"
+      "find": "when people sign in, the helpdesk size and the two account counts"
      }
     ],
     "data": [
      {
       "type": "text",
       "title": "Environment",
-      "md": "The four accounts you named in your escalation are being signed out and reset straight away, outside this plan. The Manila day shift signs in from 09:00 Manila time (01:00 UTC). The helpdesk has 12 agents. Population A targeted 604 accounts and population C 300; the precaution covers those that never got a session."
+      "md": "The four accounts you named in your escalation are being signed out and reset straight away, outside this plan. Most of the Warsaw office signs in from 09:00 Warsaw time (07:00 UTC). The helpdesk has 12 agents. Population A targeted 604 accounts and population C 300; the precaution covers those that never got a session."
      }
     ],
     "opt": [
      "Very little: a forced reset only takes effect at a person's next sign-in, and people arrive a few at a time. Send every reset at 09:00 and carry on with the queue",
-     "Hundreds of people hit a sign-in problem at the start of the shift, so lockouts and helpdesk calls spike and the spike itself looks like a spray. Warn the helpdesk and stagger the resets",
-     "Hundreds of people hit a sign-in problem at the start of the shift and the helpdesk takes the calls. The reset is part of containment, so send every one at 09:00 and brief the helpdesk once the calls begin",
-     "A burst of failed sign-ins and lockouts from Manila just after 09:00, which the spray rule will fire on. Treat it as a second wave of the attack and escalate it as soon as it starts"
+     "Hundreds of people hit a sign-in problem at the start of the day, so lockouts and helpdesk calls spike and the spike itself looks like a spray. Warn the helpdesk and stagger the resets",
+     "Hundreds of people hit a sign-in problem at the start of the day and the helpdesk takes the calls. The reset is part of containment, so send every one at 09:00 and brief the helpdesk once the calls begin",
+     "A burst of failed sign-ins and lockouts from Warsaw just after 09:00, which the spray rule will fire on. Treat it as a second wave of the attack and escalate it as soon as it starts"
     ],
     "ans": 1,
     "why": "The four accounts with a session or an exposed password are signed out and reset at once, so they are not what waits. The precaution covers several hundred more accounts, and a reset takes hold when people sign in, so expect a wave of lockouts and calls from users who do not know their password changed. That wave is shaped like a spray in the logs. Coordinate with the helpdesk and spread the resets out. Sending everything and briefing the helpdesk afterwards is containment without coordination, which the chapter warns against. Escalating the wave as a second attack means chasing a storm you caused yourself. Accounts whose password the attacker never had right do not need a reset to be safe, so the precaution is the client's choice, not a need.",
@@ -2148,6 +2246,8 @@
   "Repair round (23 Dec 2026): the help text of steps 3 to 8 no longer says which techniques, reasons or account groups the key holds; steps 4 to 7 use one neutral line about techniques and step 7 now has the same job line and done-when as the others. Step 10's card and help no longer point at the model's rule name, and the sentence in the detection-rules text that names the protocol gap is removed. Step 11's example card no longer ends on the first move, its help names the reading by section, and its practice now turns on checking an untested list, not on telling people first. The practices of steps 9 and 10 give figures to every option and the wrong ones differ by a wrong fact.",
   "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
   "ALR-4205 now expects T1110.003 under the platform's ATT&CK rule.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "Moved to the learner's own education client (24 Dec 2026): the case now sits at Metropolitan Research University (Warsaw, one user in Boston), with a term file for LearnTech Educational Solutions. Hosts and the internal address follow the client's site codes and range (WAW-APP-04, 10.35.30.14). The first attacker's location is Belgium, because LearnTech has an office in the Netherlands. Outlook, SharePoint and the Customer Contracts library became a desktop mail app, a document store and a Supplier Contracts folder. Step 11's day shift became the office's working day and the forced reset is at 09:00 tomorrow, so it falls after the window for both clients. No question kind, option order, key, points, external address, alert id or chart number changed.",
+  "Review fixes, 24 Dec 2026: the exception for IMAP with basic authentication sits on an old mail server beside the main mail service, because neither client's cloud mail can still allow it. Verdict and techniques are the same."
  ]
 }

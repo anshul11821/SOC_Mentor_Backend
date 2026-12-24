@@ -1,0 +1,52 @@
+{
+ "role": "B",
+ "native": "metropolitan-research-university",
+ "terms": {
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "metropolitan-research-university": {
+   "learntech-educational-solutions": "learntech-educational-solutions"
+  },
+  "Singapore": {
+   "learntech-educational-solutions": "Amsterdam"
+  },
+  "MRUSync": {
+   "learntech-educational-solutions": "LTSync"
+  },
+  "MRUSyncAgent.exe": {
+   "learntech-educational-solutions": "LTSyncAgent.exe"
+  },
+  "WAW-LT-0188": {
+   "learntech-educational-solutions": "IST-LT-0188"
+  },
+  "WAW-LT-0231": {
+   "learntech-educational-solutions": "IST-LT-0231"
+  },
+  "WAW-LT-0420": {
+   "learntech-educational-solutions": "IST-LT-0420"
+  },
+  "WAW-USB-0042": {
+   "learntech-educational-solutions": "IST-USB-0042"
+  },
+  "WAW-WS-0310": {
+   "learntech-educational-solutions": "IST-WS-0310"
+  }
+ },
+ "was": {
+  "Strategic Advisory Consultants": "Metropolitan Research University",
+  "Strategic Advisory": "Metropolitan Research University",
+  "strategic-advisory": "metropolitan-research-university",
+  "SACSync": "MRUSync",
+  "SACSyncAgent.exe": "MRUSyncAgent.exe",
+  "SAC-LT-0188": "WAW-LT-0188",
+  "SAC-LT-0231": "WAW-LT-0231",
+  "SAC-LT-0420": "WAW-LT-0420",
+  "SAC-USB-0042": "WAW-USB-0042",
+  "SAC-WS-0310": "WAW-WS-0310",
+  "Client Documents share": "Partner Documents share"
+ },
+ "written": [
+  "Term map for T11.1 (insider and data movement): the company name, the tenant label, the office an employee moves to (Singapore, or Amsterdam at LearnTech, both on the client cards), the sync agent and its folder (stems mru and lt, ours) and every host and drive name, which take the target's head office site code and keep the chapter's role and number. `was` reads answers stored under Strategic Advisory Consultants. The chapter was reworded for this; see its own written list."
+ ]
+}

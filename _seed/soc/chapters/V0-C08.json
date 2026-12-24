@@ -18,7 +18,7 @@
   },
   {
    "h": "Concepts",
-   "md": "**The ATS reality.** Applicant tracking systems match keywords from the job description. Rules: mirror the posting's exact terms (\"SIEM\", \"Splunk\", \"alert triage\", \"incident response\", \"MITRE ATT&CK\"); standard headings (Experience, Skills, Projects, Education); no tables, columns, graphics, or headers/footers in the CV file; PDF unless asked otherwise; one page.\n\n**CV structure for a career-switcher or graduate:**\n\n1. **Summary**: two lines, no adjectives about passion. Say what you can do, with evidence. \"Completed SOC 100 and SOC 101 on SOC Mentor: 23 triage tasks on simulated alerts; portfolio at <link>.\"\n2. **Projects / practical work**: the section that replaces experience. Each line = action verb + artefact + link. This is where your SOC 100 tasks live.\n3. **Experience**: non-security jobs framed for transferable signal: shift work, incident handling of any kind, writing under time pressure, customer escalation.\n4. **Skills**: tools you've actually touched (Wazuh, Splunk queries, Zeek, Sysmon), not aspirations.\n5. **Education & credentials**: include this programme and, once you hold it, the link that verifies your certificate.\n\n**The 20-minute portfolio.** A single public page (GitHub repo or simple site) containing: your parsing table (T1.2), annotated process tree (T2.1), Linux findings note (T2.2), beacon analysis (T3.1), identity-chain table (T3.2), coverage memo (T4.1), prioritisation memo (T1.1). Each with two sentences of context: what the exercise was, what you concluded. A reviewer spends 3 minutes; those 3 minutes put you in a different pile. Redact anything that looks like real infrastructure; these are lab artefacts: say so.\n\n**The interview questions you will actually get** (and where you learned each):\n\n| Question | Your material |\n|---|---|\n| Walk me through triaging a phishing alert | T1.1 queue discipline + T3.2 identity chain; the full method arrives in SOC 101 |\n| What's the difference between SIEM and EDR? | T4.1: give the blind-spot version, not the marketing version |\n| Word spawns PowerShell: thoughts? | T2.1 ancestry; you have the tree to show |\n| How would you spot C2 in network data? | T3.1: periodicity, uniformity, rarity, with your lab as proof |\n| A user's account logs in from two countries an hour apart | T3.2: walk the chain; mention VPN false positives and session revocation |\n| What don't you know yet? | Honesty calibrated: name it, then name your plan (SOC 101) |\n\n**Answer pattern:** situation → method → evidence → what you'd do next. Thirty seconds, then stop. Interviewers grade structure and honesty over completeness at L1: declaring \"I'd escalate at that point, here's what I'd hand over\" is a *senior* move, not a junior one (you'll recognise this as Step 7 discipline when you reach T6.1).\n\n**Where to apply.** MSSPs hire L1 in volume and promote fast (multi-tenant experience compounds, see T14.1); internal SOCs are slower to hire, gentler to ramp. Apply to both; take interviews for practice regardless."
+   "md": "**The ATS reality.** Applicant tracking systems match keywords from the job description. Rules: mirror the posting's exact terms (\"SIEM\", \"Splunk\", \"alert triage\", \"incident response\", \"MITRE ATT&CK\"); standard headings (Experience, Skills, Projects, Education); no tables, columns, graphics, or headers/footers in the CV file; PDF unless asked otherwise; one page.\n\n**CV structure for a career-switcher or graduate:**\n\n1. **Summary**: two lines, no adjectives about passion. Say what you can do, with evidence. \"Completed SOC 100 and SOC 101 on SOC Mentor: 25 triage tasks on simulated alerts; portfolio at <link>.\"\n2. **Projects / practical work**: the section that replaces experience. Each line = action verb + artefact + link. This is where your SOC 100 tasks live.\n3. **Experience**: non-security jobs framed for transferable signal: shift work, incident handling of any kind, writing under time pressure, customer escalation.\n4. **Skills**: tools you've actually touched (Wazuh, Splunk queries, Zeek, Sysmon), not aspirations.\n5. **Education & credentials**: include this programme and, once you hold it, the link that verifies your certificate.\n\n**The 20-minute portfolio.** A single public page (GitHub repo or simple site) containing: your parsing table (T1.2), annotated process tree (T2.1), Linux findings note (T2.2), beacon analysis (T3.1), identity-chain table (T3.2), coverage memo (T4.1), prioritisation memo (T1.1). Each with two sentences of context: what the exercise was, what you concluded. A reviewer spends 3 minutes; those 3 minutes put you in a different pile. Redact anything that looks like real infrastructure; these are lab artefacts: say so.\n\n**The interview questions you will actually get** (and where you learned each):\n\n| Question | Your material |\n|---|---|\n| Walk me through triaging a phishing alert | T1.1 queue discipline + T3.2 identity chain; the full method arrives in SOC 101 |\n| What's the difference between SIEM and EDR? | T4.1: give the blind-spot version, not the marketing version |\n| Word spawns PowerShell: thoughts? | T2.1 ancestry; you have the tree to show |\n| How would you spot C2 in network data? | T3.1: periodicity, uniformity, rarity, with your lab as proof |\n| A user's account logs in from two countries an hour apart | T3.2: walk the chain; mention VPN false positives and session revocation |\n| What don't you know yet? | Honesty calibrated: name it, then name your plan (SOC 101) |\n\n**Answer pattern:** situation → method → evidence → what you'd do next. Thirty seconds, then stop. Interviewers grade structure and honesty over completeness at L1: declaring \"I'd escalate at that point, here's what I'd hand over\" is a *senior* move, not a junior one (you'll recognise this as Step 7 discipline when you reach T6.1).\n\n**Where to apply.** MSSPs hire L1 in volume and promote fast (multi-tenant experience compounds, see T14.1); internal SOCs are slower to hire, gentler to ramp. Apply to both; take interviews for practice regardless."
   },
   {
    "h": "Common failure modes",
@@ -38,7 +38,7 @@
   "card": {
    "do": "You will decide what belongs on a public portfolio page and how to present it. Then you will judge CV lines, layout choices and a summary against what an ATS and a recruiter need. You finish by picking two interview answers and writing one of your own in the situation, method, evidence, next step pattern.",
    "read": "Cold open (the two CVs), Concepts (the ATS reality, CV structure, the 20-minute portfolio, the interview table, the answer pattern) and Common failure modes. This lab has no data blocks; everything is in the reading.",
-   "deliver": "One practised interview answer, and the checklist you will use for your own portfolio and CV."
+   "deliver": "A thirty-second interview answer in writing, and a review of portfolio items and CV lines against what a recruiter can check."
   },
   "subs": [
    {
@@ -48,7 +48,7 @@
    },
    {
     "code": "PF-CHECK",
-    "name": "Portfolio and CV checklist",
+    "name": "Portfolio and CV review",
     "fmt": "Platform (automatic)"
    }
   ],
@@ -101,7 +101,7 @@
   "title": "Lab 0.8: judge the portfolio, the CV and the interview answers",
   "brief": "You will check what belongs in a portfolio, judge CV lines against what an ATS and a recruiter need, and pick and write interview answers in the situation, method, evidence, next step pattern. You finish with one practised interview answer.",
   "dataset": "Written for the platform; CV lines and interview questions come from the chapter",
-  "artifact": "Your practised interview answer, and the checklist you will use for your own portfolio and CV",
+  "artifact": "A thirty-second interview answer in writing, and a review of portfolio items and CV lines against what a recruiter can check",
   "rubric": [
    [
     "Portfolio complete and linked",
@@ -442,7 +442,7 @@
     "pts": 10,
     "opt": [
      "Passionate and motivated cyber enthusiast seeking an opportunity to grow",
-     "Finished SOC 100 and SOC 101 on SOC Mentor: 23 simulated alert triages, all in the public portfolio linked below",
+     "Finished SOC 100 and SOC 101 on SOC Mentor: 25 simulated alert triages, all in the public portfolio linked below",
      "Trained SOC analyst with strong triage skills, a keen eye for detail and hands-on knowledge of leading SIEM tools",
      "Objective: to obtain any role in the technology sector"
     ],
@@ -779,6 +779,7 @@
   ]
  },
  "written": [
+  "24 Dec 2026: the deliverable, the lab artefact and the PF-CHECK name now say what the steps produce (a written thirty-second answer and a review of portfolio items and CV lines). The old line, 'the checklist you will use for your own portfolio and CV', was printed on the learner's CV and spoke to the learner.",
   "The source lab is mentor-reviewed (publish a portfolio, write a CV against a real posting, record answers). The platform cannot publish pages, read a real posting or send work to a coach, so the lab is judging steps on the chapter's own examples plus one write step.",
   "Steps 1-2 (portfolio, 40) test what belongs on the page and how to present it; steps 3-5 (CV, 30) use the two CVs from the cold open and the ATS rules; steps 6-8 (answers, 30) use the chapter's interview questions. The distractor options are ours.",
   "The model answer in step 8 uses the Lab 0.6 case (VPN exoneration, session revocation) from chapter 6.",

@@ -1,0 +1,73 @@
+{
+ "role": "B",
+ "native": "metropolitan-research-university",
+ "terms": {
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "Metropolitan": {
+   "learntech-educational-solutions": "LearnTech"
+  },
+  "metropolitan-research-university": {
+   "learntech-educational-solutions": "learntech-educational-solutions"
+  },
+  "WAW-APP-04": {
+   "learntech-educational-solutions": "IST-APP-04"
+  },
+  "WAW-LT-0388": {
+   "learntech-educational-solutions": "IST-LT-0388"
+  },
+  "WAW-LT-0214": {
+   "learntech-educational-solutions": "IST-LT-0214"
+  },
+  "WAW-LT-0291": {
+   "learntech-educational-solutions": "IST-LT-0291"
+  },
+  "WAW-LT-0601": {
+   "learntech-educational-solutions": "IST-LT-0601"
+  },
+  "WAW-AUTO-12": {
+   "learntech-educational-solutions": "IST-AUTO-12"
+  },
+  "WAW-BATCH-01": {
+   "learntech-educational-solutions": "IST-BATCH-01"
+  },
+  "WAW-BATCH-02": {
+   "learntech-educational-solutions": "IST-BATCH-02"
+  },
+  "BOS-LT-0512": {
+   "learntech-educational-solutions": "NYC-LT-0512"
+  },
+  "10.35.30.14": {
+   "learntech-educational-solutions": "10.36.30.14"
+  },
+  "Warsaw": {
+   "learntech-educational-solutions": "Istanbul"
+  },
+  "Boston": {
+   "learntech-educational-solutions": "New York"
+  },
+  "07:00 UTC": {
+   "learntech-educational-solutions": "06:00 UTC"
+  }
+ },
+ "was": {
+  "GlobalConnect Customer Solutions": "Metropolitan Research University",
+  "GlobalConnect": "Metropolitan",
+  "10.30.4.14": "10.35.30.14",
+  "Manila": "Warsaw",
+  "Cebu": "Boston",
+  "GC-LT-0512": "BOS-LT-0512",
+  "GC-APP-04": "WAW-APP-04",
+  "GC-LT-0388": "WAW-LT-0388",
+  "GC-LT-0214": "WAW-LT-0214",
+  "GC-LT-0291": "WAW-LT-0291",
+  "GC-LT-0601": "WAW-LT-0601",
+  "GC-AUTO-12": "WAW-AUTO-12",
+  "GC-BATCH-01": "WAW-BATCH-01",
+  "GC-BATCH-02": "WAW-BATCH-02"
+ },
+ "written": [
+  "Term map for T10.1 (credential attacks): the company name (long and short), the tenant label, every whole host name, the app server's address, the two office cities and 09:00 local time in UTC (Warsaw 07:00 and Istanbul 06:00 in August), each from the client's own card (9.2). Hosts take the site code and keep the chapter's role and number. `was` reads answers stored under GlobalConnect, its GC- hosts and Manila in the new names."
+ ]
+}

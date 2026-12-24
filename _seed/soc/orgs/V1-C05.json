@@ -1,0 +1,44 @@
+{
+ "role": "A",
+ "native": "enterprise-shared-services-group",
+ "terms": {
+  "Enterprise Shared Services Group": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "enterprise-shared-services-group": {
+   "cloudtech-solutions-enterprise": "cloudtech-solutions-enterprise",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "ESSG\\d.cole": {
+   "cloudtech-solutions-enterprise": "CLOUDTECH\\d.cole",
+   "american-media-networks-corp": "AMN\\d.cole"
+  },
+  "BLR-WS-014": {
+   "cloudtech-solutions-enterprise": "BER-WS-014",
+   "american-media-networks-corp": "BUD-WS-014"
+  },
+  "BLR-WS-031": {
+   "cloudtech-solutions-enterprise": "BER-WS-031",
+   "american-media-networks-corp": "BUD-WS-031"
+  },
+  "10.17.40.31": {
+   "cloudtech-solutions-enterprise": "10.1.40.31",
+   "american-media-networks-corp": "10.39.40.31"
+  }
+ },
+ "was": {
+  "Strategic Advisory Consultants": "Enterprise Shared Services Group",
+  "Strategic Advisory": "Enterprise Shared Services Group",
+  "client-sac": "enterprise-shared-services-group",
+  "SAC\\d.cole": "ESSG\\d.cole",
+  "SAC-WS-014": "BLR-WS-014",
+  "SAC-WS-031": "BLR-WS-031",
+  "10.20.4.31": "10.17.40.31",
+  "Matter-4471": "Dispute-4471",
+  "matter 4471": "dispute 4471"
+ },
+ "written": [
+  "Term map for T8.1 (evidence before containment): the company name, the tenant label, the account name with its domain prefix, both host names (the target's head office site code, the chapter's role and number) and the workstation's own address, which sits in the workstation range of the target's client card. `was` reads answers stored under Strategic Advisory Consultants. The chapter was reworded for this; see its own written list."
+ ]
+}

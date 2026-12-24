@@ -949,6 +949,71 @@
       "yes": "The alert's host, account and service name are the ones in the raw events, the same account logged on a few minutes before the install, and the times fit. Nothing changed the story, so there is no pipeline problem.",
       "no": "Take the alert's host, account and service name and find each in the raw lines. Does anything disagree?"
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "09:14:00",
+     "to": "09:17:00",
+     "rows": [
+      {
+       "label": "One request",
+       "note": "corr=7f3a91",
+       "from": "09:14:02",
+       "to": "09:14:12"
+      },
+      {
+       "label": "The next request",
+       "note": "corr=c20b57",
+       "from": "09:16:40",
+       "to": "09:16:52"
+      }
+     ],
+     "marks": {
+      "label": "Log lines for l.fernandez",
+      "solidMeans": "Accepted",
+      "hollowMeans": "Refused, password expired",
+      "items": [
+       {
+        "at": "09:14:02",
+        "label": "Login refused",
+        "note": "retry=0",
+        "hollow": true
+       },
+       {
+        "at": "09:14:03",
+        "label": "Login refused",
+        "note": "retry=1",
+        "hollow": true
+       },
+       {
+        "at": "09:14:05",
+        "label": "Login refused",
+        "note": "retry=2",
+        "hollow": true
+       },
+       {
+        "at": "09:14:08",
+        "label": "Login refused",
+        "note": "retry=3",
+        "hollow": true
+       },
+       {
+        "at": "09:14:12",
+        "label": "Login refused",
+        "note": "retry=4",
+        "hollow": true
+       },
+       {
+        "at": "09:16:40",
+        "label": "Password changed"
+       },
+       {
+        "at": "09:16:52",
+        "label": "Login accepted"
+       }
+      ]
+     }
     }
    },
    {
@@ -1119,6 +1184,41 @@
       "key": 1,
       "yes": "The asset record still calls CRM-PROD-01 the production server, but the hypervisor inventory shows it was rebuilt as a test VM. The label added to the event is out of date, and it raised the severity.",
       "no": "Which claim in the alert comes from a record kept elsewhere, and does another record in the alert agree with it?"
+     }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "13:59:30",
+     "to": "14:04:00",
+     "marks": {
+      "label": "Both logs on the proxy's clock",
+      "solidMeans": "Proxy, as logged",
+      "hollowMeans": "EDR, moved forward four hours",
+      "items": [
+       {
+        "at": "14:00:00",
+        "label": "Probe test event",
+        "note": "proxy"
+       },
+       {
+        "at": "14:00:01",
+        "label": "Probe test event",
+        "note": "EDR, logged as 10:00:01",
+        "hollow": true
+       },
+       {
+        "at": "14:02:10",
+        "label": "File downloaded",
+        "note": "proxy"
+       },
+       {
+        "at": "14:03:25",
+        "label": "File run",
+        "note": "EDR, logged as 10:03:25",
+        "hollow": true
+       }
+      ]
      }
     }
    },
@@ -1367,6 +1467,73 @@
       "yes": "In the raw line the outside address is the source and DB-01 is the destination, but the alert shows them the other way round, so it says DB-01 connected out. A value was put in the wrong field.",
       "no": "Compare the raw value and the alert's wording row by row. Which rows say the same thing, and which do not?"
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "08:42:00",
+     "to": "08:44:10",
+     "marks": {
+      "label": "Six logons, each stored twice",
+      "solidMeans": "Copy from edr-agent",
+      "hollowMeans": "Copy from wef-collector-02",
+      "items": [
+       {
+        "at": "08:42:11",
+        "label": "Record 118420"
+       },
+       {
+        "at": "08:42:11",
+        "label": "Record 118420",
+        "hollow": true
+       },
+       {
+        "at": "08:42:16",
+        "label": "Record 118421"
+       },
+       {
+        "at": "08:42:16",
+        "label": "Record 118421",
+        "hollow": true
+       },
+       {
+        "at": "08:42:21",
+        "label": "Record 118422"
+       },
+       {
+        "at": "08:42:21",
+        "label": "Record 118422",
+        "hollow": true
+       },
+       {
+        "at": "08:43:05",
+        "label": "Record 118431"
+       },
+       {
+        "at": "08:43:05",
+        "label": "Record 118431",
+        "hollow": true
+       },
+       {
+        "at": "08:43:10",
+        "label": "Record 118432"
+       },
+       {
+        "at": "08:43:10",
+        "label": "Record 118432",
+        "hollow": true
+       },
+       {
+        "at": "08:43:58",
+        "label": "Record 118440"
+       },
+       {
+        "at": "08:43:58",
+        "label": "Record 118440",
+        "hollow": true
+       }
+      ]
+     }
     }
    },
    {
@@ -1407,7 +1574,7 @@
        "severity": "Medium",
        "time": "2026-07-30T03:10:50Z",
        "source": "SIEM",
-       "host": "Exchange Online",
+       "host": "Cloud mail",
        "user": "multiple (6 accounts)",
        "tenant": "learntech",
        "fields": {
@@ -1418,7 +1585,7 @@
      },
      {
       "type": "table",
-      "title": "Sign-in events, Exchange Online, 03:09-03:12 UTC",
+      "title": "Sign-in events, cloud mail, 03:09-03:12 UTC",
       "h": [
        "Time",
        "User",
@@ -1431,7 +1598,7 @@
        [
         "03:09:12",
         "a.murphy",
-        "Failure (50126)",
+        "Failure (wrong password)",
         "IMAP4",
         "198.51.100.77",
         "Hosting provider (rented server)"
@@ -1439,7 +1606,7 @@
        [
         "03:09:31",
         "b.okoye",
-        "Failure (50126)",
+        "Failure (wrong password)",
         "IMAP4",
         "198.51.100.77",
         "Hosting provider (rented server)"
@@ -1447,7 +1614,7 @@
        [
         "03:09:50",
         "c.reilly",
-        "Failure (50126)",
+        "Failure (wrong password)",
         "IMAP4",
         "198.51.100.77",
         "Hosting provider (rented server)"
@@ -1455,7 +1622,7 @@
        [
         "03:10:09",
         "d.shah",
-        "Failure (50126)",
+        "Failure (wrong password)",
         "IMAP4",
         "198.51.100.77",
         "Hosting provider (rented server)"
@@ -1463,7 +1630,7 @@
        [
         "03:10:28",
         "e.pereira",
-        "Failure (50126)",
+        "Failure (wrong password)",
         "IMAP4",
         "198.51.100.77",
         "Hosting provider (rented server)"
@@ -1471,7 +1638,7 @@
        [
         "03:10:47",
         "f.lindqvist",
-        "Failure (50126)",
+        "Failure (wrong password)",
         "IMAP4",
         "198.51.100.77",
         "Hosting provider (rented server)"
@@ -1488,16 +1655,16 @@
      },
      {
       "type": "log",
-      "title": "Exchange Online audit, s.hadley",
+      "title": "Mailbox audit, s.hadley",
       "lines": [
-       "2026-07-30T03:12:05Z s.hadley MailItemsAccessed client=IMAP4 src=198.51.100.77 items=212",
-       "2026-07-30T03:14:20Z s.hadley New-InboxRule name=\".\" ForwardTo=archive-mail@freemail.example DeleteMessage=true client=OWA src=198.51.100.77"
+       "2026-07-30T03:12:05Z s.hadley mail-items-read client=IMAP4 src=198.51.100.77 items=212",
+       "2026-07-30T03:14:20Z s.hadley inbox-rule-created name=\".\" ForwardTo=archive-mail@freemail.example DeleteMessage=true client=webmail src=198.51.100.77"
       ]
      },
      {
       "type": "text",
       "title": "Account profile and rule history",
-      "md": "- s.hadley normally signs in from the campus range 192.0.2.0/24 with Outlook for Windows, 08:00-17:00 UTC.\n- Rule \"Brute Force: 5 Failed Sign-ins in 5 Minutes\", last 30 days: 61 firings. 55 were closed as false positives, every one on the LTConnect VPN client. 6 were closed another way.\n- LearnTech still allows IMAP4 sign-in with a password alone on the mailboxes of some staff, under a legacy-client exception that has not been closed. s.hadley's is one."
+      "md": "- s.hadley normally signs in from the office range 192.0.2.0/24 with the desktop mail app, 08:00-17:00 UTC.\n- Rule \"Brute Force: 5 Failed Sign-ins in 5 Minutes\", last 30 days: 61 firings. 55 were closed as false positives, every one on the LTConnect VPN client. 6 were closed another way.\n- LearnTech still allows IMAP4 sign-in with a password alone on the mailboxes of some staff, under a legacy-client exception that has not been closed. s.hadley's is one."
      }
     ],
     "tech_opt": [
@@ -1517,7 +1684,7 @@
       "T1114.003"
      ]
     },
-    "why": "One external IP on a rented server tried six different accounts, once each, 19 seconds apart, then signed in to s.hadley over IMAP4 (a legacy exception lets a password alone work on that mailbox), far outside that account's normal place, client and hours. Seventeen seconds later 212 mail items were read, and at 03:14 a rule named \".\" was created from the same address to forward mail to an outside mailbox and delete it. This is a real password spray that led to the use of a valid account and a mailbox compromise, so it is a true positive and it is escalated. One try against each of many accounts is spraying, not Password Guessing, which is many tries against one account. New-InboxRule is the audit log's name for the action and it came through the web mail client (OWA), so no PowerShell ran on a LearnTech host. Had the failures been one VPN client retrying one request, as in alert 4, with no sign-in from a new address after them, this would be the usual noise. The same rule title as the noise does not make it noise.",
+    "why": "One external IP on a rented server tried six different accounts, once each, 19 seconds apart, then signed in to s.hadley over IMAP4 (a legacy exception lets a password alone work on that mailbox), far outside that account's normal place, client and hours. Seventeen seconds later 212 mail items were read, and at 03:14 a rule named \".\" was created from the same address to forward mail to an outside mailbox and delete it. This is a real password spray that led to the use of a valid account and a mailbox compromise, so it is a true positive and it is escalated. One try against each of many accounts is spraying, not Password Guessing, which is many tries against one account. The mail rule was made in the web mail client, and no line shows PowerShell on a LearnTech host. Had the failures been one VPN client retrying one request, as in alert 4, with no sign-in from a new address after them, this would be the usual noise. The same rule title as the noise does not make it noise.",
     "how": {
      "work": "At work, an L1 analyst does this each time a rule with a bad reputation fires: they read that firing's own events and judge it as if they had never seen the rule before.",
      "job": "Record a verdict, an escalation decision and the techniques for alert 7, from its own sign-in events and audit lines.",
@@ -1570,6 +1737,70 @@
       },
       "yes": "The scan really happened, but it is the approved scanner running its scheduled job from the approved host. Real and approved is a BTP, and nobody else needs to act. The missing exclusion belongs in a tuning note.",
       "no": "Ask two questions. Did the activity the rule describes happen, and was it approved? Compare the source and the time with the change record."
+     }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "03:09:00",
+     "to": "03:14:30",
+     "marks": {
+      "label": "Sign-ins and mailbox events",
+      "solidMeans": "Success, or a mailbox event",
+      "hollowMeans": "Failure (wrong password)",
+      "items": [
+       {
+        "at": "03:09:12",
+        "label": "a.murphy",
+        "note": "IMAP4, 198.51.100.77",
+        "hollow": true
+       },
+       {
+        "at": "03:09:31",
+        "label": "b.okoye",
+        "note": "IMAP4, 198.51.100.77",
+        "hollow": true
+       },
+       {
+        "at": "03:09:50",
+        "label": "c.reilly",
+        "note": "IMAP4, 198.51.100.77",
+        "hollow": true
+       },
+       {
+        "at": "03:10:09",
+        "label": "d.shah",
+        "note": "IMAP4, 198.51.100.77",
+        "hollow": true
+       },
+       {
+        "at": "03:10:28",
+        "label": "e.pereira",
+        "note": "IMAP4, 198.51.100.77",
+        "hollow": true
+       },
+       {
+        "at": "03:10:47",
+        "label": "f.lindqvist",
+        "note": "IMAP4, 198.51.100.77",
+        "hollow": true
+       },
+       {
+        "at": "03:11:48",
+        "label": "s.hadley",
+        "note": "IMAP4, 198.51.100.77"
+       },
+       {
+        "at": "03:12:05",
+        "label": "s.hadley",
+        "note": "mail-items-read, 212 items"
+       },
+       {
+        "at": "03:14:20",
+        "label": "s.hadley",
+        "note": "inbox-rule-created"
+       }
+      ]
      }
     }
    },
@@ -1781,6 +2012,7 @@
   "Round 3 fixes after the batch 2 verifier (22 Dec 2026): guide content only. Step 7's example is a patch-date claim, not a count, and its you card reads rows; step 8's where cards read every row and no longer name columns; step 9's practice wrong drafts lengthened. No question, option, key or points changed.",
   "Review pass on V1-C04 (23 Dec 2026): reading and step 2 model answer now say to exclude the backup agent by its full path and signature, since a name or a folder name alone is easy to copy (review item 37). Alert 7's profile block now says LearnTech keeps a legacy exception that lets IMAP4 work with a password alone, so the sign-in no longer assumes basic authentication is switched on everywhere (review item 13); the step 8 note repeats it. Guide only otherwise: every practice item in steps 1 to 7 and 9 is on its own case and its own evidence shape, uses the step's own option names, and replays no later step's lie; step 2 no longer lists the facts the check looks for (do, example, you, check and job cards, and a practice with its evidence and four equally specific notes); where cards for steps 3 and 6 no longer single out the block that settles the answer; step 5, 8 and 9 cards no longer list the lies, point at the option names or enumerate what a good closure carries. No question, option, key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "Repair round (23 Dec 2026): hints and Read first lines for steps 3 to 7 no longer name the deciding field of an alert; step 2 now asks what the exclusion is tied to and its check needs a path, signature or hash; step 2 practice has three options anchored to a path and the right one is not the longest; step 1 practice moved to a rule with a logic fault and a counting fault on a new case. No question key, order or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "24 Dec 2026, checked against the client cards: alert 7 (step 8) named Exchange Online, Outlook, OWA, New-InboxRule and an Entra error code, but LearnTech's card lists Google Workspace. The mail service, the audit actions and the failure reason are now written without a product, as in T13.2 (inbox-rule-created), so they are true at both education clients. Same events, times, answer and points."
  ]
 }

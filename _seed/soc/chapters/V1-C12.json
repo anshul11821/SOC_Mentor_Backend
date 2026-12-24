@@ -297,10 +297,10 @@
           ],
           "try": {
             "kind": "fill",
-            "q": "Practise on another tenant's sources. Copy two cells from this table.",
+            "q": "Practise on another set of sources. Copy two cells from this table.",
             "data": {
               "type": "table",
-              "title": "Practice: log sources of another tenant",
+              "title": "Practice: another set of log sources",
               "h": [
                 "Source",
                 "Index",
@@ -569,6 +569,41 @@
             "yes": "The window covers 14:20 to 14:50 only, and the connection was at 06:10. The wider search, with everything else the same, finds it, so the index, the port field and collection are fine.",
             "no": "Work out which stretch of time the window covers, counting back from when the search ran, and compare it with when the event happened. Then see what the second search shows."
           }
+        },
+        "reveal_chart": {
+          "kind": "timeline",
+          "unit": "UTC",
+          "from": "08:40",
+          "to": "09:02",
+          "rows": [
+            {
+              "label": "Proxy events stored so far",
+              "note": "older ones not drawn",
+              "from": "08:40",
+              "to": "08:46:31"
+            },
+            {
+              "label": "What the search read",
+              "note": "the last 10 minutes",
+              "from": "08:50:10",
+              "to": "09:00:10"
+            }
+          ],
+          "marks": {
+            "label": "The download and the search",
+            "items": [
+              {
+                "at": "08:57:40",
+                "label": "Download, from the alert",
+                "hollow": false
+              },
+              {
+                "at": "09:00:10",
+                "label": "Search run",
+                "hollow": false
+              }
+            ]
+          }
         }
       },
       {
@@ -721,6 +756,32 @@
             "yes": "The stored field is Employee_ID and the search writes employee_id. Field names are case-sensitive, so it matches nothing. The bare-word search shows events are there, in this index and recent.",
             "no": "The bare-word search finds events, so ask which term of the first search can still be wrong. Compare each of its terms with the stored event, character by character."
           }
+        },
+        "reveal_chart": {
+          "kind": "bars",
+          "unit": "events with process_name filled in",
+          "bars": [
+            {
+              "label": "29 July",
+              "value": 41200
+            },
+            {
+              "label": "30 July",
+              "value": 40877
+            },
+            {
+              "label": "31 July, agent updated",
+              "value": 0
+            },
+            {
+              "label": "1 August",
+              "value": 0
+            },
+            {
+              "label": "5 August",
+              "value": 0
+            }
+          ]
         }
       },
       {
@@ -1355,6 +1416,90 @@
             "key": 1,
             "yes": "Three terms joined with AND, and the star lets the time start with that date and end with any clock time. The others join with OR, ask for a larger status, or give a date no value is equal to.",
             "no": "Check three things in each option: how the terms are joined, what the status term asks for, and whether the time term can match a value that starts with a full date."
+          }
+        },
+        "reveal_chart": {
+          "kind": "timeline",
+          "unit": "UTC",
+          "from": "01:50",
+          "to": "03:20",
+          "rows": [
+            {
+              "label": "The hour in the question",
+              "from": "02:00",
+              "to": "03:00"
+            }
+          ],
+          "marks": {
+            "label": "Events on ESS-FS-02, 5 August",
+            "items": [
+              {
+                "at": "01:58:44",
+                "label": "svc-backup",
+                "hollow": false
+              },
+              {
+                "at": "02:00:09",
+                "label": "svc-backup",
+                "hollow": false
+              },
+              {
+                "at": "02:07:41",
+                "label": "a.kovacs",
+                "hollow": false
+              },
+              {
+                "at": "02:11:18",
+                "label": "a.kovacs",
+                "note": "event 4625",
+                "hollow": true
+              },
+              {
+                "at": "02:14:07",
+                "label": "svc-backup",
+                "hollow": false
+              },
+              {
+                "at": "02:19:30",
+                "label": "a.kovacs",
+                "note": "event 4634",
+                "hollow": true
+              },
+              {
+                "at": "02:33:12",
+                "label": "m.osei",
+                "hollow": false
+              },
+              {
+                "at": "02:40:05",
+                "label": "m.osei",
+                "note": "event 4625",
+                "hollow": true
+              },
+              {
+                "at": "02:48:36",
+                "label": "svc-backup",
+                "hollow": false
+              },
+              {
+                "at": "02:59:58",
+                "label": "a.kovacs",
+                "hollow": false
+              },
+              {
+                "at": "03:00:04",
+                "label": "svc-backup",
+                "hollow": false
+              },
+              {
+                "at": "03:15:49",
+                "label": "svc-backup",
+                "note": "event 4634",
+                "hollow": true
+              }
+            ],
+            "solidMeans": "a successful logon (4624)",
+            "hollowMeans": "a failed logon (4625) or a logoff (4634)"
           }
         }
       },

@@ -13,11 +13,12 @@
       "domain": "cloudtech.example",
       "corp_domain": "corp.cloudtech.example",
       "host_prefix": "BER",
+      "site_codes": ["BER", "NYC", "SIN", "SAO"],
       "host_style": "<site code>-<role>-<number>, the head office site code (card 01, 9.2 and 9.4: ber-ws-01); the chapter keeps its own role and number",
       "netbios": "CLOUDTECH",
       "stem": "ct",
       "service_accounts": [],
-      "native_patterns": ["cloudtech", "(?<![A-Za-z0-9])CT-[A-Z]+-\\d+"]
+      "native_patterns": ["cloudtech", "(?<![A-Za-z0-9])CT-[A-Z]+-\\d+", "(?<![A-Za-z0-9])BER(?:-[A-Z]+)+-\\d+", "(?<![0-9.])10\\.1\\.\\d+\\.\\d+"]
     },
     "enterprise-shared-services-group": {
       "name": "Enterprise Shared Services Group",
@@ -28,11 +29,12 @@
       "domain": "enterprise.example",
       "corp_domain": "corp.enterprise.example",
       "host_prefix": "BLR",
+      "site_codes": ["BLR", "PRG", "YTO", "KUL"],
       "host_style": "<site code>-<role>-<number>, the head office site code (card 17, 9.2 and 9.4: blr-col-01); the chapter keeps its own role and number",
       "netbios": "ESSG",
       "stem": "essg",
       "service_accounts": [],
-      "native_patterns": ["essg", "enterprise shared services", "(?<![A-Za-z0-9])ESS-[A-Z]+-\\d+"]
+      "native_patterns": ["essg", "enterprise shared services", "(?<![A-Za-z0-9])ESS-[A-Z]+-\\d+", "(?<![A-Za-z0-9])BLR(?:-[A-Z]+)+-\\d+", "(?<![0-9.])10\\.17\\.\\d+\\.\\d+"]
     },
     "american-media-networks-corp": {
       "name": "American Media Networks Corp",
@@ -43,11 +45,12 @@
       "domain": "americanmedia.example",
       "corp_domain": "corp.americanmedia.example",
       "host_prefix": "BUD",
+      "site_codes": ["BUD", "NYC", "SIN", "LOS"],
       "host_style": "<site code>-<role>-<number>, the head office site code (card 39, 9.2 and 9.4: bud-ws-01); the chapter keeps its own role and number",
       "netbios": "AMN",
       "stem": "amn",
       "service_accounts": [],
-      "native_patterns": ["american media", "american-media", "(?<![A-Za-z0-9])MEDIA-[A-Z]+-\\d+", "(?<![A-Za-z0-9])AMN-[A-Z]+-\\d+", "media-conn"]
+      "native_patterns": ["american media", "american-media", "(?<![A-Za-z0-9])MEDIA-[A-Z]+-\\d+", "(?<![A-Za-z0-9])AMN-[A-Z]+-\\d+", "media-conn", "(?<![A-Za-z0-9])BUD(?:-[A-Z]+)+-\\d+", "(?<![0-9.])10\\.39\\.\\d+\\.\\d+"]
     },
     "metropolitan-research-university": {
       "name": "Metropolitan Research University",
@@ -58,11 +61,12 @@
       "domain": "metropolitan.example",
       "corp_domain": "corp.metropolitan.example",
       "host_prefix": "WAW",
+      "site_codes": ["WAW", "BOS", "SIN", "NBO"],
       "host_style": "<site code>-<role>-<number>, the head office site code (card 35, 9.2 and 9.4: waw-fs-01); the chapter keeps its own role and number",
       "netbios": "MRU",
       "stem": "mru",
       "service_accounts": [],
-      "native_patterns": ["metropolitan", "metrouni", "(?<![A-Za-z0-9])MRU-[A-Z]+-\\d+"]
+      "native_patterns": ["metropolitan", "metrouni", "(?<![A-Za-z0-9])MRU-[A-Z]+-\\d+", "(?<![A-Za-z0-9])WAW(?:-[A-Z]+)+-\\d+", "(?<![0-9.])10\\.35\\.\\d+\\.\\d+"]
     },
     "learntech-educational-solutions": {
       "name": "LearnTech Educational Solutions",
@@ -73,14 +77,18 @@
       "domain": "learntech.example",
       "corp_domain": "corp.learntech.example",
       "host_prefix": "IST",
+      "site_codes": ["IST", "AMS", "NYC", "BOM"],
       "host_style": "<site code>-<role>-<number>, the head office site code (card 36, 9.2 and 9.4: ist-col-01); the chapter keeps its own role and number",
       "netbios": "LT",
       "stem": "lt",
       "service_accounts": ["svc-ltbackup"],
-      "native_patterns": ["learntech", "ltbackup", "ltconnect", "(?<![A-Za-z0-9])LT-[A-Z]+-\\d+", "(?<![A-Za-z0-9])LT\\\\"]
+      "native_patterns": ["learntech", "ltbackup", "ltconnect", "(?<![A-Za-z0-9])LT-[A-Z]+-\\d+", "(?<![A-Za-z0-9])LT\\\\", "(?<![A-Za-z0-9])IST(?:-[A-Z]+)+-\\d+", "(?<![0-9.])10\\.36\\.\\d+\\.\\d+"]
     }
   },
+  "strangers": ["(?<![A-Za-z])apex(?![A-Za-z])", "globalconnect", "strategic advisory", "techflow", "(?<![A-Za-z])(?-i:Client [A-Z])(?![A-Za-z'])", "(?<![A-Za-z])client-?[a-c](?![A-Za-z])"],
   "written": [
-    "Client identities for the stage 2 renames: full name, short name, tenant label, mail domains, head office site code and NetBIOS or service-account stems. Names, labels, domains and site codes are copied from the five client cards (prompts 01, 17, 39, 35, 36, section 9.1 and 9.2). The short names, the NetBIOS prefixes (CLOUDTECH, ESSG, AMN, MRU, LT) and the service stems (ct, essg, amn, mru, lt) are ours, chosen to match how the chapters already write the native client; no card gives them."
+    "Client identities for the stage 2 renames: full name, short name, tenant label, mail domains, head office site code and NetBIOS or service-account stems. Names, labels, domains and site codes are copied from the five client cards (prompts 01, 17, 39, 35, 36, section 9.1 and 9.2). The short names, the NetBIOS prefixes (CLOUDTECH, ESSG, AMN, MRU, LT) and the service stems (ct, essg, amn, mru, lt) are ours, chosen to match how the chapters already write the native client; no card gives them.",
+    "24 Dec 2026: the four site codes of each client (card 9.2), for a host at a regional office, and the head office host shape and the address plan among each client's own patterns, so that a host or an address of one client is found in another's copy.",
+    "24 Dec 2026: the strangers also hold the old placeholder clients (Client A, client-a, clienta), so that a task, check or exam cannot bring one back."
   ]
 }

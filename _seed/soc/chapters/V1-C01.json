@@ -5,7 +5,7 @@
  "tier": "soc101",
  "week": 1,
  "title": "The First Ninety Seconds",
- "tenant": "CloudTech Solutions",
+ "tenant": "CloudTech Solutions Enterprise",
  "mentor": "Incident Response & Crisis Manager",
  "source": "V1-C01-The-First-Ninety-Seconds.md",
  "diagram": {
@@ -48,7 +48,7 @@
   },
   {
    "h": "Worked example",
-   "md": "Alert: \"Anomalous logon pattern detected\", Medium, user `b.okafor`, host `CT-FIN-112`, CloudTech tenant.\n\n```\nT0: fired 04:32Z, opened 04:39Z (7 min queue lag, acceptable, logs settled)\nFIELDS: rule = UEBA logon anomaly (source: identity analytics, not a signature);\n raw excerpt shows LogonType 3 from 10.4.8.31 (internal!): title implied external\nENTITIES: user b.okafor · host CT-FIN-112 · src 10.4.8.31 · tenant cloudtech-fin\nTRUE IF: b.okafor's creds used from a machine she never uses, at an hour she never works\nFALSE IF: 10.4.8.31 is a jump box/scanner with a legitimate service touching CT-FIN-112\nPRIORS: vulnerability scan window Tuesdays 04:00 to 06:00 (handover note): today is Tuesday\nBUDGET: 10 min. Likely benign-true-positive per scan window, but VERIFY the source is the scanner.\n```\n\nNinety seconds, and the investigation has a shape: one specific thing to verify, one trap avoided (the title said \"anomalous\", the raw event said \"internal\"), and a budget. Notice the scan-window prior didn't close the ticket: it created a *verification target*."
+   "md": "Alert: \"Anomalous logon pattern detected\", Medium, user `b.okafor`, host `BER-FIN-112`, CloudTech tenant.\n\n```\nT0: fired 04:32Z, opened 04:39Z (7 min queue lag, acceptable, logs settled)\nFIELDS: rule = UEBA logon anomaly (source: identity analytics, not a signature);\n raw excerpt shows LogonType 3 from 10.1.8.31 (internal!): title implied external\nENTITIES: user b.okafor · host BER-FIN-112 · src 10.1.8.31 · tenant cloudtech-solutions-enterprise\nTRUE IF: b.okafor's creds used from a machine she never uses, at an hour she never works\nFALSE IF: 10.1.8.31 is a jump box/scanner with a legitimate service touching BER-FIN-112\nPRIORS: vulnerability scan window Tuesdays 04:00 to 06:00 (handover note): today is Tuesday\nBUDGET: 10 min. Likely benign-true-positive per scan window, but VERIFY the source is the scanner.\n```\n\nNinety seconds, and the investigation has a shape: one specific thing to verify, one trap avoided (the title said \"anomalous\", the raw event said \"internal\"), and a budget. Notice the scan-window prior didn't close the ticket: it created a *verification target*."
   },
   {
    "h": "Common failure modes",
@@ -112,7 +112,7 @@
      {
       "type": "text",
       "title": "Shift handover",
-      "md": "**Shift handover, CloudTech Solutions (tenant `cloudtech`), Tuesday 2026-08-04. Your shift opens at 03:58Z.**\n\n- **Offsite backup.** CT-BKP-02 sends the nightly offsite backup as account `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every night. Approved change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB.\n- **Geo-IP update.** The geo-IP database used by the identity analytics was updated on 2026-08-03. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15). The analytics team is watching for odd locations.\n- **Leave.** j.dlamini (office desktop CT-OPS-017) is on annual leave 3-9 August. No remote access was requested.\n- **Vulnerability scan.** Tuesdays 04:00-06:00Z from 10.4.8.31.\n- **Triage budgets before you escalate or close.** High 10 minutes, Medium 15 minutes, Low 20 minutes."
+      "md": "**Shift handover, CloudTech Solutions (tenant `cloudtech-solutions-enterprise`), Tuesday 2026-08-04. Your shift opens at 03:58Z.**\n\n- **Offsite backup.** BER-BKP-02 sends the daily offsite backup as account `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every day. Approved change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB.\n- **Geo-IP update.** The geo-IP database used by the identity analytics was updated on 2026-08-03. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15). The analytics team is watching for odd locations.\n- **Leave.** j.dlamini (office desktop BER-OPS-017) is on annual leave 3-9 August. No remote access was requested.\n- **Vulnerability scan.** Tuesdays 04:00-06:00Z from 10.1.8.31.\n- **Triage budgets before you escalate or close.** High 10 minutes, Medium 15 minutes, Low 20 minutes."
      }
     ],
     "fields": [
@@ -190,7 +190,7 @@
       },
       {
        "k": "example",
-       "x": "Take a fact no box asks for: where does the vulnerability scan come from?\nFind the bullet headed `Vulnerability scan`. It holds two things, the hours (Tuesdays 04:00-06:00Z) and a source.\nThe question says 'from', so you copy the source, 10.4.8.31, and leave the hours."
+       "x": "Take a fact no box asks for: where does the vulnerability scan come from?\nFind the bullet headed `Vulnerability scan`. It holds two things, the hours (Tuesdays 04:00-06:00Z) and a source.\nThe question says 'from', so you copy the source, 10.1.8.31, and leave the hours."
       },
       {
        "k": "you",
@@ -267,9 +267,9 @@
        "severity": "High",
        "time": "2026-08-04T03:41:09Z",
        "source": "Network DLP",
-       "host": "CT-BKP-02",
+       "host": "BER-BKP-02",
        "user": "svc-backup",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "rule": "Outbound transfer over 2 GB to one external host in 60 minutes",
         "process": "backupagent.exe (PID 2840)",
@@ -349,7 +349,7 @@
         "severity": "Medium",
         "time": "2026-08-04T02:51:20Z",
         "source": "Email gateway",
-        "host": "CT-MAIL-01",
+        "host": "BER-MAIL-01",
         "user": "svc-report",
         "fields": {
          "rule": "More than 500 messages to external recipients in 10 minutes",
@@ -416,9 +416,9 @@
        "severity": "High",
        "time": "2026-08-04T03:41:09Z",
        "source": "Network DLP",
-       "host": "CT-BKP-02",
+       "host": "BER-BKP-02",
        "user": "svc-backup",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "rule": "Outbound transfer over 2 GB to one external host in 60 minutes",
         "process": "backupagent.exe (PID 2840)",
@@ -429,11 +429,11 @@
      }
     ],
     "opt": [
-     "CT-BKP-02",
+     "BER-BKP-02",
      "svc-backup",
      "198.51.100.44",
      "backupagent.exe",
-     "cloudtech",
+     "cloudtech-solutions-enterprise",
      "backup-vendor.example",
      "Data exfiltration",
      "Authorised transfer"
@@ -466,7 +466,7 @@
       },
       {
        "k": "example",
-       "x": "From the reading: b.okafor's alert held user b.okafor, host CT-FIN-112 and src 10.4.8.31, and the entity line copies those as printed.\nThe alert also printed a rule name, 'UEBA logon anomaly', and a severity, Medium.\nNeither goes on the line: they describe the alert, and you cannot search a machine or an account for them."
+       "x": "From the reading: b.okafor's alert held user b.okafor, host BER-FIN-112 and src 10.1.8.31, and the entity line copies those as printed.\nThe alert also printed a rule name, 'UEBA logon anomaly', and a severity, Medium.\nNeither goes on the line: they describe the alert, and you cannot search a machine or an account for them."
       },
       {
        "k": "you",
@@ -488,7 +488,7 @@
         "severity": "High",
         "time": "2026-08-04T01:12:44Z",
         "source": "EDR",
-        "host": "CT-HR-027",
+        "host": "BER-HR-027",
         "user": "r.adeyemi",
         "fields": {
          "process": "powershell.exe (PID 3312)",
@@ -497,7 +497,7 @@
        }
       },
       "opt": [
-       "CT-HR-027",
+       "BER-HR-027",
        "Suspicious PowerShell Download",
        "192.0.2.80",
        "EDR",
@@ -551,9 +551,9 @@
        "severity": "High",
        "time": "2026-08-04T03:41:09Z",
        "source": "Network DLP",
-       "host": "CT-BKP-02",
+       "host": "BER-BKP-02",
        "user": "svc-backup",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "rule": "Outbound transfer over 2 GB to one external host in 60 minutes",
         "process": "backupagent.exe (PID 2840)",
@@ -578,12 +578,12 @@
       "vendor"
      ],
      [
-      "ct-bkp-02",
+      "ber-bkp-02",
       "svc-backup",
       "backup"
      ]
     ],
-    "model": "TRUE IF: the 4.1 GB went somewhere CloudTech has not approved, or svc-backup was used from a machine other than CT-BKP-02. FALSE IF: the destination 198.51.100.44 is the offsite backup vendor, the transfer is run by backupagent.exe on CT-BKP-02 under svc-backup, and it sits inside the approved nightly window and volume.",
+    "model": "TRUE IF: the 4.1 GB went somewhere CloudTech has not approved, or svc-backup was used from a machine other than BER-BKP-02. FALSE IF: the destination 198.51.100.44 is the offsite backup vendor, the transfer is run by backupagent.exe on BER-BKP-02 under svc-backup, and it sits inside the approved daily window and volume.",
     "how": {
      "work": "At work, an L1 analyst does this before the first search, so that they go looking for evidence on both sides and not only for proof of what the title says.",
      "job": "Write one sentence for the alert being a real attack and one for it being innocent.",
@@ -671,7 +671,7 @@
      {
       "type": "text",
       "title": "Shift handover",
-      "md": "**Shift handover, CloudTech Solutions (tenant `cloudtech`), Tuesday 2026-08-04. Your shift opens at 03:58Z.**\n\n- **Offsite backup.** CT-BKP-02 sends the nightly offsite backup as account `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every night. Approved change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB.\n- **Geo-IP update.** The geo-IP database used by the identity analytics was updated on 2026-08-03. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15). The analytics team is watching for odd locations.\n- **Leave.** j.dlamini (office desktop CT-OPS-017) is on annual leave 3-9 August. No remote access was requested.\n- **Vulnerability scan.** Tuesdays 04:00-06:00Z from 10.4.8.31.\n- **Triage budgets before you escalate or close.** High 10 minutes, Medium 15 minutes, Low 20 minutes."
+      "md": "**Shift handover, CloudTech Solutions (tenant `cloudtech-solutions-enterprise`), Tuesday 2026-08-04. Your shift opens at 03:58Z.**\n\n- **Offsite backup.** BER-BKP-02 sends the daily offsite backup as account `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every day. Approved change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB.\n- **Geo-IP update.** The geo-IP database used by the identity analytics was updated on 2026-08-03. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15). The analytics team is watching for odd locations.\n- **Leave.** j.dlamini (office desktop BER-OPS-017) is on annual leave 3-9 August. No remote access was requested.\n- **Vulnerability scan.** Tuesdays 04:00-06:00Z from 10.1.8.31.\n- **Triage budgets before you escalate or close.** High 10 minutes, Medium 15 minutes, Low 20 minutes."
      },
      {
       "type": "alert",
@@ -681,9 +681,9 @@
        "severity": "High",
        "time": "2026-08-04T03:41:09Z",
        "source": "Network DLP",
-       "host": "CT-BKP-02",
+       "host": "BER-BKP-02",
        "user": "svc-backup",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "rule": "Outbound transfer over 2 GB to one external host in 60 minutes",
         "process": "backupagent.exe (PID 2840)",
@@ -722,7 +722,7 @@
       },
       {
        "k": "example",
-       "x": "From the reading: b.okafor's logon alert came from 10.4.8.31 at 04:32Z on a Tuesday.\nThe handover line 'Vulnerability scan, Tuesdays 04:00-06:00Z from 10.4.8.31' matches on address, day and hour: three values, so it is the prior.\nA line that only shared the word 'logon' would match on topic and prove nothing."
+       "x": "From the reading: b.okafor's logon alert came from 10.1.8.31 at 04:32Z on a Tuesday.\nThe handover line 'Vulnerability scan, Tuesdays 04:00-06:00Z from 10.1.8.31' matches on address, day and hour: three values, so it is the prior.\nA line that only shared the word 'logon' would match on topic and prove nothing."
       },
       {
        "k": "you",
@@ -780,7 +780,7 @@
      {
       "type": "text",
       "title": "Shift handover",
-      "md": "**Shift handover, CloudTech Solutions (tenant `cloudtech`), Tuesday 2026-08-04. Your shift opens at 03:58Z.**\n\n- **Offsite backup.** CT-BKP-02 sends the nightly offsite backup as account `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every night. Approved change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB.\n- **Geo-IP update.** The geo-IP database used by the identity analytics was updated on 2026-08-03. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15). The analytics team is watching for odd locations.\n- **Leave.** j.dlamini (office desktop CT-OPS-017) is on annual leave 3-9 August. No remote access was requested.\n- **Vulnerability scan.** Tuesdays 04:00-06:00Z from 10.4.8.31.\n- **Triage budgets before you escalate or close.** High 10 minutes, Medium 15 minutes, Low 20 minutes."
+      "md": "**Shift handover, CloudTech Solutions (tenant `cloudtech-solutions-enterprise`), Tuesday 2026-08-04. Your shift opens at 03:58Z.**\n\n- **Offsite backup.** BER-BKP-02 sends the daily offsite backup as account `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every day. Approved change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB.\n- **Geo-IP update.** The geo-IP database used by the identity analytics was updated on 2026-08-03. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15). The analytics team is watching for odd locations.\n- **Leave.** j.dlamini (office desktop BER-OPS-017) is on annual leave 3-9 August. No remote access was requested.\n- **Vulnerability scan.** Tuesdays 04:00-06:00Z from 10.1.8.31.\n- **Triage budgets before you escalate or close.** High 10 minutes, Medium 15 minutes, Low 20 minutes."
      },
      {
       "type": "alert",
@@ -790,9 +790,9 @@
        "severity": "High",
        "time": "2026-08-04T03:41:09Z",
        "source": "Network DLP",
-       "host": "CT-BKP-02",
+       "host": "BER-BKP-02",
        "user": "svc-backup",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "rule": "Outbound transfer over 2 GB to one external host in 60 minutes",
         "process": "backupagent.exe (PID 2840)",
@@ -830,7 +830,7 @@
       },
       {
        "k": "example",
-       "x": "Another client's line reads: High 12 minutes, Medium 25 minutes, Low 40 minutes. The next alert is 'Port scan detected', severity Low.\nYou read the severity (Low), go to the budgets line, and take the figure beside Low: 40 minutes.\nYou would write 'Budget: 40 min' in the ticket and stop at 40, whatever you have found by then."
+       "x": "An invented line reads: High 12 minutes, Medium 25 minutes, Low 40 minutes. The next alert is 'Port scan detected', severity Low.\nYou read the severity (Low), go to the budgets line, and take the figure beside Low: 40 minutes.\nYou would write 'Budget: 40 min' in the ticket and stop at 40, whatever you have found by then."
       },
       {
        "k": "you",
@@ -839,7 +839,7 @@
      ],
      "try": {
       "kind": "pick",
-      "q": "Another client sets these triage budgets. Which budget does this alert get?",
+      "q": "A different contract sets these triage budgets. Which budget does this alert get?",
       "data": {
        "type": "text",
        "title": "A practice budget line and alert",
@@ -894,9 +894,9 @@
        "severity": "High",
        "time": "2026-08-04T03:41:09Z",
        "source": "Network DLP",
-       "host": "CT-BKP-02",
+       "host": "BER-BKP-02",
        "user": "svc-backup",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "rule": "Outbound transfer over 2 GB to one external host in 60 minutes",
         "process": "backupagent.exe (PID 2840)",
@@ -907,7 +907,7 @@
      },
      {
       "type": "table",
-      "title": "CT-BKP-02 process, DNS and network events, 02:25-03:45Z",
+      "title": "BER-BKP-02 process, DNS and network events, 02:25-03:45Z",
       "h": [
        "Time",
        "Event",
@@ -918,7 +918,7 @@
        [
         "02:30:04",
         "Process start",
-        "backupagent.exe /job nightly-offsite, parent services.exe (PID 712), account svc-backup",
+        "backupagent.exe /job daily-offsite, parent services.exe (PID 712), account svc-backup",
         "PID 2840"
        ],
        [
@@ -930,7 +930,7 @@
        [
         "02:30:12",
         "Connection opened",
-        "10.4.9.12:50221 to 198.51.100.44:443",
+        "10.1.9.12:50221 to 198.51.100.44:443",
         "PID 2840"
        ],
        [
@@ -944,7 +944,7 @@
      {
       "type": "text",
       "title": "From the handover",
-      "md": "CT-BKP-02 sends the nightly offsite backup as `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every night. Change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB."
+      "md": "BER-BKP-02 sends the daily offsite backup as `svc-backup` to backup-vendor.example (198.51.100.44), 02:30-04:30Z every day. Change CHG-5120, owner P. Ruiz. Expected volume 3-5 GB."
      }
     ],
     "tech_opt": [
@@ -1017,6 +1017,35 @@
       "yes": "The export happened, and the only record covers a different host and a different destination, so nothing approves it. Real and not approved goes up to L2.",
       "no": "Hold each value in the question against the handover line, one at a time. Then ask whether the activity happened and whether anything approves it."
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "02:00",
+     "to": "05:00",
+     "rows": [
+      {
+       "label": "Approved backup window",
+       "note": "CHG-5120",
+       "from": "02:30",
+       "to": "04:30"
+      },
+      {
+       "label": "Connection to 198.51.100.44",
+       "note": "4.1 GB by the volume check",
+       "from": "02:30:12",
+       "to": "03:41:09"
+      }
+     ],
+     "marks": {
+      "label": "The alert",
+      "items": [
+       {
+        "at": "03:41:09",
+        "label": "ALR-2101 fires"
+       }
+      ]
+     }
     }
    },
    {
@@ -1059,7 +1088,7 @@
        "source": "Identity analytics",
        "host": "cloud sign-in",
        "user": "t.nakamura",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "rule": "Two sign-ins for one user from places too far apart for the time between them",
         "first": "03:12:08Z, 203.0.113.9, Dublin, IE",
@@ -1082,18 +1111,18 @@
        [
         "03:12:08",
         "Success, MFA passed",
-        "Outlook on the web",
+        "Webmail",
         "203.0.113.9",
         "IE (Dublin)",
-        "CT-LT-114, managed"
+        "BER-LT-114, managed"
        ],
        [
         "03:19:31",
         "Success, MFA passed",
-        "SharePoint",
+        "Shared files",
         "203.0.113.9",
         "SG (Singapore)",
-        "CT-LT-114, managed"
+        "BER-LT-114, managed"
        ]
       ]
      },
@@ -1209,9 +1238,9 @@
        "severity": "Low",
        "time": "2026-08-04T03:22:40Z",
        "source": "EDR",
-       "host": "CT-OPS-017",
+       "host": "BER-OPS-017",
        "user": "j.dlamini",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "process": "schtasks.exe (PID 6044)",
         "parent": "cmd.exe (PID 5120)",
@@ -1221,7 +1250,7 @@
      },
      {
       "type": "table",
-      "title": "CT-OPS-017 Security and Sysmon events, 03:15-03:25Z",
+      "title": "BER-OPS-017 Security and Sysmon events, 03:15-03:25Z",
       "h": [
        "Time",
        "Event",
@@ -1258,7 +1287,7 @@
      {
       "type": "text",
       "title": "From the handover",
-      "md": "j.dlamini (office desktop CT-OPS-017) is on annual leave 3-9 August. No remote access was requested. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15)."
+      "md": "j.dlamini (office desktop BER-OPS-017) is on annual leave 3-9 August. No remote access was requested. Staff on the VPN come out of 203.0.113.0/28 (203.0.113.0 to 203.0.113.15)."
      }
     ],
     "tech_opt": [
@@ -1331,6 +1360,49 @@
       },
       "yes": "The event is a rename, 4781, with no account created and no group changed. What the title claims did not happen, so there is nothing to escalate; the rule misread the event.",
       "no": "Read the event described in the question, not the title. Was an administrator account created, or did something else happen?"
+     }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "03:18:30",
+     "to": "03:23:00",
+     "marks": {
+      "label": "BER-OPS-017, while its user is on leave",
+      "solidMeans": "What happened on the computer",
+      "hollowMeans": "The alert",
+      "items": [
+       {
+        "at": "03:19:02",
+        "label": "Remote desktop sign-in",
+        "note": "203.0.113.58, outside the VPN range"
+       },
+       {
+        "at": "03:20:14",
+        "label": "cmd.exe starts"
+       },
+       {
+        "at": "03:20:48",
+        "label": "certutil.exe",
+        "note": "downloads svc.exe"
+       },
+       {
+        "at": "03:21:09",
+        "label": "svc.exe written",
+        "note": "to the Public folder"
+       },
+       {
+        "at": "03:21:55",
+        "label": "schtasks.exe",
+        "note": "task set to run svc.exe as SYSTEM"
+       },
+       {
+        "at": "03:22:40",
+        "label": "ALR-2103 fires",
+        "note": "Low severity",
+        "hollow": true
+       }
+      ]
      }
     }
    },
@@ -1528,6 +1600,8 @@
   "22 Dec 2026, guide card round 6: the guide cards of every step were re-set as short points with the names of evidence, fields and windows as chips, and each step gained a one-line job for the first card's Note. Wording kept; no question, option, key, points or practice item changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "Guide pass for V1-C01 (23 Dec 2026): step 8 key changed, ALR-2102 is a false positive and now ticks no ATT&CK technique (before: T1078), because the events show two ordinary sign-ins by the owner and no behaviour took place; the question on steps 7, 8 and 9 now asks for the techniques the events show taking place, and the step 7 and 8 guide lines on techniques follow one rule on all three. Guide cards re-read against the keys: the cards of steps 1, 2, 4, 7, 8, 9 and 10 no longer name the places, columns, values or parts that settle the answer, the step 4 and 10 cards no longer list the words the check looks for (and their check lines say only that key words and length are checked), and the worked examples on steps 3, 4, 6, 7, 8, 9 and 10 were moved to other material. New practice items on steps 1 to 10, all invented (a certificate renewal bullet, a bulk-mail alert ALR-2090, ALR-2088 entity list with different decoys, a forwarding-rule hypothesis pair, a patch-push handover, another client's budgets, ALR-2084 database export, ALR-2071 sign-in from a new country, ALR-2055 rename, and an ALR-2060 reflection). No step id, order, kind or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "Repair round for V1-C01 (23 Dec 2026): the ALR-2101 key on step 7 now ticks no technique (before: T1567), so steps 7, 8 and 9 and the V1-C11 steps follow one rule: tick a technique only where the events show it used against the company, and an approved transfer is not that; the step 7 question, help line, why and card follow. Step 4 practice rebuilt so the three pairs are of similar length and each names a checkable fact, and only one tests where the mail goes. Step 10 practice now names move 2, reading every field, as the move that shows a file's last-written date (before it named move 1, the clock). No step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "24 December 2026, shown at each learner's own enterprise client: the tenant label is the one on the client card; the sign-in log names the apps by what they are (webmail, shared files), because not every client runs Microsoft 365; the offsite backup is daily, because its hours are not night at every client. No answer, points or time changed.",
+  "Review fixes, 24 Dec 2026: the scanner and the other internal address are in CloudTech's own plan (10.1.x, were 10.4.x) and hosts take the head office site code (BER-, were CT-)."
  ]
 }

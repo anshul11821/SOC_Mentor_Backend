@@ -1,0 +1,68 @@
+{
+ "role": "B",
+ "native": "metropolitan-research-university",
+ "terms": {
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "metropolitan-research-university": {
+   "learntech-educational-solutions": "learntech-educational-solutions"
+  },
+  "WAW-FS-03": {
+   "learntech-educational-solutions": "IST-FS-03"
+  },
+  "WAW-IT-JUMP-01": {
+   "learntech-educational-solutions": "IST-IT-JUMP-01"
+  },
+  "WAW-LAB-12": {
+   "learntech-educational-solutions": "IST-LAB-12"
+  },
+  "WAW-PRN-05": {
+   "learntech-educational-solutions": "IST-PRN-05"
+  },
+  "WAW-PRN-08": {
+   "learntech-educational-solutions": "IST-PRN-08"
+  },
+  "WAW-RDS-01": {
+   "learntech-educational-solutions": "IST-RDS-01"
+  },
+  "WAW-SCAN-01": {
+   "learntech-educational-solutions": "IST-SCAN-01"
+  },
+  "10.35.0.0": {
+   "learntech-educational-solutions": "10.36.0.0"
+  },
+  "10.35.12.12": {
+   "learntech-educational-solutions": "10.36.12.12"
+  },
+  "10.35.4.10": {
+   "learntech-educational-solutions": "10.36.4.10"
+  },
+  "10.35.6.21": {
+   "learntech-educational-solutions": "10.36.6.21"
+  },
+  "10.35.8.31": {
+   "learntech-educational-solutions": "10.36.8.31"
+  }
+ },
+ "was": {
+  "metro-uni": "metropolitan-research-university",
+  "MRU-LIB-05": "WAW-PRN-05",
+  "MRU-LIB-08": "WAW-PRN-08",
+  "10.30.0.0": "10.35.0.0",
+  "10.30.12.12": "10.35.12.12",
+  "10.30.4.10": "10.35.4.10",
+  "10.30.6.21": "10.35.6.21",
+  "10.30.8.31": "10.35.8.31",
+  "MRU-FS-03": "WAW-FS-03",
+  "MRU-IT-JUMP-01": "WAW-IT-JUMP-01",
+  "MRU-LAB-12": "WAW-LAB-12",
+  "MRU-PRN-05": "WAW-PRN-05",
+  "MRU-PRN-08": "WAW-PRN-08",
+  "MRU-RDS-01": "WAW-RDS-01",
+  "MRU-SCAN-01": "WAW-SCAN-01"
+ },
+ "written": [
+  "Term map for T6.2 (Verdict Language): the company name, the tenant label, every whole host name and every internal address in the chapter and its key, each with a written form for LearnTech Educational Solutions. Hosts take IST and keep the chapter's role and number; addresses take the client card's own range (10.36). `was` holds the names used before 24 December 2026: the tenant metro-uni, the 10.30 addresses and the MRU- hosts."
+ ]
+}

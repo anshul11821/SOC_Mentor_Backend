@@ -1,0 +1,67 @@
+{
+ "role": "A",
+ "native": "cloudtech-solutions-enterprise",
+ "terms": {
+  "CloudTech Solutions Enterprise": {
+   "enterprise-shared-services-group": "Enterprise Shared Services Group",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "CloudTech Solutions": {
+   "enterprise-shared-services-group": "Enterprise Shared Services",
+   "american-media-networks-corp": "American Media Networks"
+  },
+  "CloudTech": {
+   "enterprise-shared-services-group": "ESSG",
+   "american-media-networks-corp": "American Media"
+  },
+  "cloudtech-solutions-enterprise": {
+   "enterprise-shared-services-group": "enterprise-shared-services-group",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "BER-BKP-02": {
+   "enterprise-shared-services-group": "BLR-BKP-02",
+   "american-media-networks-corp": "BUD-BKP-02"
+  },
+  "BER-OPS-017": {
+   "enterprise-shared-services-group": "BLR-OPS-017",
+   "american-media-networks-corp": "BUD-OPS-017"
+  },
+  "BER-FIN-112": {
+   "enterprise-shared-services-group": "BLR-FIN-112",
+   "american-media-networks-corp": "BUD-FIN-112"
+  },
+  "BER-HR-027": {
+   "enterprise-shared-services-group": "BLR-HR-027",
+   "american-media-networks-corp": "BUD-HR-027"
+  },
+  "BER-LT-114": {
+   "enterprise-shared-services-group": "BLR-LT-114",
+   "american-media-networks-corp": "BUD-LT-114"
+  },
+  "BER-MAIL-01": {
+   "enterprise-shared-services-group": "BLR-MAIL-01",
+   "american-media-networks-corp": "BUD-MAIL-01"
+  },
+  "10.1.8.31": {
+   "enterprise-shared-services-group": "10.17.8.31",
+   "american-media-networks-corp": "10.39.8.31"
+  },
+  "10.1.9.12": {
+   "enterprise-shared-services-group": "10.17.9.12",
+   "american-media-networks-corp": "10.39.9.12"
+  }
+ },
+ "was": {
+  "CT-BKP-02": "BER-BKP-02",
+  "CT-OPS-017": "BER-OPS-017",
+  "CT-FIN-112": "BER-FIN-112",
+  "CT-HR-027": "BER-HR-027",
+  "CT-LT-114": "BER-LT-114",
+  "CT-MAIL-01": "BER-MAIL-01",
+  "10.4.8.31": "10.1.8.31",
+  "10.4.9.12": "10.1.9.12"
+ },
+ "written": [
+  "Term map for T5.1 (The First Ninety Seconds): the company name (full, short and CloudTech), the tenant label as on the card, and every whole host name in the evidence, the practice items and the key (upper or lower case), each with a written form for Enterprise Shared Services Group and American Media Networks Corp. Hosts take the target's head office site code (BLR, BUD) and keep the chapter's role and number. The two Microsoft app names left the chapter. The two internal addresses take each client's own plan. `was` holds the CT- hosts and the 10.4 addresses used before 24 December 2026."
+ ]
+}

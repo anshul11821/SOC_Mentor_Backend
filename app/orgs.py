@@ -8,7 +8,7 @@ SLOTS. A label is the client card's "Tenant label".
 Once a learner has attempted a slot's queue, the attempt is the record: they keep the client of the set their first
 attempt used, whatever pick() says.
 
-Stage 2 (ORG_PLAN.md C4 and E4; "Stage 2 as built" at its end): four tasks are shown under the learner's own client's
+Stage 2 (ORG_PLAN.md C4 and E4; "Stage 2 as built" at its end): the weekly tasks are shown under the learner's own client's
 names. One swap function renames the chapter and its key together, here on the server; no chapter file is edited and
 nothing is stored. The term lists are _seed/soc/orgs/<chapter>.json, proved by scripts/build_soc.py (org_errors).
 
@@ -19,6 +19,7 @@ it as `p` (queues.public()).
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import re
 import sqlite3
@@ -107,10 +108,6 @@ def brief(con: sqlite3.Connection, uid: int, p: dict) -> dict:
 # ── Stage 2: a task under the learner's own client's names ──────────────────────────────────────────────────────────
 
 ORGS = Path(__file__).resolve().parents[1] / "_seed" / "soc" / "orgs"
-# The stage 2 release time (epoch seconds). A task with any row stored before it keeps the chapter's own names for that
-# learner until they start it again: those are the names their answers were marked against. None = nothing is renamed.
-# ponytail: one constant for the one server there is; a second server that goes live later needs its own release time.
-TASKS_SINCE: float | None = 1798005294.0  # 23 Dec 2026 05:54 UTC, when the rename went live here
 _WORD = "A-Za-z0-9"
 
 
@@ -146,29 +143,45 @@ def walk(o, f):
     return o
 
 
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=128)  # more than the term files there are: maps() reads them all in order, and a smaller cache misses every one
 def _load(path: Path, mtime: float) -> dict:
     return json.loads(path.read_text(encoding="utf8"))
 
 
 def _file(name: str) -> dict | None:
     p = ORGS / f"{name}.json"
-    return _load(p, p.stat().st_mtime) if p.exists() else None
+    try:  # one look at the disk, not two: a page asks for these files hundreds of times
+        return _load(p, p.stat().st_mtime)
+    except FileNotFoundError:
+        return None
 
 
 def maps() -> dict[str, dict]:
     """chapter -> its term file {"role", "native", "terms": {form as the chapter writes it: {client label: that
-    client's form}}}, for the chapters that are renamed. Every other chapter is the same for everyone."""
+    client's form}}, "was"}, for the chapters that are renamed. Every other chapter names no client.
+    A label is a client's tenant label. A task worked across both of the learner's clients has the role "AB": its
+    label is the two joined by "|", enterprise first, and each of its terms lists the clients of one slot only."""
     return {p.stem: _file(p.stem) for p in sorted(ORGS.glob("V*.json"))}
+
+
+def variants(m: dict, slots: dict[str, list[str]]) -> list[str]:
+    """Every label a term file has to serve other than the chapter's own."""
+    return [x for x in map("|".join, itertools.product(*(slots[s] for s in m["role"]))) if x != m["native"]]
 
 
 def pairs(cid: str, label: str | None) -> dict[str, str] | None:
     """The chapter's forms -> this client's forms. None when there is nothing to swap: the chapter has no term file,
     the client is the chapter's own, or the file has no complete list for this client."""
     m = _file(cid) if re.fullmatch(r"V\d-C\d\d[A-Z]?", cid) else None
-    if not m or not label or label == m["native"] or any(label not in v for v in m["terms"].values()):
+    if not m or not label or label == m["native"]:
         return None
-    return {t: v[label] for t, v in m["terms"].items()}
+    want, own, out = label.split("|"), m["native"].split("|"), {}
+    for t, v in m["terms"].items():
+        if hit := next((v[x] for x in want if x in v), None):
+            out[t] = hit
+        elif not set(want) & set(own):  # with one client of an "AB" label its own, the terms of that slot stay
+            return None
+    return out or None
 
 
 def title_key(title: str) -> str:
@@ -203,23 +216,32 @@ def _copy(cid: str, label: str | None) -> tuple[dict | None, dict]:
     return hit[3], hit[4]
 
 
-def skins(con: sqlite3.Connection, uid: int, r: dict) -> dict[str, str]:
+def skins(con: sqlite3.Connection, uid: int) -> dict[str, str]:
     """chapter -> this learner's client label, for each task that is shown at their own client: renamed to it, or the
-    chapter's own client when that is theirs. Every other chapter is absent and is the same for everyone. `r` is the
-    learner's rows (programme.rows puts this under r["_org"]).
-    The pin: a task with a step, an Inbox reply or a submission from before TASKS_SINCE is absent, so it keeps the
-    names it was answered under. Starting it again deletes those rows, and the new attempt is renamed."""
-    if TASKS_SINCE is None:
-        return {}
+    chapter's own client when that is theirs. Every other chapter is absent and names no client. programme.rows puts
+    this under r["_org"]."""
     from app import queues  # here, not at the top: queues imports this module
 
     yours, out = mine(con, uid, queues.public()), {}
     for cid, m in maps().items():
-        label = (yours.get(m["role"]) or {}).get("tenant")
-        at = [x["at"] for x in r.get(cid, {}).values()] + ([r["_sub"][cid]["at"]] if cid in r["_sub"] else [])
-        if label == m["native"] or (pairs(cid, label) and not any(t < TASKS_SINCE for t in at)):
+        label = "|".join((yours.get(s) or {}).get("tenant", "") for s in m["role"])
+        if label == m["native"] or pairs(cid, label):
             out[cid] = label
     return out
+
+
+def mend(cid: str, label: str, stored: dict) -> dict:
+    """A learner's stored work on one task under the names the task has now. What was answered before the task followed
+    their client was stored in the names it had then: `was` in the term file (an older client -> the chapter's own),
+    then the chapter's terms. Reading it twice changes nothing: the build proves that no form of the chapter's own
+    client is in the renamed text, and an old form inside a new one (JUMP-02 in WAW-JUMP-02) is left alone, because the
+    names of today are matched first."""
+    m, now = _file(cid) or {}, pairs(cid, label) or {}
+    was = m.get("was") and {t: t for t in (*m["terms"], *now.values())} | m["was"]
+    for ps in (was, now):
+        if ps:
+            stored = walk(stored, swapper(ps))
+    return stored
 
 
 def chapter(cid: str, r: dict) -> dict | None:
@@ -234,14 +256,16 @@ def keys(cid: str, r: dict) -> dict:
 
 
 def yours(cid: str, r: dict) -> str | None:
-    """"A" or "B" when this learner is shown the task at their own client of that slot; None for every other task."""
+    """"A", "B" or "AB" when this learner is shown the task at their own client of that slot (or both); None for a task
+    that names no client."""
     return _file(cid)["role"] if cid in r.get("_org", {}) else None
 
 
 def shown_as(cid: str, r: dict) -> str | None:
     """The client's name a renamed task is shown under to this learner; None when they see the chapter's own names."""
     label = r.get("_org", {}).get(cid)
-    return (_file("clients") or {}).get("clients", {}).get(label, {}).get("name") if pairs(cid, label) else None
+    known = (_file("clients") or {}).get("clients", {})
+    return " and ".join(known[x]["name"] for x in label.split("|")) if pairs(cid, label) else None
 
 
 def demo() -> None:

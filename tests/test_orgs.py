@@ -425,23 +425,21 @@ def test_a_released_set_is_never_removed_or_edited_in_place():
     assert set(build_queues.SETS) == set(frozen), "a set is built and not frozen: python tests/test_orgs.py freeze"
 
 
-# ── Stage 2: four tasks under the learner's own client's names (ORG_PLAN.md F9 to F13, "Stage 2 as built") ───────────
+# ── Stage 2: every task with a client under the learner's own client's names (ORG_PLAN.md F9 to F13, "Stage 2 as built") ───────────
 #
-# These read the real built chapters, keys and pool, and the term files in _seed/soc/orgs/. The rename is switched on
-# since SINCE, so every row a test makes through the API is "after the release" and a row stored at SINCE - 60 is one
-# from before it.
+# These read the real built chapters, keys and pool, and the term files in _seed/soc/orgs/.
 
+import base64  # noqa: E402
 import re  # noqa: E402
 
 import build_soc  # noqa: E402
 import conftest  # noqa: E402
-from app import programme, soc, tutor  # noqa: E402
+from app import core, programme, soc, tutor  # noqa: E402
 from test_api import admin_account  # noqa: E402
 
-SINCE = 1_700_000_000.0
 CFG = orgs._file("clients") or {"slots": {}, "clients": {}}
 CLIENT = {label: v["name"] for label, v in CFG["clients"].items()}
-VARIANTS = [(cid, o) for cid, m in orgs.maps().items() for o in CFG["slots"][m["role"]] if o != m["native"]]
+VARIANTS = [(cid, o) for cid, m in orgs.maps().items() for o in orgs.variants(m, CFG["slots"])]
 REAL_POOL = orgs.pool_of(REAL_PUB)
 AMN, CT, ESSG = "american-media-networks-corp", "cloudtech-solutions-enterprise", "enterprise-shared-services-group"
 MRU, LT = "metropolitan-research-university", "learntech-educational-solutions"
@@ -453,24 +451,39 @@ PADDING = "This is my own note for the next analyst, in my own words, so that no
 
 @pytest.fixture
 def renamed(monkeypatch):
-    """The real chapters, keys and pool in place of the samples, and the rename switched on since SINCE."""
+    """The real chapters, keys and pool in place of the samples."""
     monkeypatch.setattr(soc, "keys", conftest.REAL[0])
     monkeypatch.setattr(soc, "content", conftest.REAL[1])
     monkeypatch.setattr(queues, "public", lambda: REAL_PUB)
     monkeypatch.setattr(queues, "keys", lambda: REAL_KEYS)
-    monkeypatch.setattr(orgs, "TASKS_SINCE", SINCE)
 
 
-def left(cid: str, payload) -> list[str]:
+def named(label: str) -> str:
+    """A label's clients as a screen names them: "A and B" for a task worked across both."""
+    return " and ".join(CLIENT[x] for x in label.split("|"))
+
+
+def said(payload) -> str:
+    """Every string of a payload, joined by line breaks, and what each encoded command in it decodes to: the name of a
+    server inside Base64 is met by whoever decodes it."""
+    text = "\n".join(soc._strings(payload))
+    coded = re.findall(r"-enc ([A-Za-z0-9+/]{40,}={0,2})", text)
+    return "\n".join([text, *(base64.b64decode(b[:len(b) // 4 * 4]).decode("utf-16le", "ignore") for b in coded)])
+
+
+def left(cid: str, payload, label: str = "") -> list[str]:
     """What a payload still says of the chapter's own client: the build's own patterns (build_soc.org_left), on every
-    string value at any depth."""
-    return [x.group(0) for s in soc._strings(payload) for pat in build_soc.org_left(orgs.maps()[cid], CFG) for x in re.finditer(pat, s, re.I)]
+    string value at any depth. The patterns are made once and run once over the strings joined by line breaks, which no
+    pattern can match across: made again for every string, they were nearly all of this file's 20 minutes."""
+    text = said(payload)
+    return [x.group(0) for pat in build_soc.org_left(orgs.maps()[cid], CFG, label) for x in re.finditer(pat, text, re.I)]
 
 
 def others(label: str, payload) -> list[str]:
     """What a payload says of any client of the pool that is not `label`."""
-    return [x.group(0) for o, v in CFG["clients"].items() if o != label
-            for s in soc._strings(payload) for pat in v["native_patterns"] for x in re.finditer(pat, s, re.I)]
+    text = said(payload)
+    return [x.group(0) for o, v in [*CFG["clients"].items(), ("", {"native_patterns": CFG["strangers"]})] if o not in label.split("|")
+            for pat in v["native_patterns"] for x in re.finditer(pat, text, re.I)]
 
 
 def key_for(cid: str, label: str) -> dict:
@@ -515,10 +528,10 @@ def work(h: dict, cid: str, ks: dict, form: str = "lower", upto: int | None = No
 
 
 def old_row(uid: int, key: str, score: float, detail: dict, kind: str = "soc_step") -> None:
-    """A row as it was stored before the stage 2 release."""
+    """A row as it was stored before the task followed the learner's client."""
     con = raw()
     con.execute("INSERT INTO results (user_id, kind, key, passed, score, detail, created_at) VALUES (?, ?, ?, 1, ?, ?, ?)",
-                (uid, kind, key, score, json.dumps(detail), SINCE - 60))
+                (uid, kind, key, score, json.dumps(detail), 1_700_000_000.0))
     con.commit()
     con.close()
 
@@ -529,7 +542,9 @@ def test_the_build_proves_every_term_file_and_refuses_one_that_no_longer_covers_
     chapter and every other client of its slot the renamed chapter reads back exactly, no name of the chapter's own
     client is left, no help text gives an answer away, and the renamed key marks its own answers right (every fill
     answer and each accepted form, in lower and upper case too; every model answer and model search)."""
-    assert len(VARIANTS) == 7 and {cid for cid, _ in VARIANTS} == {"V0-C03", "V0-C05", "V1-C04", "V1-C12"}
+    # Every task has a term file but T4.2, which names no client. 13 tasks at slot A (two other clients), 9 at slot B
+    # (one other) and T14.1 and T14.2 across both (five other pairs each).
+    assert set(conftest.REAL[1]()["chapters"]) - {cid for cid, _ in VARIANTS} == {"V0-C08"} and len(VARIANTS) == 13 * 2 + 9 + 2 * 5
     for cid in orgs.maps():
         assert build_soc.org_errors(cid, build_soc.load(cid)) == [], cid
     ch, m = build_soc.load("V1-C12"), orgs.maps()["V1-C12"]
@@ -546,7 +561,7 @@ def test_the_build_proves_every_term_file_and_refuses_one_that_no_longer_covers_
     assert "a term has no form for this client" in broken(lambda t: t["ESS host"].pop(AMN))
     assert "does not read back" in broken(lambda t: t["ESS host"].update({CT: "index"}))  # a new form that is already a word of the chapter
     assert "needs a role" in " ".join(build_soc.org_errors("V1-C12", ch, m | {"native": "nobody"}))
-    assert build_soc.org_errors("V1-C01", build_soc.load("V1-C01")) == []  # no term file: the same for everyone
+    assert build_soc.org_errors("V0-C08", build_soc.load("V0-C08")) == []  # no term file: the same for everyone
 
 
 @stage2
@@ -569,11 +584,11 @@ def test_the_copy_a_learner_is_served_changes_the_terms_and_nothing_else(renamed
     pairs = list(zip(soc._strings(canon), soc._strings(got), strict=True))
     assert all(src.sub("\0", a) == tgt.sub("\0", b) for a, b in pairs)
     assert sum(a != b for a, b in pairs) > 5  # and it did rename something
-    assert not left(cid, {"chapter": ch, "key": ks}) and not others(label, {"chapter": ch, "key": ks})
+    assert not left(cid, {"chapter": ch, "key": ks}, label) and not others(label, {"chapter": ch, "key": ks})
     assert json.dumps(canon, ensure_ascii=False) == before
     native = orgs.maps()[cid]["native"]
     assert orgs._copy(cid, native) == (canon["chapter"], canon["key"]) and orgs._copy(cid, native)[0] is canon["chapter"]
-    assert orgs._copy(cid, "no-such-client")[0] is canon["chapter"] and orgs._copy("V1-C01", label)[0] is soc.content()["chapters"]["V1-C01"]
+    assert orgs._copy(cid, "no-such-client")[0] is canon["chapter"] and orgs._copy("V0-C08", label)[0] is soc.content()["chapters"]["V0-C08"]
 
 
 @stage2
@@ -592,10 +607,30 @@ def test_every_evidence_block_of_a_renamed_task_still_finds_its_desk_tool(rename
                 assert title is None or sources[cid].get(title) or by_key.get(b.get("t0")), (cid, label, s["n"], title)
 
 
+# The walks, one case for each pair so that they can run side by side: three pairs cover every other client of every task,
+# and T14.1 and T14.2 have a copy for every pair, so the other three pairs work it too. (enterprise, education, how answers are
+# typed, the roles worked)
+WALKS = [(AMN, MRU, "spaced", ("A", "B", "AB")), (CT, MRU, "lower", ("A", "B", "AB")), (ESSG, LT, "upper", ("A", "B", "AB")),
+         (AMN, LT, "upper", ("AB",)), (CT, LT, "spaced", ("AB",)), (ESSG, MRU, "lower", ("AB",))]
+PAIRS = [(a, b) for a in REAL_POOL["A"] for b in REAL_POOL["B"]]
+
+
+def walked(a: str, b: str, roles: tuple) -> dict[str, str]:
+    """chapter -> the label it is shown under, for the tasks one walk works."""
+    return {cid: {"A": a, "B": b, "AB": f"{a}|{b}"}[m["role"]] for cid, m in orgs.maps().items() if m["role"] in roles}
+
+
 @stage2
-def test_learners_of_other_clients_work_every_renamed_task_to_full_marks_under_their_own_names(renamed):
-    """F12, for all seven variants and the three native cases: three learners whose pairs cover every other client of
-    each of the four tasks. Each answers every step from the key renamed for their client (fill answers in lower case,
+def test_the_walks_below_cover_every_variant_and_every_pair():
+    assert {x for a, b, _, roles in WALKS for x in walked(a, b, roles).items()} >= set(VARIANTS)
+    assert {(a, b) for a, b, *_ in WALKS} == set(PAIRS)
+
+
+@stage2
+@pytest.mark.parametrize("a,b,form,roles", WALKS)
+def test_learners_of_other_clients_work_every_renamed_task_to_full_marks_under_their_own_names(renamed, a, b, form, roles):
+    """F12, for every variant and the native cases: learners whose pairs cover every other client of
+    every task. Each answers every step from the key renamed for their client (fill answers in lower case,
     spaced, or upper case), replies to the Inbox message and submits: full marks. Nothing they are sent for that task
     names the chapter's own client or a third one, before or after marking: the chapter, each step's result and model
     answer, the Inbox, the task list, the record, the score table, the certificates' list, the CV and the export. An
@@ -603,82 +638,114 @@ def test_learners_of_other_clients_work_every_renamed_task_to_full_marks_under_t
     exactly as it was before any of this."""
     admin, _ = admin_account()
     done = set()
-    for a, b, form in ((AMN, MRU, "spaced"), (CT, MRU, "lower"), (ESSG, LT, "upper")):
-        h, _, uid = learner(a, b, REAL_POOL)
-        for cid, m in orgs.maps().items():
-            label = {"A": a, "B": b}[m["role"]]
-            is_renamed, canon = label != m["native"], soc.content()["chapters"][cid]
-            first = c.get(f"/me/soc/{cid}", headers=h).json()
-            assert first["yours"] == m["role"] and first["results"] == {} and first["chapter"]["tenant"] == CLIENT[label]
-            # No key in what is sent before an answer: not a step's, not a fill field's, not the best reply's.
-            # ("why" proves nothing as a field name: a step's public help has one.)
-            assert not {k for k, _ in leaves(first)} & {"ans", "model", "must", "accept", "reasons", "reveal"}
-            if not is_renamed:
-                with pytest.MonkeyPatch.context() as off:  # as it was before the rename existed
-                    off.setattr(orgs, "TASKS_SINCE", None)
-                    assert c.get(f"/me/soc/{cid}", headers=h).json()["chapter"] == first["chapter"]
-                assert orgs.chapter(cid, {"_org": {cid: label}}) is canon and orgs.keys(cid, {"_org": {cid: label}}) is soc.keys()[cid]
-                assert left(cid, first)  # the chapter's own names, untouched
-            replies = work(h, cid, key_for(cid, label), form)
-            lab = replies[-1].json()["lab"]
-            assert lab["passed"] and lab["score"] == lab["max"] == 110, (cid, label, lab)
-            after = c.get(f"/me/soc/{cid}", headers=h).json()
-            assert len(after["results"]) == lab["steps"] and all("reveal" in x for x in after["results"].values())
-            row = lambda path, field="chapters": next(x for x in c.get(path, headers=h).json()[field] if x.get("id", x.get("chapter")) == cid)  # noqa: E731
-            rec, cv, export = row("/me/record"), row("/me/cv", "labs"), c.get("/me/export", headers=h).json()
-            inbox = [x for x in c.get("/me/inbox", headers=h).json()["messages"] if x["chapter"] == cid]
-            certs = [q for x in c.get("/me/certificates", headers=h).json()["certificates"] for q in x["requirements"] if q["chapter"] == cid]
-            shown = next(x for x in c.get(f"/admin/users/{uid}", headers=admin).json()["chapters"] if x["id"] == cid)
-            assert rec["tenant"] == cv["tenant"] == row("/me/soc")["tenant"] == shown["tenant"] == CLIENT[label]
-            assert rec["yours"] == row("/me/soc")["yours"] == m["role"] and len(inbox) == 1 and len(certs) == 1 and len(rec["items"]) > 3
-            assert shown["shown_as"] == rec["shown_as"] == (CLIENT[label] if is_renamed else None)
-            if is_renamed:
-                sent = [first, after, rec, cv, inbox, certs, row("/me/soc"), export["answers"][cid],
-                        next(x for x in export["chapters"] if x["id"] == cid), *[r.json() for r in replies]]
-                assert not left(cid, sent) and not others(label, sent), (cid, label, left(cid, sent)[:5], others(label, sent)[:5])
-                assert json.dumps(sent).count(CLIENT[label]) >= 4
-                done.add((cid, label))
-        # A task with no term file is the same for everyone, whoever drew its client.
-        r = programme.rows(raw(), uid)
-        assert set(r["_org"]) == set(orgs.maps()) and orgs.chapter("V1-C07", r) is soc.content()["chapters"]["V1-C07"]
-        assert c.get("/me/soc/V1-C07", headers=h).json()["yours"] is None
-    assert done == set(VARIANTS)
+    h, _, uid = learner(a, b, REAL_POOL)
+    for cid, label in walked(a, b, roles).items():
+        m = orgs.maps()[cid]
+        is_renamed, canon = label != m["native"], soc.content()["chapters"][cid]
+        first = c.get(f"/me/soc/{cid}", headers=h).json()
+        assert first["yours"] == m["role"] and first["results"] == {} and first["chapter"]["tenant"] == named(label)
+        # No key in what is sent before an answer: not a step's, not a fill field's, not the best reply's.
+        # ("why" proves nothing as a field name: a step's public help has one.)
+        assert not {k for k, _ in leaves(first)} & {"ans", "model", "must", "accept", "reasons", "reveal"}
+        if not is_renamed:
+            assert first["chapter"]["lab"] == json.loads(json.dumps(canon["lab"]))
+            assert orgs.chapter(cid, {"_org": {cid: label}}) is canon and orgs.keys(cid, {"_org": {cid: label}}) is soc.keys()[cid]
+            assert left(cid, first)  # the chapter's own names, untouched
+        replies = work(h, cid, key_for(cid, label), form)
+        lab = replies[-1].json()["lab"]
+        assert lab["passed"] and lab["score"] == lab["max"] == 110, (cid, label, lab)
+        after = c.get(f"/me/soc/{cid}", headers=h).json()
+        assert len(after["results"]) == lab["steps"] and all("reveal" in x for x in after["results"].values())
+        core._hits.clear()  # this walk exports once per task, and /me/export allows ten an hour
+        row = lambda path, field="chapters": next(x for x in c.get(path, headers=h).json()[field] if x.get("id", x.get("chapter")) == cid)  # noqa: E731
+        rec, cv, export = row("/me/record"), row("/me/cv", "labs"), c.get("/me/export", headers=h).json()
+        inbox = [x for x in c.get("/me/inbox", headers=h).json()["messages"] if x["chapter"] == cid]
+        certs = [q for x in c.get("/me/certificates", headers=h).json()["certificates"] for q in x["requirements"] if q["chapter"] == cid]
+        shown = next(x for x in c.get(f"/admin/users/{uid}", headers=admin).json()["chapters"] if x["id"] == cid)
+        assert rec["tenant"] == cv["tenant"] == row("/me/soc")["tenant"] == shown["tenant"] == named(label)
+        assert rec["yours"] == row("/me/soc")["yours"] == m["role"] and len(inbox) == 1 and len(certs) == 1 and len(rec["items"]) > 3
+        assert shown["shown_as"] == rec["shown_as"] == (named(label) if is_renamed else None)
+        if is_renamed:
+            sent = [first, after, rec, cv, inbox, certs, row("/me/soc"), export["answers"][cid],
+                    next(x for x in export["chapters"] if x["id"] == cid), *[r.json() for r in replies]]
+            assert not left(cid, sent, label) and not others(label, sent), (cid, label, left(cid, sent, label)[:5], others(label, sent)[:5])
+            assert json.dumps(sent).count(named(label)) >= 4
+            done.add((cid, label))
+    # A task with no term file names no client, and is the same for everyone.
+    r = programme.rows(raw(), uid)
+    assert set(r["_org"]) == set(orgs.maps()) and orgs.chapter("V0-C08", r) is soc.content()["chapters"]["V0-C08"]
+    assert c.get("/me/soc/V0-C08", headers=h).json()["yours"] is None
+    assert done == set(walked(a, b, roles).items()) & set(VARIANTS)
 
 
 @stage2
-def test_a_task_answered_before_the_release_keeps_the_chapters_own_names_until_it_is_started_again(renamed):
-    """F13, the pin. Steps 1 to 8 of T13.1 were answered before the release, under the chapter's own names: that task
-    stays exactly as it was (its text, its stored marks, the answers it reveals), and step 9 is still marked against
-    the name the learner sees there. Their other tasks, with no row from before, are renamed. After the task is
-    started again the new attempt is renamed, and the old names are no longer the answer."""
+@pytest.mark.parametrize("a,b", PAIRS)
+def test_every_client_a_learner_meets_in_the_weeks_is_one_of_their_own_two(renamed, a, b):
+    """The owner's rule (24 Dec 2026): two organisations to one learner. For every pair, the task list, the record and
+    every chapter as sent name no client but the learner's own two."""
+    h, _, _ = learner(a, b, REAL_POOL)
+    rows_ = c.get("/me/soc", headers=h).json()["chapters"]
+    assert {n for x in rows_ if x["tenant"] for n in x["tenant"].split(" and ")} == {CLIENT[a], CLIENT[b]}
+    sent = [rows_, c.get("/me/record", headers=h).json()["chapters"], *[c.get(f"/me/soc/{x['id']}", headers=h).json() for x in rows_]]
+    assert not others(f"{a}|{b}", sent), (a, b, others(f"{a}|{b}", sent)[:8])
+
+
+@stage2
+def test_work_stored_before_a_task_followed_the_client_is_read_in_the_names_it_has_now(renamed):
+    """Steps 1 to 8 of T13.1 were answered under the chapter's own names. The task is shown at the learner's client all
+    the same, their marks stand, the stored answer is read in the new name, and step 9 is marked against that name."""
     h, _, uid = learner(AMN, MRU, REAL_POOL)
-    cid, canon, ks = "V1-C12", soc.content()["chapters"]["V1-C12"], soc.keys()["V1-C12"]
+    cid, ks = "V1-C12", soc.keys()["V1-C12"]
     for n in range(1, 9):
-        old_row(uid, f"{cid}-{n}", ks[str(n)]["pts"], {"answer": "stored before the release"})
+        old_row(uid, f"{cid}-{n}", ks[str(n)]["pts"], {"answer": "seen on ESS-APP-07"})
     got = c.get(f"/me/soc/{cid}", headers=h).json()
-    assert got["yours"] is None and got["chapter"] == json.loads(json.dumps(canon)) and got["chapter"]["tenant"] == CLIENT[ESSG]
-    assert {n: (x["score"], x["detail"], x["at"], x["reveal"]) for n, x in got["results"].items()} == \
-        {str(n): (ks[str(n)]["pts"], {"answer": "stored before the release"}, SINCE - 60, json.loads(json.dumps(soc.reveal(ks[str(n)])))) for n in range(1, 9)}
+    assert got["yours"] == "A" and got["chapter"]["tenant"] == CLIENT[AMN] and not left(cid, got)
+    assert all(got["results"][str(n)]["score"] == ks[str(n)]["pts"] and got["results"][str(n)]["detail"]["answer"] == "seen on BUD-APP-07" for n in range(1, 9))
     assert c.post(f"/me/soc/{cid}/message", json={"pick": ks[soc.MSG]["ans"]}, headers=h).status_code == 200
-    r = c.post(f"/me/soc/{cid}/step/9", json={"answer": ["ESS-APP-07", "2026-08-02"]}, headers=h).json()
-    assert r["result"]["passed"] and "ESS-APP-07" in r["result"]["reveal"]["why"]
-    assert next(x for x in c.get(f"/admin/users/{uid}", headers=c_admin()).json()["chapters"] if x["id"] == cid)["shown_as"] is None
-    assert c.get("/me/soc/V0-C03", headers=h).json()["chapter"]["tenant"] == CLIENT[AMN]  # no row from before: renamed
-    # An Inbox reply or a submission from before the release pins the task too; a row from after it does not.
-    for rows_ in ({cid: {soc.MSG: {"at": SINCE - 1}}, "_sub": {}}, {"_sub": {cid: {"at": SINCE - 1, "msg": True}}}):
-        assert cid not in orgs.skins(raw(), uid, {"_tries": {}} | rows_)
-    assert orgs.skins(raw(), uid, {"_tries": {}, "_sub": {cid: {"at": SINCE + 1, "msg": True}}, cid: {"1": {"at": SINCE + 1}}})[cid] == AMN
-    # Started again (programme.reset_lab is what both restart routes call): the rows are gone and the task is renamed.
-    con = raw()
-    programme.reset_lab(con, uid, cid)
-    con.commit()
-    con.close()
-    again = c.get(f"/me/soc/{cid}", headers=h).json()
-    assert again["yours"] == "A" and again["results"] == {} and again["chapter"]["tenant"] == CLIENT[AMN] and not left(cid, again)
-    mine = key_for(cid, AMN)
-    work(h, cid, mine, upto=8)
-    r = c.post(f"/me/soc/{cid}/step/9", json={"answer": ["ESS-APP-07", "2026-08-02"]}, headers=h).json()["result"]
-    assert not r["passed"] and r["detail"]["right"] == [False, True] and r["reveal"]["ans"][0] == "BUD-APP-07"
+    r = c.post(f"/me/soc/{cid}/step/9", json={"answer": ["BUD-APP-07", "2026-08-02"]}, headers=h).json()["result"]
+    assert r["passed"] and r["reveal"]["ans"][0] == "BUD-APP-07"
+    # The names an older version of the chapter used (`was`) go the same way, for its own client's learner too.
+    was = {"was": {"OLD-APP-07": "ESS-APP-07"}}
+    with pytest.MonkeyPatch.context() as p:
+        p.setattr(orgs, "_file", lambda name, real=orgs._file: real(name) | (was if name == cid else {}))
+        assert [orgs.mend(cid, x, {"answer": "old-app-07"})["answer"] for x in (ESSG, AMN)] == ["ess-app-07", "bud-app-07"]
+
+
+@stage2
+def test_an_answer_given_under_todays_names_is_read_back_as_it_was_typed(renamed):
+    """`was` must not match inside a name of today: JUMP-02 (old) is the tail of WAW-JUMP-02 (now)."""
+    for cid, m in orgs.maps().items():
+        for label in (m["native"], *orgs.variants(m, CFG["slots"])):
+            sent = {"key": orgs._copy(cid, label)[1], "lab": orgs._copy(cid, label)[0]["lab"]}
+            assert orgs.mend(cid, label, sent) == sent, (cid, label)
+            # No old name may come back as another client's host: BKP-02 was once read as BER-BKP-02 to every learner.
+            for old in m.get("was", {}):
+                got = orgs.mend(cid, label, {"a": old})
+                assert not others(label, got), (cid, label, old, got)
+    pair = f"{ESSG}|{LT}"
+    assert orgs.mend("V1-C15", pair, {"a": "Client A fin-ws-0390, Client B, BKP-03"})["a"] == "ESSG prg-fin-0390, LearnTech, PRG-BKP-03"
+    assert orgs.mend("V1-C14", pair, {"a": "JUMP-02 and IST-JUMP-02"})["a"] == "IST-JUMP-02 and IST-JUMP-02"
+
+
+@stage2
+def test_the_checks_the_exams_and_the_glossary_name_no_organisation_at_all():
+    """They are the same paper for every learner, so any client's name there is somebody else's."""
+    for f in ("soc_checks", "soc_check_keys", "soc_glossary"):
+        found = others("", json.loads((build_queues.ROOT / "_seed" / f"{f}.json").read_text(encoding="utf-8")))
+        assert not found, (f, found[:5])
+
+
+@stage2
+def test_a_task_worked_across_both_clients_is_named_for_the_learners_own_two(monkeypatch):
+    """The role "AB": each term serves one slot, and the terms of a slot whose client is the chapter's own stay."""
+    m = {"role": "AB", "native": f"{CT}|{MRU}", "terms": {"CloudTech": {ESSG: "ESSG", AMN: "American Media"}, "Metropolitan": {LT: "LearnTech"}}}
+    monkeypatch.setattr(orgs, "_file", lambda name, real=orgs._file: m if name == "V1-C99" else real(name))
+    assert orgs.variants(m, CFG["slots"]) == [f"{a}|{b}" for a in (CT, ESSG, AMN) for b in (MRU, LT)][1:]
+    assert orgs.pairs("V1-C99", f"{CT}|{MRU}") is None and orgs.pairs("V1-C99", f"{CT}|{LT}") == {"Metropolitan": "LearnTech"}
+    assert orgs.pairs("V1-C99", f"{AMN}|{LT}") == {"CloudTech": "American Media", "Metropolitan": "LearnTech"}
+    r = {"_org": {"V1-C99": f"{ESSG}|{LT}"}}
+    assert orgs.shown_as("V1-C99", r) == f"{CLIENT[ESSG]} and {CLIENT[LT]}" and orgs.yours("V1-C99", r) == "AB"
+    assert not re.search(build_soc.org_left(m, CFG, f"{CT}|{LT}")[0], "CloudTech") and re.search(build_soc.org_left(m, CFG, f"{CT}|{LT}")[0], "Metropolitan")
 
 
 def c_admin() -> dict:

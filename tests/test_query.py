@@ -3,6 +3,7 @@
 Runs alone too: python tests/test_query.py
 """
 
+import json
 import os
 import sys
 
@@ -43,6 +44,42 @@ def test_the_search_reads_what_the_help_promises_and_refuses_the_rest_in_plain_w
             raise AssertionError(f"{bad!r} was read")
 
 
+FOREIGN = (("bytes:[100 TO 200]", "Write bytes>=100 and bytes<=200."), ("bytes:{100 to *}", "Write bytes>=100."), ("bytes:>=100", "write bytes>=100."),
+           ("bytes: > 100", "write bytes>100."), ("host:FS-02 && event_id:4625", "Write and between"), ("event_id:4624||event_id:4625", "Write or between"),
+           ("!host:FS-02", "Write not host:FS-02."), ("!(host:x)", "Write not before the term."), ("-host:FS-02", "Write not host:FS-02."),
+           ("host!=FS-02", "Write not host:FS-02."), ("user:10.20.3.0/24", "Write user:10.20.3.*."), ("NOT 10.20.0.0/20", "Write 10.20.*, which is a wider range."))
+
+
+def test_a_form_from_another_search_language_is_refused_with_the_form_to_use():
+    rows = [{"host": "FS-02", "event_id": "4624", "user": "-", "bytes": "120"}, {"host": "a && b", "event_id": "!x", "user": "10.20.3.0/24", "bytes": "9"}]
+    for q, says in FOREIGN:
+        try:
+            search(q, rows)
+        except QueryError as x:
+            assert says in str(x), (q, str(x))
+        else:
+            raise AssertionError(f"{q!r} was read")
+    assert search("-", rows) == [0] and search("user:-", rows) == [0] and search("host:FS-02 -x", rows) == []   # an empty cell's own text; a plain word
+    assert search('"a && b"', rows) == search('"!x"', rows) == search('user:"10.20.3.0/24"', rows) == [1]       # quoted text is only looked for
+
+
+def test_every_typed_search_step_still_reads_its_model_answer_and_every_value_in_its_table():
+    seed = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_seed")
+    load = lambda f: json.load(open(os.path.join(seed, f), encoding="utf8"))  # noqa: E731
+    keys, n = load("soc_keys.json"), 0
+    for cid, ch in load("soc_content.json")["chapters"].items():
+        for s in (ch.get("lab") or {}).get("steps") or []:
+            if s["kind"] != "query":
+                continue
+            n, key, rows = n + 1, keys[cid][str(s["n"])], table_rows(next(b for b in s["data"] if b["type"] == "table"))
+            assert search(key["model"], rows) == key["ans"], (cid, s["n"])
+            for i, r in enumerate(rows):
+                for h, v in r.items():
+                    if v and not set(v) & set(' ()"'):   # what a learner may type without quotes
+                        assert i in search(f"{h}:{v}", rows), (cid, s["n"], h, v)
+    assert n
+
+
 def test_a_table_block_becomes_rows_keyed_by_its_headers():
     assert table_rows({"h": ["time", "user"], "r": [["02:14", "p.nair"]]}) == [{"time": "02:14", "user": "p.nair"}]
     assert search("x:1", []) == []   # an empty table matches nothing rather than naming a field it does not have
@@ -50,5 +87,7 @@ def test_a_table_block_becomes_rows_keyed_by_its_headers():
 
 if __name__ == "__main__":
     test_the_search_reads_what_the_help_promises_and_refuses_the_rest_in_plain_words()
+    test_a_form_from_another_search_language_is_refused_with_the_form_to_use()
+    test_every_typed_search_step_still_reads_its_model_answer_and_every_value_in_its_table()
     test_a_table_block_becomes_rows_keyed_by_its_headers()
     print("test_query.py: all checks passed")

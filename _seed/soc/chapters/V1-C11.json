@@ -5,7 +5,7 @@
  "tier": "soc101",
  "week": 8,
  "title": "Cloud and SaaS",
- "tenant": "CloudTech Solutions",
+ "tenant": "CloudTech Solutions Enterprise",
  "mentor": "Incident Response & Crisis Manager",
  "attack": [
   "T1528",
@@ -53,11 +53,11 @@
   },
   {
    "h": "Concepts",
-   "md": "**Actors are threefold now:** humans, **service principals/apps** (the OAuth grant above: machine identities with scopes, tokens, and no MFA), and **assumed roles** (cloud sessions minted from other sessions, CloudTrail `AssumeRole`). Every cloud alert's first question is the actor question from T1.2 with a twist: *which kind of actor, and is that kind expected for this action?* A human deleting 200 objects is odd; a lifecycle policy doing it is Tuesday.\n\n**The evidence sources.** AWS: CloudTrail (API-level truth: who called what, from where, with which credentials, plus the semantics trap: `errorCode` present means it *failed*; a queue of denied calls is recon, not compromise... yet). Entra/M365: sign-in logs + Unified Audit Log (mailbox operations, consent grants, rule creation). SaaS apps: their own audit logs, wildly variable in quality: the coverage question from T4.1 applies per-app.\n\n**The cloud Big Five patterns** (this playbook's core):\n\n1. **OAuth consent abuse (T1528)**: malicious app granted mailbox/file scopes. Triage: who consented, what scopes (read vs send vs full), publisher/verification status, tenant-wide consent count (campaign?), and *post-consent activity by the app* (its own service-principal sign-ins). Containment = revoke the app's grants + tokens, not the user's password (which the app never had).\n2. **Inbox-rule persistence (T1114.003/T1564.008)**: the post-BEC classic. These are rules that forward externally, or delete replies containing \"invoice\"/\"payment\" to hide the fraud conversation. Any externally-forwarding or keyword-deleting rule created near a suspicious sign-in is presumptively hostile.\n3. **Anomalous role assumption (T1078.004)**: a role assumed from a principal/region/chain never seen before. The baseline questions from T6.1 Step 3, verbatim: has *this* principal assumed *this* role before? Has anyone? Cross-account assumptions into your tenant deserve the most suspicion per event of anything in this chapter.\n4. **Public exposure (T1530)**: bucket policy flipped public, snapshot shared, storage key leaked. Two triage clocks: *when* did it open (exposure window), and *what accessed it during the window* (access logs: the difference between \"misconfiguration ticket\" and \"breach with notification obligations\").\n5. **Token replay (T1550.004, with T1539 for the theft of the cookie)**: the T3.2 lesson at cloud scale. Valid session tokens are used from infrastructure the user has never touched. No failures, no MFA prompts: detection rides on device/network/behavioural mismatch, and containment is *revocation*, always.\n\n**Containment vocabulary shift.** Isolate-the-host becomes: revoke tokens/sessions, disable app grants, rotate keys, restrict the role's trust policy, flip the bucket private. Every escalation you write should use the cloud-native verb: asking IR to \"isolate\" an OAuth app marks the ticket as written by someone who doesn't understand what happened.\n\n**Shadow AI.** Shadow AI means staff using AI tools the organisation has not approved. Two cases look alike and need different handling. Someone pasting confidential text into a public chatbot is usually a policy breach. An AI app that has been given broad access to a mailbox or files, such as a note-taker that asks to read all mail, is a consent to triage: who granted it, what it may read and what it has read since."
+   "md": "**Actors are threefold now:** humans, **service principals/apps** (the OAuth grant above: machine identities with scopes, tokens, and no MFA), and **assumed roles** (cloud sessions minted from other sessions, CloudTrail `AssumeRole`). Every cloud alert's first question is the actor question from T1.2 with a twist: *which kind of actor, and is that kind expected for this action?* A human deleting 200 objects is odd; a lifecycle policy doing it is Tuesday.\n\n**The evidence sources.** AWS: CloudTrail (API-level truth: who called what, from where, with which credentials, plus the semantics trap: `errorCode` present means it *failed*; a queue of denied calls is recon, not compromise... yet). Entra/M365: sign-in logs + Unified Audit Log (mailbox operations, consent grants, rule creation). Other sign-in and mail platforms, such as Okta and Google Workspace, keep the same two kinds of log under their own names. SaaS apps: their own audit logs, wildly variable in quality: the coverage question from T4.1 applies per-app.\n\n**The cloud Big Five patterns** (this playbook's core):\n\n1. **OAuth consent abuse (T1528)**: malicious app granted mailbox/file scopes. Triage: who consented, what scopes (read vs send vs full), publisher/verification status, tenant-wide consent count (campaign?), and *post-consent activity by the app* (its own service-principal sign-ins). Containment = revoke the app's grants + tokens, not the user's password (which the app never had).\n2. **Inbox-rule persistence (T1114.003/T1564.008)**: the post-BEC classic. These are rules that forward externally, or delete replies containing \"invoice\"/\"payment\" to hide the fraud conversation. Any externally-forwarding or keyword-deleting rule created near a suspicious sign-in is presumptively hostile.\n3. **Anomalous role assumption (T1078.004)**: a role assumed from a principal/region/chain never seen before. The baseline questions from T6.1 Step 3, verbatim: has *this* principal assumed *this* role before? Has anyone? Cross-account assumptions into your tenant deserve the most suspicion per event of anything in this chapter.\n4. **Public exposure (T1530)**: bucket policy flipped public, snapshot shared, storage key leaked. Two triage clocks: *when* did it open (exposure window), and *what accessed it during the window* (access logs: the difference between \"misconfiguration ticket\" and \"breach with notification obligations\").\n5. **Token replay (T1550.004, with T1539 for the theft of the cookie)**: the T3.2 lesson at cloud scale. Valid session tokens are used from infrastructure the user has never touched. No failures, no MFA prompts: detection rides on device/network/behavioural mismatch, and containment is *revocation*, always.\n\n**Containment vocabulary shift.** Isolate-the-host becomes: revoke tokens/sessions, disable app grants, rotate keys, restrict the role's trust policy, flip the bucket private. Every escalation you write should use the cloud-native verb: asking IR to \"isolate\" an OAuth app marks the ticket as written by someone who doesn't understand what happened.\n\n**Shadow AI.** Shadow AI means staff using AI tools the organisation has not approved. Two cases look alike and need different handling. Someone pasting confidential text into a public chatbot is usually a policy breach. An AI app that has been given broad access to a mailbox or files, such as a note-taker that asks to read all mail, is a consent to triage: who granted it, what it may read and what it has read since."
   },
   {
    "h": "Worked example",
-   "md": "The consent alert, run through the loop:\n\n```\nSCOPE: app 'Email Insights Pro' · service principal 8f3e... · consented by\n f.tanaka · scopes Mail.Read, Mail.Send, offline_access · publisher UNVERIFIED\nCORROBORATE: UAL shows consent 3d ago, 09:14, from f.tanaka's normal device:\n the CONSENT was legitimate user action; the APP is the question.\nCONTEXT: tenant-wide: 6 other users consented to same app over 4 days:\n campaign shape. App's own sign-ins: 40 to 60/day per mailbox, data centre ASN.\nRECONSTRUCT: per-mailbox Mail.Read volume since consent; Mail.SEND events:\n 3 outbound from f.tanaka's mailbox by the APP principal (not her client):\n internal recipients, subject \"Updated payment schedule\". It's not just\n reading; it's launching internal BEC from a trusted mailbox.\nVERDICT: TP · High · OAuth consent-phishing campaign, active abuse.\nHAND OFF: revoke SP tokens + delete grants (7 users), block app ID, purge the\n 3 internal lures (T9.1 campaign logic: those recipients are the next wave),\n hunt for inbox rules on all 7 mailboxes. Password resets: NOT the fix:\n note in ticket why (app-held tokens, not credentials).\n```"
+   "md": "The consent alert, run through the loop:\n\n```\nSCOPE: app 'Email Insights Pro' · service principal 8f3e... · consented by\n f.tanaka · scopes Mail.Read, Mail.Send, offline_access · publisher UNVERIFIED\nCORROBORATE: UAL shows consent 3d ago, 09:14, from f.tanaka's normal device:\n the CONSENT was legitimate user action; the APP is the question.\nCONTEXT: tenant-wide: 6 other users consented to same app over 4 days:\n campaign shape. App's own sign-ins: 40 to 60/day per mailbox, data centre ASN.\nRECONSTRUCT: per-mailbox Mail.Read volume since consent; Mail.Send events:\n 3 outbound from f.tanaka's mailbox by the APP principal (not her client):\n internal recipients, subject \"Updated payment schedule\". It's not just\n reading; it's launching internal BEC from a trusted mailbox.\nVERDICT: TP · High · OAuth consent-phishing campaign, active abuse.\nHAND OFF: revoke SP tokens + delete grants (7 users), block app ID, purge the\n 3 internal lures (T9.1 campaign logic: those recipients are the next wave),\n hunt for inbox rules on all 7 mailboxes. Password resets: NOT the fix:\n note in ticket why (app-held tokens, not credentials).\n```"
   },
   {
    "h": "Common failure modes",
@@ -157,8 +157,8 @@
  "lab": {
   "id": "V1-L11",
   "title": "Lab 1.11: triage the CloudTech queue",
-  "brief": "You will work through a queue of 12 CloudTrail, sign-in and audit-log alerts, group the connected ones, and choose cloud-native containment. You will finish with dispositions for the main alerts and a plan for the consent incident and the public bucket.",
-  "dataset": "Written for the platform: 12 alerts in the CloudTech tenant (CloudTrail 5, Entra sign-in 4, Unified Audit Log 3)",
+  "brief": "The client's reporting platform runs on AWS. You will work through a queue of 12 CloudTrail, sign-in and audit-log alerts, group the connected ones, and choose cloud-native containment. You will finish with dispositions for the main alerts and a plan for the consent incident and the public bucket.",
+  "dataset": "Written for the platform: 12 alerts in the CloudTech tenant (CloudTrail 5, sign-in log 4, audit log 3)",
   "artifact": "Disposition of the queue and the consent-campaign incident decision",
   "rubric": [
    [
@@ -201,43 +201,43 @@
       "r": [
        [
         "A01",
-        "UAL",
+        "Audit log",
         "2026-08-03 09:14",
         "OAuth consent granted: 'Meeting Notes Pro', user p.lindqvist, scopes Mail.Read, Files.Read.All, offline_access"
        ],
        [
         "A02",
-        "UAL",
+        "Audit log",
         "2026-08-04 13:40",
         "OAuth consent granted: 'Meeting Notes Pro', user r.adeyemi, same scopes"
        ],
        [
         "A03",
-        "UAL",
+        "Audit log",
         "2026-08-05 10:02",
-        "OAuth consent granted by admin i.vasquez: 'Roster Sync', scope User.Read"
+        "OAuth consent granted by admin i.vasquez: 'Roster Sync', scopes openid, User.Read"
        ],
        [
         "A04",
-        "Entra sign-in",
+        "Sign-in log",
         "2026-08-05 03:10",
         "Service principal 'Meeting Notes Pro': 52 sign-ins to p.lindqvist's mailbox since 08-03, from AS64500"
        ],
        [
         "A05",
-        "Entra sign-in",
+        "Sign-in log",
         "2026-08-05 03:12",
         "Service principal 'Meeting Notes Pro': 47 sign-ins to r.adeyemi's mailbox since 08-04, from AS64500"
        ],
        [
         "A06",
-        "Entra sign-in",
+        "Sign-in log",
         "2026-08-06 06:41",
         "k.osei signed in from a new network and device, no MFA prompt"
        ],
        [
         "A07",
-        "Entra sign-in",
+        "Sign-in log",
         "2026-08-05 22:30",
         "c.fontaine signed in from a new country"
        ],
@@ -319,11 +319,11 @@
        "k. osei",
        "osei",
        "k.osei (A06)",
-       "k.osei@cloudtech"
+       "k.osei@cloudtech.example"
       ]
      }
     ],
-    "why": "CloudTrail raised five alerts, A08 to A12; four is the Entra sign-in count and three is the Unified Audit Log count. 'Meeting Notes Pro' is named in A01, A02, A04 and A05; 'Roster Sync' is the other app, but only A03 names it. The deleted objects are in cloudtech-logs-archive (A12); cloudtech-client-reports and cloudtech-pentest-sandbox are the buckets whose policy changed. k.osei is the sign-in with no MFA prompt (A06); c.fontaine is the sign-in from a new country. Later steps lean on these, so a name taken from the wrong row sends you to the wrong alert.",
+    "why": "CloudTrail raised five alerts, A08 to A12; four is the sign-in log count and three is the audit log count. 'Meeting Notes Pro' is named in A01, A02, A04 and A05; 'Roster Sync' is the other app, but only A03 names it. The deleted objects are in cloudtech-logs-archive (A12); cloudtech-client-reports and cloudtech-pentest-sandbox are the buckets whose policy changed. k.osei is the sign-in with no MFA prompt (A06); c.fontaine is the sign-in from a new country. Later steps lean on these, so a name taken from the wrong row sends you to the wrong alert.",
     "n": 1,
     "o": "Done when: four facts from the queue are in the boxes, each taken from the row and column that hold it.",
     "help": {
@@ -368,7 +368,7 @@
       },
       {
        "k": "example",
-       "x": "Invented rows from another queue: 'D3, CloudTrail, 18:05, key created for svc-ledger' and 'D4, Entra sign-in, 18:20, u.petrov, new device'.\nAsked which account got a new key, you find the row by what happened in it, then copy svc-ledger as printed.\nAsked for the time of the latest alert, you compare `Time` across every row and copy no name."
+       "x": "Invented rows from another queue: 'D3, CloudTrail, 18:05, key created for svc-ledger' and 'D4, Sign-in log, 18:20, u.petrov, new device'.\nAsked which account got a new key, you find the row by what happened in it, then copy svc-ledger as printed.\nAsked for the time of the latest alert, you compare `Time` across every row and copy no name."
       },
       {
        "k": "you",
@@ -381,17 +381,17 @@
      ],
      "try": {
       "kind": "fill",
-      "q": "Practise on a small queue from another tenant. The table has four rows. Fill both boxes from it.",
+      "q": "Practise on another small queue. The table has four rows. Fill both boxes from it.",
       "data": {
        "type": "table",
-       "title": "Fenwick queue, 2026-09-14 (UTC)",
+       "title": "Practice queue, 2026-09-14 (UTC)",
        "h": [
         "Source",
         "What the alert says"
        ],
        "r": [
         [
-         "Entra sign-in",
+         "Sign-in log",
          "B01: m.haddad, new country"
         ],
         [
@@ -399,18 +399,18 @@
          "B02: CreateAccessKey by t.oyelaran"
         ],
         [
-         "UAL",
+         "Audit log",
          "B03: forwarding rule, user g.moreau"
         ],
         [
-         "Entra sign-in",
+         "Sign-in log",
          "B04: g.moreau, new network"
         ]
        ]
       },
       "fields": [
        {
-        "label": "Number of alerts raised by Entra sign-in",
+        "label": "Number of alerts raised by the sign-in log",
         "key": "2",
         "also": [
          "two",
@@ -427,7 +427,7 @@
         ]
        }
       ],
-      "yes": "Two rows have Entra sign-in in the Source column, B01 and B04. The forwarding rule is in B03, so its user is read from that row, not from the sign-in row below it.",
+      "yes": "Two rows have Sign-in log in the Source column, B01 and B04. The forwarding rule is in B03, so its user is read from that row, not from the sign-in row below it.",
       "no": "For the count, go down the Source column and tally only the source named. For the name, find the row by what happened in it before you copy anything."
      }
     }
@@ -444,9 +444,9 @@
        "title": "OAuth consent granted to an application",
        "severity": "High",
        "time": "2026-08-03T09:14:02Z",
-       "source": "UAL",
+       "source": "Audit log",
        "user": "p.lindqvist",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "app": "Meeting Notes Pro",
         "scopes": "Mail.Read, Files.Read.All, offline_access"
@@ -499,19 +499,19 @@
       "r": [
        [
         "2026-08-03 (from 09:15)",
-        "MailItemsAccessed",
+        "Mail items read",
         "388",
         "AS64500, hosting provider"
        ],
        [
         "2026-08-04",
-        "MailItemsAccessed",
+        "Mail items read",
         "1,206",
         "AS64500, hosting provider"
        ],
        [
         "2026-08-04",
-        "FileAccessed (OneDrive)",
+        "Files opened (cloud drive)",
         "214",
         "AS64500, hosting provider"
        ],
@@ -601,7 +601,7 @@
      ],
      "try": {
       "kind": "verdict",
-      "q": "Practice alert, tenant Fenwick. Facts: g.sorensen made an inbox rule in their own mailbox settings. Its only action moves mail from one newsletter sender into a folder called Reading. It forwards nothing, deletes nothing and sends nothing outside. Give a verdict and an escalation decision.",
+      "q": "Practice alert. Facts: g.sorensen made an inbox rule in their own mailbox settings. Its only action moves mail from one newsletter sender into a folder called Reading. It forwards nothing, deletes nothing and sends nothing outside. Give a verdict and an escalation decision.",
       "data": {
        "type": "alert",
        "alert": {
@@ -642,43 +642,43 @@
       "r": [
        [
         "A01",
-        "UAL",
+        "Audit log",
         "p.lindqvist",
         "Consent: Meeting Notes Pro, publisher unverified, Mail.Read and Files.Read.All"
        ],
        [
         "A02",
-        "UAL",
+        "Audit log",
         "r.adeyemi",
         "Consent: Meeting Notes Pro, publisher unverified, Mail.Read and Files.Read.All"
        ],
        [
         "A03",
-        "UAL",
+        "Audit log",
         "i.vasquez (admin)",
-        "Consent: Roster Sync, publisher verified, User.Read, admin-approved"
+        "Consent: Roster Sync, publisher verified, openid and User.Read, admin-approved"
        ],
        [
         "A04",
-        "Entra sign-in",
+        "Sign-in log",
         "Meeting Notes Pro (app)",
         "52 sign-ins to p.lindqvist's mailbox from AS64500"
        ],
        [
         "A05",
-        "Entra sign-in",
+        "Sign-in log",
         "Meeting Notes Pro (app)",
         "47 sign-ins to r.adeyemi's mailbox from AS64500"
        ],
        [
         "A06",
-        "Entra sign-in",
+        "Sign-in log",
         "k.osei",
         "Sign-in from a new network, AS64501, no MFA prompt"
        ],
        [
         "A07",
-        "Entra sign-in",
+        "Sign-in log",
         "c.fontaine",
         "Sign-in from a new country, MFA completed, compliant device"
        ]
@@ -753,10 +753,10 @@
      ],
      "try": {
       "kind": "multi",
-      "q": "Another tenant's alerts, four rows. Tick the alerts that are one incident.",
+      "q": "Practice alerts, four rows. Tick the alerts that are one incident.",
       "data": {
        "type": "text",
-       "title": "Fenwick alerts, 2026-09-10 to 2026-09-13",
+       "title": "Practice alerts, 2026-09-10 to 2026-09-13",
        "md": "```\nG1 s.mbeki: 38 failed sign-ins,\n  from 192.0.2.77\nG2 v.achterberg: sign-in, Lisbon\n  office, MFA passed\nG3 d.rinaldi: storage listing,\n  from 192.0.2.77\nG4 s.mbeki: sign-in succeeded,\n  from 192.0.2.77\n```"
       },
       "opt": [
@@ -876,7 +876,7 @@
        "time": "2026-08-06T03:12:08Z",
        "source": "CloudTrail",
        "user": "ci-runner (account 999988887777)",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "role": "arn:aws:iam::111122223333:role/prod-admin",
         "sourceIPAddress": "198.51.100.77"
@@ -1090,7 +1090,7 @@
        "time": "2026-08-06T02:00:03Z",
        "source": "CloudTrail",
        "user": "terraform-ci (account 111122223333)",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "role": "arn:aws:iam::111122223333:role/infra-deploy",
         "sourceIPAddress": "192.0.2.40"
@@ -1401,7 +1401,7 @@
        "time": "2026-08-05T14:22:31Z",
        "source": "CloudTrail",
        "user": "j.okoye (assumed-role/data-eng)",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "bucket": "cloudtech-client-reports",
         "sourceIPAddress": "192.0.2.10"
@@ -1600,7 +1600,7 @@
         "assumed-role/reports-app",
         "10.20.4.8",
         "GET",
-        "clients/acme-uk/board-pack-q2.xlsx",
+        "clients/client-014/account-review-q2.xlsx",
         "200",
         "1.4 MB"
        ],
@@ -1609,7 +1609,7 @@
         "anonymous",
         "192.0.2.150",
         "GET",
-        "clients/acme-uk/board-pack-q2.xlsx",
+        "clients/client-014/account-review-q2.xlsx",
         "403",
         "-"
        ],
@@ -1618,7 +1618,7 @@
         "assumed-role/reports-app",
         "10.20.4.8",
         "GET",
-        "clients/northwind/payroll-q2.csv",
+        "clients/client-027/invoices-q2.csv",
         "200",
         "310 KB"
        ],
@@ -1627,7 +1627,7 @@
         "assumed-role/data-eng",
         "192.0.2.10",
         "GET",
-        "clients/northwind/contracts.zip",
+        "clients/client-027/contracts.zip",
         "200",
         "12 MB"
        ],
@@ -1654,7 +1654,7 @@
         "anonymous",
         "203.0.113.58",
         "LIST",
-        "clients/acme-uk/",
+        "clients/client-014/",
         "200",
         "-"
        ],
@@ -1663,7 +1663,7 @@
         "anonymous",
         "203.0.113.58",
         "GET",
-        "clients/acme-uk/board-pack-q2.xlsx",
+        "clients/client-014/account-review-q2.xlsx",
         "200",
         "1.4 MB"
        ],
@@ -1672,7 +1672,7 @@
         "anonymous",
         "203.0.113.58",
         "GET",
-        "clients/acme-uk/audit-findings.pdf",
+        "clients/client-014/pricing-terms.pdf",
         "200",
         "880 KB"
        ],
@@ -1681,7 +1681,7 @@
         "anonymous",
         "203.0.113.58",
         "GET",
-        "clients/acme-uk/board-pack-q3.xlsx",
+        "clients/client-014/account-review-q3.xlsx",
         "404",
         "-"
        ],
@@ -1690,7 +1690,7 @@
         "anonymous",
         "203.0.113.58",
         "GET",
-        "clients/northwind/contracts.zip",
+        "clients/client-027/contracts.zip",
         "200",
         "12 MB"
        ],
@@ -1699,7 +1699,7 @@
         "anonymous",
         "203.0.113.58",
         "GET",
-        "clients/northwind/payroll-q2.csv",
+        "clients/client-027/invoices-q2.csv",
         "200",
         "310 KB"
        ],
@@ -1717,7 +1717,7 @@
         "anonymous",
         "198.51.100.201",
         "GET",
-        "clients/northwind/contracts.zip",
+        "clients/client-027/contracts.zip",
         "200",
         "12 MB"
        ],
@@ -1726,7 +1726,7 @@
         "anonymous",
         "198.51.100.201",
         "GET",
-        "clients/acme-uk/audit-findings.pdf",
+        "clients/client-014/pricing-terms.pdf",
         "200",
         "880 KB"
        ],
@@ -1744,7 +1744,7 @@
         "assumed-role/reports-app",
         "10.20.4.8",
         "GET",
-        "clients/acme-uk/audit-findings.pdf",
+        "clients/client-014/pricing-terms.pdf",
         "200",
         "880 KB"
        ],
@@ -1753,7 +1753,7 @@
         "anonymous",
         "10.20.9.5",
         "GET",
-        "clients/northwind/contracts.zip",
+        "clients/client-027/contracts.zip",
         "200",
         "12 MB"
        ],
@@ -1798,7 +1798,7 @@
         "anonymous",
         "203.0.113.58",
         "GET",
-        "clients/acme-uk/board-pack-q2.xlsx",
+        "clients/client-014/account-review-q2.xlsx",
         "403",
         "-"
        ],
@@ -1807,7 +1807,7 @@
         "anonymous",
         "198.51.100.201",
         "GET",
-        "clients/northwind/contracts.zip",
+        "clients/client-027/contracts.zip",
         "403",
         "-"
        ],
@@ -1919,6 +1919,105 @@
       "key": 2,
       "yes": "Every phrase of the question is one term, all joined with AND, and NOT drops the office addresses. The others keep the office range, keep the failures, or return any row that passes one test.",
       "no": "Match each phrase of the question to a term. Then check which rows the term on the address keeps, and how the terms are joined."
+     }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "03:00",
+     "to": "21:00",
+     "rows": [
+      {
+       "label": "Bucket open to anyone",
+       "note": "policy set, then removed",
+       "from": "14:22:31",
+       "to": "19:47:09"
+      }
+     ],
+     "marks": {
+      "label": "File requests from outside, not signed in",
+      "items": [
+       {
+        "at": "03:12:10",
+        "label": "index.html",
+        "note": "198.51.100.77",
+        "hollow": true
+       },
+       {
+        "at": "11:48:23",
+        "label": "account-review-q2.xlsx",
+        "note": "192.0.2.150",
+        "hollow": true
+       },
+       {
+        "at": "15:03:44",
+        "label": "account-review-q2.xlsx",
+        "note": "203.0.113.58",
+        "hollow": false
+       },
+       {
+        "at": "15:03:46",
+        "label": "pricing-terms.pdf",
+        "note": "203.0.113.58",
+        "hollow": false
+       },
+       {
+        "at": "15:03:51",
+        "label": "account-review-q3.xlsx",
+        "note": "203.0.113.58",
+        "hollow": true
+       },
+       {
+        "at": "15:04:02",
+        "label": "contracts.zip",
+        "note": "203.0.113.58",
+        "hollow": false
+       },
+       {
+        "at": "15:04:29",
+        "label": "invoices-q2.csv",
+        "note": "203.0.113.58",
+        "hollow": false
+       },
+       {
+        "at": "15:11:50",
+        "label": "contracts.zip",
+        "note": "198.51.100.201",
+        "hollow": false
+       },
+       {
+        "at": "15:12:03",
+        "label": "pricing-terms.pdf",
+        "note": "198.51.100.201",
+        "hollow": false
+       },
+       {
+        "at": "15:12:30",
+        "label": "hr-review.csv",
+        "note": "198.51.100.201",
+        "hollow": true
+       },
+       {
+        "at": "18:20:03",
+        "label": "salaries.xlsx",
+        "note": "198.51.100.201",
+        "hollow": true
+       },
+       {
+        "at": "19:47:30",
+        "label": "account-review-q2.xlsx",
+        "note": "203.0.113.58",
+        "hollow": true
+       },
+       {
+        "at": "20:15:22",
+        "label": "contracts.zip",
+        "note": "198.51.100.201",
+        "hollow": true
+       }
+      ],
+      "solidMeans": "a client file was sent",
+      "hollowMeans": "refused, or no such file"
      }
     }
    },
@@ -2067,9 +2166,9 @@
        "title": "Sign-in with no MFA prompt from a new network and device",
        "severity": "High",
        "time": "2026-08-06T06:41:19Z",
-       "source": "Entra sign-in",
+       "source": "Sign-in log",
        "user": "k.osei",
-       "tenant": "cloudtech",
+       "tenant": "cloudtech-solutions-enterprise",
        "fields": {
         "ip": "203.0.113.140",
         "asn": "AS64501 (hosting provider)"
@@ -2104,44 +2203,7 @@
         "s-9a41",
         "Success"
        ]
-      ],
-      "chart": {
-       "kind": "timeline",
-       "unit": "UTC",
-       "from": "05:55",
-       "to": "07:00",
-       "rows": [
-        {
-         "label": "MailItemsAccessed",
-         "note": "300 events from 203.0.113.140",
-         "from": "06:44",
-         "to": "06:52"
-        },
-        {
-         "label": "FileDownloaded",
-         "note": "60 events from 203.0.113.140",
-         "from": "06:50",
-         "to": "06:58"
-        }
-       ],
-       "marks": {
-        "label": "Sign-ins",
-        "items": [
-         {
-          "at": "06:02:11",
-          "label": "d-7712, Windows 11, compliant",
-          "note": "192.0.2.25 (office)",
-          "hollow": false
-         },
-         {
-          "at": "06:41:19",
-          "label": "Unregistered, Linux",
-          "note": "203.0.113.140 (AS64501, hosting)",
-          "hollow": false
-         }
-        ]
-       }
-      }
+      ]
      },
      {
       "type": "text",
@@ -2150,7 +2212,7 @@
      },
      {
       "type": "table",
-      "title": "Unified Audit Log, k.osei, after the second sign-in",
+      "title": "Audit log, k.osei, after the second sign-in",
       "h": [
        "Time (UTC)",
        "Operation",
@@ -2160,13 +2222,13 @@
       "r": [
        [
         "06:44 to 06:52",
-        "MailItemsAccessed",
+        "Mail items read",
         "300",
         "203.0.113.140"
        ],
        [
         "06:50 to 06:58",
-        "FileDownloaded",
+        "Files downloaded",
         "60",
         "203.0.113.140"
        ]
@@ -2270,6 +2332,43 @@
       "yes": "The title says a key was created, but the line is only a listing, and the matching words sit inside a search name. What the alert claims did not happen.",
       "no": "Ask what the log line really is. Does it show a key being created, or something else? Then look at what the matched words belong to."
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "05:55",
+     "to": "07:00",
+     "rows": [
+      {
+       "label": "Mail items read",
+       "note": "300 events from 203.0.113.140",
+       "from": "06:44",
+       "to": "06:52"
+      },
+      {
+       "label": "Files downloaded",
+       "note": "60 events from 203.0.113.140",
+       "from": "06:50",
+       "to": "06:58"
+      }
+     ],
+     "marks": {
+      "label": "Sign-ins",
+      "items": [
+       {
+        "at": "06:02:11",
+        "label": "d-7712, Windows 11, compliant",
+        "note": "192.0.2.25 (office)",
+        "hollow": false
+       },
+       {
+        "at": "06:41:19",
+        "label": "Unregistered, Linux",
+        "note": "203.0.113.140 (AS64501, hosting)",
+        "hollow": false
+       }
+      ]
+     }
     }
    }
   ]
@@ -2289,6 +2388,8 @@
   "Repair round for V1-C11 (23 Dec 2026): the options of step 4, 10 and 11 were reworded to within about 10 percent of the right option's length, with no new fact beyond what the step already shows; the step 4 and step 11 practices were rewritten the same way (every option now has a concrete action and a stated benefit, and the step 4 wrong options now include a wrong network and a single blocked address); the step 7 options were evened out and its practice now uses two true but non-separating statements in place of a mirror pair, and the clause telling the learner not to tick a statement just because it is true was removed from its check line; the where cards of steps 7 and 8 and the source lines of steps 5 to 10 now name the Concepts section only; the done-when lines of steps 5, 8 and 10 state the outcome only; the step 5 where card and you card no longer say what a session reaches for first. No key, step id, order, kind, points or count changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Step 9 changed from three fill boxes (window opened, window closed, count of reads) to a search the learner types and runs over the access log: same step number, same 9 points, and the same count, six. It is now all or nothing, where each box earned a third, and the two ends of the window are no longer typed: the feedback states them, and the hint has the learner check the first and last row against them. The access log grew from 11 rows to 32 and its columns became field names (time, requester, src_ip, operation, key, status, size; Result was split into status and size). The eleven old rows keep their facts. The 21 new rows are invented: internal reads and writes by reports-app, a backup-audit role listing the bucket, anonymous requests refused before and after the window, a 404 and a second listing inside it, the data-eng role reading a file from 192.0.2.10 just after the policy was set, and two anonymous requests from the internal address 10.20.9.5 inside the window, which are there so that 'external' has to be searched for. The instruction now says that addresses starting with 10. are CloudTech's own. Guide and practice item rewritten for a typed search, on a file-share table.",
   "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "24 December 2026, shown at each learner's own enterprise client: the queue's sources are the sign-in log and the audit log, and scopes and operations are in plain words, because not every client runs Entra and Microsoft 365; the reading says other platforms keep the same two logs; the client folders and files in the bucket have neutral names; practice items name no other tenant. No answer, points, count or time changed.",
+  "Review fixes, 24 Dec 2026: the consent scopes are the real strings again, so the learner reads a scope and works out what it reaches: Microsoft's at CloudTech and ESSG, Google's at American Media (a term each). The brief says the reporting platform runs on AWS, which ESSG's card does not list."
  ]
 }

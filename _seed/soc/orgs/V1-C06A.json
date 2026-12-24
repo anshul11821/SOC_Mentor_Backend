@@ -1,0 +1,31 @@
+{
+ "role": "A",
+ "native": "american-media-networks-corp",
+ "terms": {
+  "American Media Networks Corp": {
+   "cloudtech-solutions-enterprise": "CloudTech Solutions Enterprise",
+   "enterprise-shared-services-group": "Enterprise Shared Services Group"
+  },
+  "american-media-networks-corp": {
+   "cloudtech-solutions-enterprise": "cloudtech-solutions-enterprise",
+   "enterprise-shared-services-group": "enterprise-shared-services-group"
+  },
+  "Budapest": {
+   "cloudtech-solutions-enterprise": "Berlin",
+   "enterprise-shared-services-group": "Prague"
+  },
+  "BUD-LT-0118": {
+   "cloudtech-solutions-enterprise": "BER-LT-0118",
+   "enterprise-shared-services-group": "PRG-LT-0118"
+  }
+ },
+ "was": {
+  "american-media": "american-media-networks-corp",
+  "RSS Feeds": "Archive",
+  "RSS": "Archive",
+  "MEDIA-LT-0118": "BUD-LT-0118"
+ },
+ "written": [
+  "Term map for T9.3 (The CFO Who Never Called): the company name, the tenant label, the CFO's office and her laptop, each with a form for CloudTech Solutions Enterprise and Enterprise Shared Services Group. For Enterprise Shared Services Group the office is Prague, not the Bengaluru head office, and the laptop takes that office's site code (PRG): the card gives Prague the same working hours as Budapest, so a morning sign-in, a midday board meeting and a 16:00 UTC payment run stay true."
+ ]
+}

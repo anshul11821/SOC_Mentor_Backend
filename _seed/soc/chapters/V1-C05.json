@@ -5,7 +5,7 @@
   "tier": "soc101",
   "week": 4,
   "title": "The Evidence You Must Capture Before You Touch Anything",
-  "tenant": "Strategic Advisory Consultants",
+  "tenant": "Enterprise Shared Services Group",
   "mentor": "Digital Forensics Analyst",
   "source": "V1-C05-Evidence-Before-You-Touch-Anything.md",
   "diagram": {
@@ -36,7 +36,7 @@
   "read": [
     {
       "h": "Cold open",
-      "md": "The intrusion at the law firm was handled fast: host isolated, malware deleted, user reset, ticket closed in 40 minutes. Genuinely good triage, until the client sued their former employee, the firm's counsel asked for the evidence, and the answer was: the malware was deleted (no hash recorded), the host was reimaged (no memory captured), and the ticket said \"malicious file removed.\" Forty minutes of good work, zero admissible facts. The intrusion was handled; the *case* was destroyed."
+      "md": "The intrusion was handled fast: host isolated, malware deleted, user reset, ticket closed in 40 minutes. Genuinely good triage, until the client sued a former employee, the client's counsel asked for the evidence, and the answer was: the malware was deleted (no hash recorded), the host was reimaged (no memory captured), and the ticket said \"malicious file removed.\" Forty minutes of good work, zero admissible facts. The intrusion was handled; the *case* was destroyed."
     },
     {
       "h": "Why this matters",
@@ -48,7 +48,7 @@
     },
     {
       "h": "Worked example",
-      "md": "The eight-minute packet, executed on a TP malware case (Strategic Advisory tenant):\n\n```\n00:00 EDR: trigger memory collection HOST=SAC-WS-014 (order 1)\n00:02 EDR live query: process list + netstat snapshot → attach (2,3)\n00:04 Hash suspect files: q2_statement.exe\n SHA256 5be0d91c... · 287 KB · C:\\Users\\p.vance\\AppData\\Local\\Temp\\ (4)\n00:05 Copy file → \\\\evidence\\INC-3187\\ (do not open, do not upload)\n00:06 SIEM: export -24h slice for host+user → pin to case (5)\n00:07 Chain-of-custody table in ticket (5 rows, template)\n00:08 NOW contain: isolate host via EDR. Ticket note: \"isolation 00:08,\n post-capture\": the sequence itself is part of the record.\n```\n\nContainment was delayed exactly eight minutes, and the organisation now owns memory, live state, the binary, and the log slice: whatever counsel, insurers, or the client asks next."
+      "md": "The eight-minute packet, executed on a TP malware case (Enterprise Shared Services Group tenant):\n\n```\n00:00 EDR: trigger memory collection HOST=BLR-WS-014 (order 1)\n00:02 EDR live query: process list + netstat snapshot → attach (2,3)\n00:04 Hash suspect files: q2_statement.exe\n SHA256 5be0d91c... · 287 KB · C:\\Users\\p.vance\\AppData\\Local\\Temp\\ (4)\n00:05 Copy file → \\\\evidence\\INC-3187\\ (do not open, do not upload)\n00:06 SIEM: export -24h slice for host+user → pin to case (5)\n00:07 Chain-of-custody table in ticket (5 rows, template)\n00:08 NOW contain: isolate host via EDR. Ticket note: \"isolation 00:08,\n post-capture\": the sequence itself is part of the record.\n```\n\nContainment was delayed exactly eight minutes, and the organisation now owns memory, live state, the binary, and the log slice: whatever counsel, insurers, or the client asks next."
     },
     {
       "h": "Common failure modes",
@@ -66,8 +66,8 @@
   "lab": {
     "id": "V1-L5",
     "title": "Lab 1.5: capture the evidence before containment",
-    "brief": "You will take a live malware case on a legal-sector workstation and decide the order of capture, handle the file correctly, build the custody row and handle a legal-hold trap. You finish with a checked evidence packet row and a client note.",
-    "dataset": "Written for the platform: the chapter's Strategic Advisory case (SAC-WS-031, d.cole, invoice_scan.exe, INC-3302); modelled on the sac-malware scenario.",
+    "brief": "You will take a live malware case on a workstation that holds legal files and decide the order of capture, handle the file correctly, build the custody row and handle a legal-hold trap. You finish with a checked evidence packet row and a client note.",
+    "dataset": "Written for the platform: the case on BLR-WS-031 (d.cole, invoice_scan.exe, INC-3302).",
     "artifact": "The evidence packet record and custody row",
     "rubric": [
       [
@@ -129,9 +129,9 @@
               "severity": "High",
               "time": "2026-07-30T02:29:41Z",
               "source": "EDR",
-              "host": "SAC-WS-031",
+              "host": "BLR-WS-031",
               "user": "d.cole",
-              "tenant": "client-sac",
+              "tenant": "enterprise-shared-services-group",
               "fields": {
                 "process": "invoice_scan.exe (PID 7316)",
                 "parent": "explorer.exe (PID 5240)",
@@ -142,7 +142,7 @@
           {
             "type": "text",
             "title": "Case notes, INC-3302",
-            "md": "Strategic Advisory Consultants is a legal-sector client. SAC-WS-031 belongs to d.cole, a paralegal who works on client matters and keeps matter files on this workstation. The Shift Lead triaged ALR-5211 as a likely true positive, malware execution, and opened INC-3302. Your EDR console and the evidence share `\\\\evidence\\INC-3302\\` are open. The client contract says malware on any workstation holding matter files must have evidence captured. The first analyst on scene did the capture; you are checking their work."
+            "md": "BLR-WS-031 belongs to d.cole, a paralegal in the legal team of Enterprise Shared Services Group, who works on the company's legal disputes and keeps the legal files on this workstation. The Shift Lead triaged ALR-5211 as a likely true positive, malware execution, and opened INC-3302. d.cole confirmed by phone that they ran the file themselves. Your EDR console and the evidence share `\\\\evidence\\INC-3302\\` are open. The client contract says malware on any workstation holding legal files must have evidence captured. The first analyst on scene did the capture; you are checking their work."
           }
         ],
         "opt": [
@@ -157,7 +157,7 @@
           0,
           2
         ],
-        "why": "The chapter's triggers are: a likely true positive touching malware execution, credential compromise on a privileged account, data theft or insider cases, anything on a legal-hold system, and anything the client contract flags. Two are true here. The notes say ALR-5211 was triaged as a likely true positive with malware execution, and the contract requires capture for malware on a workstation holding matter files, which SAC-WS-031 does. A privileged-account compromise and an HR insider case are triggers, but nothing in the alert or the notes shows either: d.cole is a paralegal and nobody has raised an insider case. High severity and an L1 analyst being first on scene are true but are not triggers: severity ranks the queue, and L1 is first on scene on almost every alert.",
+        "why": "The chapter's triggers are: a likely true positive touching malware execution, credential compromise on a privileged account, data theft or insider cases, anything on a legal-hold system, and anything the client contract flags. Two are true here. The notes say ALR-5211 was triaged as a likely true positive with malware execution, and the contract requires capture for malware on a workstation holding legal files, which BLR-WS-031 does. A privileged-account compromise and an HR insider case are triggers, but nothing in the alert or the notes shows either: d.cole is a paralegal and nobody has raised an insider case. High severity and an L1 analyst being first on scene are true but are not triggers: severity ranks the queue, and L1 is first on scene on almost every alert.",
         "how": {
           "work": "At work, an L1 analyst does this on arriving at a case, because the capture protocol costs eight minutes and is run only on cases that meet a trigger.",
           "job": "Tick every statement that is both true of this case and one of the chapter's triggers.",
@@ -183,7 +183,7 @@
             },
             {
               "k": "example",
-              "x": "Invented, at another client: the notes say the server is on the client's legal-hold list, and the alert fired at 03:00 on a Sunday.\n'The server is on legal hold' is in the notes and is on the list, so it passes both tests.\n'The alert fired at 03:00' is in the alert, but it is not on the list, so it does not."
+              "x": "Invented: the notes say the server is on the client's legal-hold list, and the alert fired at 03:00 on a Sunday.\n'The server is on legal hold' is in the notes and is on the list, so it passes both tests.\n'The alert fired at 03:00' is in the alert, but it is not on the list, so it does not."
             },
             {
               "k": "you",
@@ -250,9 +250,9 @@
               "severity": "High",
               "time": "2026-07-30T02:29:41Z",
               "source": "EDR",
-              "host": "SAC-WS-031",
+              "host": "BLR-WS-031",
               "user": "d.cole",
-              "tenant": "client-sac",
+              "tenant": "enterprise-shared-services-group",
               "fields": {
                 "process": "invoice_scan.exe (PID 7316)",
                 "parent": "explorer.exe (PID 5240)",
@@ -262,7 +262,7 @@
           },
           {
             "type": "table",
-            "title": "EDR process snapshot, SAC-WS-031, 02:30:30 UTC",
+            "title": "EDR process snapshot, BLR-WS-031, 02:30:30 UTC",
             "h": [
               "PID",
               "Process",
@@ -276,20 +276,20 @@
                 "invoice_scan.exe",
                 "5240 (explorer.exe)",
                 "C:\\Users\\d.cole\\Downloads\\invoice_scan.exe",
-                "SAC\\d.cole"
+                "ESSG\\d.cole"
               ],
               [
                 "7344",
                 "cmd.exe",
                 "7316 (invoice_scan.exe)",
                 "cmd.exe /c whoami & ipconfig /all",
-                "SAC\\d.cole"
+                "ESSG\\d.cole"
               ]
             ]
           },
           {
             "type": "table",
-            "title": "EDR network snapshot, SAC-WS-031, 02:30:30 UTC",
+            "title": "EDR network snapshot, BLR-WS-031, 02:30:30 UTC",
             "h": [
               "Protocol",
               "Local",
@@ -300,7 +300,7 @@
             "r": [
               [
                 "TCP",
-                "10.20.4.31:50412",
+                "10.17.40.31:50412",
                 "198.51.100.23:443",
                 "ESTABLISHED",
                 "7316"
@@ -321,7 +321,7 @@
           "Reimage the host to be safe and to remove the malware, then write the ticket with what was found afterwards"
         ],
         "ans": 1,
-        "why": "This is a likely true positive touching malware execution on a legal-sector host, so the protocol triggers. The file activity shows nothing renamed or encrypted and no other host affected, and the one live session is a recon command and a connection that the capture records first, so a few minutes of capture cost little here. Isolating through the EDR cuts the network and leaves the machine running, so memory survives it, but the live connections end. A shutdown or a reimage loses memory for good, and killing the process destroys the process list. Many playbooks isolate at once and collect through the EDR; this chapter's protocol captures first when nothing is spreading, and records the sequence. If files were being encrypted, containment would win instead.",
+        "why": "This is a likely true positive touching malware execution on a host that holds legal files, so the protocol triggers. The file activity shows nothing renamed or encrypted and no other host affected, and the one live session is a recon command and a connection that the capture records first, so a few minutes of capture cost little here. Isolating through the EDR cuts the network and leaves the machine running, so memory survives it, but the live connections end. A shutdown or a reimage loses memory for good, and killing the process destroys the process list. Many playbooks isolate at once and collect through the EDR; this chapter's protocol captures first when nothing is spreading, and records the sequence. If files were being encrypted, containment would win instead.",
         "how": {
           "work": "At work, an L1 analyst does this in the first minute on a confirmed malware host: checks whether harm is spreading, then chooses between capturing and cutting the host off.",
           "job": "Choose the first action on the host.",
@@ -391,7 +391,7 @@
           {
             "type": "text",
             "title": "Evidence available for INC-3302",
-            "md": "- Running process list with command lines\n- Central logs (SIEM)\n- Memory of SAC-WS-031\n- Files on disk\n- Network connections of SAC-WS-031"
+            "md": "- Running process list with command lines\n- Central logs (SIEM)\n- Memory of BLR-WS-031\n- Files on disk\n- Network connections of BLR-WS-031"
           }
         ],
         "fields": [
@@ -402,7 +402,7 @@
               "ram",
               "memory image",
               "memory dump",
-              "memory of sac-ws-031",
+              "memory of blr-ws-031",
               "the memory",
               "memory (ram)",
               "live memory",
@@ -419,8 +419,8 @@
               "connections",
               "netstat",
               "network snapshot",
-              "network connections of sac-ws-031",
-              "network state of sac-ws-031",
+              "network connections of blr-ws-031",
+              "network state of blr-ws-031",
               "network connection",
               "network connections of the host",
               "live network state"
@@ -455,7 +455,7 @@
               "files on the disk",
               "disk artifact",
               "disk artefact",
-              "files on disk of sac-ws-031",
+              "files on disk of blr-ws-031",
               "the files on disk"
             ]
           },
@@ -594,8 +594,8 @@
                 "Not yet"
               ],
               [
-                "Matter files on this host?",
-                "Yes (client legal-sector data)"
+                "Legal files on this host?",
+                "Yes (the client's own legal documents)"
               ]
             ]
           }
@@ -708,10 +708,10 @@
         "data": [
           {
             "type": "log",
-            "title": "Capture tool output, SAC-WS-031, operator soc-analyst-2",
+            "title": "Capture tool output, BLR-WS-031, operator soc-analyst-2",
             "lines": [
-              "2026-07-30T02:31:05Z edr-collect memory HOST=SAC-WS-031 ref=MEM-3302-01 status=started",
-              "2026-07-30T02:33:12Z edr-liveq process_list+netstat HOST=SAC-WS-031 ref=LQ-3302-02 status=attached",
+              "2026-07-30T02:31:05Z edr-collect memory HOST=BLR-WS-031 ref=MEM-3302-01 status=started",
+              "2026-07-30T02:33:12Z edr-liveq process_list+netstat HOST=BLR-WS-031 ref=LQ-3302-02 status=attached",
               "2026-07-30T02:36:02Z sha256 C:\\Users\\d.cole\\Downloads\\invoice_scan.exe 9f2c44a15583a198a56b53f02cb7ca4ee688565ae09cb5b514bb5d8e88e51483 size=421888",
               "2026-07-30T02:36:40Z copy C:\\Users\\d.cole\\Downloads\\invoice_scan.exe -> \\\\evidence\\INC-3302\\invoice_scan.exe status=ok",
               "2026-07-30T02:37:15Z sha256 \\\\evidence\\INC-3302\\invoice_scan.exe 9f2c44a15583a198a56b53f02cb7ca4ee688565ae09cb5b514bb5d8e88e51483 match=yes"
@@ -746,10 +746,10 @@
             "accept": [
               "C:\\Users\\d.cole\\Downloads\\",
               "C:\\Users\\d.cole\\Downloads\\invoice_scan.exe",
-              "SAC-WS-031 C:\\Users\\d.cole\\Downloads",
-              "SAC-WS-031, C:\\Users\\d.cole\\Downloads",
-              "SAC-WS-031 C:\\Users\\d.cole\\Downloads\\",
-              "SAC-WS-031, C:\\Users\\d.cole\\Downloads\\",
+              "BLR-WS-031 C:\\Users\\d.cole\\Downloads",
+              "BLR-WS-031, C:\\Users\\d.cole\\Downloads",
+              "BLR-WS-031 C:\\Users\\d.cole\\Downloads\\",
+              "BLR-WS-031, C:\\Users\\d.cole\\Downloads\\",
               "C:/Users/d.cole/Downloads",
               "C:/Users/d.cole/Downloads/"
             ]
@@ -870,14 +870,14 @@
           {
             "type": "text",
             "title": "Second suspect file, flagged by the EDR file scan",
-            "md": "`C:\\Users\\d.cole\\Documents\\Matter-4471 [LEGAL HOLD]\\Settlement_draft.pdf.exe`\n\n388,096 bytes, created 02:27:50 UTC. SHA-256 not yet recorded. The folder carries the tag: *Client legal hold, matter 4471. Do not alter, move or delete.*"
+            "md": "`C:\\Users\\d.cole\\Documents\\Dispute-4471 [LEGAL HOLD]\\Settlement_draft.pdf.exe`\n\n388,096 bytes, created 02:27:50 UTC. SHA-256 not yet recorded. The folder carries the tag: *Client legal hold, dispute 4471. Do not alter, move or delete.*"
           }
         ],
         "opt": [
           "Calculate its SHA-256",
           "Copy it to the evidence share and leave the original where it is",
           "Move the original to the evidence share so it is safe",
-          "Write the legal-hold tag and matter number in the ticket",
+          "Write the legal-hold tag and dispute number in the ticket",
           "Delete it from the Documents folder because it is malicious",
           "Open it to check whether it holds client data",
           "Skip it because the folder is on legal hold",
@@ -1099,6 +1099,60 @@
             "yes": "21:40:30 to 21:49:15 is 8 minutes 45 seconds. Count 8 whole minutes and the 45 seconds left over are dropped, not rounded up.",
             "no": "Subtract the first time from the last. Take the hours and minutes first, then check the seconds: they decide what is left over."
           }
+        },
+        "reveal_chart": {
+          "kind": "timeline",
+          "unit": "UTC",
+          "from": "02:30",
+          "to": "02:44",
+          "rows": [
+            {
+              "label": "Allowed",
+              "note": "8 minutes",
+              "from": "02:31:05",
+              "to": "02:39:05"
+            },
+            {
+              "label": "This run",
+              "note": "12 minutes 16 seconds",
+              "from": "02:31:05",
+              "to": "02:43:21"
+            }
+          ],
+          "marks": {
+            "label": "The seven actions",
+            "items": [
+              {
+                "at": "02:31:05",
+                "label": "Memory collection started"
+              },
+              {
+                "at": "02:33:12",
+                "label": "Processes and network attached"
+              },
+              {
+                "at": "02:36:02",
+                "label": "File hashed"
+              },
+              {
+                "at": "02:36:40",
+                "label": "File copied to the share"
+              },
+              {
+                "at": "02:39:30",
+                "label": "SIEM export pinned",
+                "note": "waited in the queue"
+              },
+              {
+                "at": "02:41:48",
+                "label": "Custody table saved"
+              },
+              {
+                "at": "02:43:21",
+                "label": "Host isolated"
+              }
+            ]
+          }
         }
       },
       {
@@ -1106,7 +1160,7 @@
         "kind": "write",
         "pts": 10,
         "min_words": 25,
-        "t": "Write the two-line ticket note for an impatient client, explaining why SAC-WS-031 stayed online during capture. Say what the capture is protecting while the host stays up, why that evidence matters to the client, and how many minutes the capture takes.",
+        "t": "Write the two-line ticket note for an impatient client, explaining why BLR-WS-031 stayed online during capture. Say what the capture is protecting while the host stays up, why that evidence matters to the client, and how many minutes the capture takes.",
         "o": "Two lines tell the client why the host stayed online and at what point it is isolated.",
         "help": {
           "why": "A client who does not understand a delay will push to skip it. A plain note keeps the protocol and the relationship.",
@@ -1134,12 +1188,12 @@
           {
             "type": "text",
             "title": "Message from the client at 02:34 UTC",
-            "md": "\"Why is SAC-WS-031 still online? Isolate it now.\""
+            "md": "\"Why is BLR-WS-031 still online? Isolate it now.\""
           }
         ],
         "must": [
           [
-            "SAC-WS-031"
+            "BLR-WS-031"
           ],
           [
             "memory",
@@ -1185,7 +1239,7 @@
             "mins"
           ]
         ],
-        "model": "SAC-WS-031 stays online while the capture, planned to take about eight minutes, takes its memory, live connections and the malware file in order, before anything on it changes; no files are being encrypted and no other host is affected. We isolate it as soon as the capture is done, so that you and your counsel have clean evidence you can rely on.",
+        "model": "BLR-WS-031 stays online while the capture, planned to take about eight minutes, takes its memory, live connections and the malware file in order, before anything on it changes; no files are being encrypted and no other host is affected. We isolate it as soon as the capture is done, so that you and your counsel have clean evidence you can rely on.",
         "how": {
           "work": "At work, an L1 analyst does this when a client pushes for isolation in the middle of a capture: writes a short, plain ticket note saying why the host is still up and when it goes down.",
           "job": "Write the two-line ticket note telling the client why the host stays online and at what point it comes down.",
@@ -1253,7 +1307,7 @@
     "hrs": 1.0,
     "skill": "Capturing what a live host holds, in the right order, and keeping chain of custody.",
     "card": {
-      "do": "You take a live malware case on a legal-sector workstation. You decide what happens first, put the five kinds of material in capture order, handle two suspect files and fill a custody row. You then time the run and answer the client.",
+      "do": "You take a live malware case on a workstation that holds legal files. You decide what happens first, put the five kinds of material in capture order, handle two suspect files and fill a custody row. You then time the run and answer the client.",
       "read": "Chapter sections Concepts and Worked example. In the lab: the alert, the EDR snapshots, the capture tool output and the ticket timeline.",
       "deliver": "A checked capture packet record with its custody row, and a two-line client note."
     },
@@ -1308,7 +1362,7 @@
       "reasons": [
         "L2 gets an answer from the hash where one exists, and the client's file never leaves your control.",
         "You block the safe check. The client waits for a briefing while the answer may already be known.",
-        "The file is now public. The attacker may see it, and a legal-sector client's document may have gone with it."
+        "The file is now public. The attacker may see it, and a client's legal document may have gone with it."
       ],
       "ref": "Concepts"
     },
@@ -1328,6 +1382,8 @@
     "23 Dec 2026, repair round (V1-C05): the reading's worked example now shows another case (q2_statement.exe on SAC-WS-014, 287 KB, a Temp folder, INC-3187, a made-up hash prefix) so no custody value can be copied from it; the 'check against the worked example' lines were removed from step 5's hint and explanation. Step 1: the case note and option 6 no longer contradict each other about who was first on scene. Step 2: the five options now have one length; the explanation says the live session is a recon command and a connection, and that a few minutes of capture cost little here. Step 4: the five options now have one length and shape, and the last decoy is a near-miss (open the copy). Step 8: the model says the capture is planned to take about eight minutes, and that no files are being encrypted and no other host is affected. No step id, order, kind, key or points changed. Written by the platform; not reviewed by a practising SOC analyst.",
     "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
     "Inbox message rewritten so that agreeing at once is right (a hash-only lookup).",
-    "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+    "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+    "Moved to the learner's own enterprise client (24 Dec 2026): the case is written for Enterprise Shared Services Group and shown under the learner's own client's names (orgs/V1-C05.json). d.cole is now a paralegal in the client's own legal team, 'matter files' are legal files, the legal-hold folder is Dispute-4471, the cold open no longer names a law firm, and the hosts, account prefix and local address follow the client card. No answer, option order, points or times changed.",
+    "Review fixes, 24 Dec 2026: the case notes say d.cole confirmed by phone that they ran the file, because 02:29 UTC is before office hours in Berlin and Budapest."
   ]
 }

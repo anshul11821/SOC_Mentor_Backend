@@ -48,7 +48,7 @@ def _strings(v):
 
 
 def test_no_key_field_of_any_real_step_is_in_the_prompt():
-    """Every one of the 23 real chapters, every step and Inbox message, in the state that shows the model most (the
+    """Every one of the real chapters, every step and Inbox message, in the state that shows the model most (the
     message arrived). Each prose field of the key (why, model answer, reasons, must) must be absent; a short value such
     as a PID is not tested here, because the evidence on the learner's own screen holds it too."""
     keys, content = conftest.REAL[0](), conftest.REAL[1]()["chapters"]

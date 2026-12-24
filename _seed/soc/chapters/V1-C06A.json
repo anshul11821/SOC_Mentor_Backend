@@ -4,7 +4,6 @@
  "n": 7.5,
  "tier": "soc101",
  "week": 5,
- "extra": true,
  "title": "The CFO Who Never Called",
  "tenant": "American Media Networks Corp",
  "mentor": "Incident Response & Crisis Manager",
@@ -18,7 +17,7 @@
  "read": [
   {
    "h": "Cold open",
-   "md": "16:20 on a Friday. The service desk at Strategic Advisory Consultants takes a call from the head of payroll. She gives her full name, her staff number and her manager's name. She sounds tired and a little cross, and she sounds like herself. Her phone went into the sea this morning and payroll closes at six. Six minutes later she has a new password. At 17:10 the head of payroll, who is at her desk, asks why her mailbox has locked her out. Nobody broke a password. Nobody clicked a link. Somebody asked, and the service desk said yes."
+   "md": "16:20 on a Friday. A company service desk takes a call from the head of payroll. She gives her full name, her staff number and her manager's name. She sounds tired and a little cross, and she sounds like herself. Her phone went into the sea this morning and payroll closes at six. Six minutes later she has a new password. At 17:10 the head of payroll, who is at her desk, asks why her mailbox has locked her out. Nobody broke a password. Nobody clicked a link. Somebody asked, and the service desk said yes."
   },
   {
    "h": "Why this matters",
@@ -140,9 +139,9 @@
        "severity": "High",
        "time": "2026-08-05T12:58:20Z",
        "source": "Identity correlation",
-       "host": "Microsoft 365",
+       "host": "Cloud mail and sign-in",
        "user": "h.marsh",
-       "tenant": "american-media",
+       "tenant": "american-media-networks-corp",
        "fields": {
         "user_role": "Chief Financial Officer",
         "minutes_since_reset": "11"
@@ -168,13 +167,13 @@
         "08:04:11",
         "Sign-in, success",
         "Password, then authenticator approved",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "09:12:37",
         "Inbox rule created",
-        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "Name \"Board papers\". Mail from the board secretary is filed under Board",
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "12:31:05",
@@ -204,12 +203,12 @@
         "13:02:15",
         "Sign-in, failed",
         "Mail app tried its saved password. Wrong password",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "13:06:48",
         "Inbox rule created",
-        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to Archive and is marked as read",
         "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
        ],
        [
@@ -377,13 +376,13 @@
         "08:04:11",
         "Sign-in, success",
         "Password, then authenticator approved",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "09:12:37",
         "Inbox rule created",
-        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "Name \"Board papers\". Mail from the board secretary is filed under Board",
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "12:31:05",
@@ -413,12 +412,12 @@
         "13:02:15",
         "Sign-in, failed",
         "Mail app tried its saved password. Wrong password",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "13:06:48",
         "Inbox rule created",
-        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to Archive and is marked as read",
         "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
        ],
        [
@@ -440,7 +439,7 @@
       ],
       "r": [
        [
-        "MEDIA-LT-0118",
+        "BUD-LT-0118",
         "Yes",
         "11 February 2025",
         "Budapest office, home"
@@ -470,7 +469,7 @@
      "12:47:05 Password reset, old authenticator removed",
      "12:55:40 Sign-in from DESKTOP-7Q2F",
      "12:58:09 Authenticator added on a new phone",
-     "13:02:15 Failed sign-in from MEDIA-LT-0118",
+     "13:02:15 Failed sign-in from BUD-LT-0118",
      "13:06:48 Inbox rule \".\" created",
      "13:21:30 Email about new bank details"
     ],
@@ -495,13 +494,13 @@
        {
         "at": "08:04:11",
         "label": "Sign-in",
-        "note": "MEDIA-LT-0118",
+        "note": "BUD-LT-0118",
         "hollow": true
        },
        {
         "at": "09:12:37",
         "label": "Rule \"Board papers\"",
-        "note": "MEDIA-LT-0118",
+        "note": "BUD-LT-0118",
         "hollow": true
        },
        {
@@ -531,7 +530,7 @@
        {
         "at": "13:02:15",
         "label": "Failed sign-in",
-        "note": "MEDIA-LT-0118",
+        "note": "BUD-LT-0118",
         "hollow": true
        },
        {
@@ -736,9 +735,9 @@
        "severity": "High",
        "time": "2026-08-05T12:58:20Z",
        "source": "Identity correlation",
-       "host": "Microsoft 365",
+       "host": "Cloud mail and sign-in",
        "user": "h.marsh",
-       "tenant": "american-media",
+       "tenant": "american-media-networks-corp",
        "fields": {
         "user_role": "Chief Financial Officer",
         "minutes_since_reset": "11"
@@ -759,13 +758,13 @@
         "08:04:11",
         "Sign-in, success",
         "Password, then authenticator approved",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "09:12:37",
         "Inbox rule created",
-        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "Name \"Board papers\". Mail from the board secretary is filed under Board",
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "12:31:05",
@@ -795,12 +794,12 @@
         "13:02:15",
         "Sign-in, failed",
         "Mail app tried its saved password. Wrong password",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "13:06:48",
         "Inbox rule created",
-        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to Archive and is marked as read",
         "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
        ],
        [
@@ -944,13 +943,13 @@
         "08:04:11",
         "Sign-in, success",
         "Password, then authenticator approved",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "09:12:37",
         "Inbox rule created",
-        "Name \"Board papers\". Mail from the board secretary goes to the folder Board",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "Name \"Board papers\". Mail from the board secretary is filed under Board",
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "12:31:05",
@@ -980,12 +979,12 @@
         "13:02:15",
         "Sign-in, failed",
         "Mail app tried its saved password. Wrong password",
-        "MEDIA-LT-0118, managed; 192.0.2.30, Budapest office"
+        "BUD-LT-0118, managed; 192.0.2.30, Budapest office"
        ],
        [
         "13:06:48",
         "Inbox rule created",
-        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to RSS Feeds and is marked as read",
+        "Name \".\". Mail with \"bank\", \"invoice\" or \"payment\" goes to Archive and is marked as read",
         "DESKTOP-7Q2F, not managed; 203.0.113.61, hosting network"
        ],
        [
@@ -1062,7 +1061,10 @@
       "mailbox rule",
       "mail rule",
       "hiding rule",
-      "RSS"
+      "to Archive",
+      "in Archive",
+      "Archive folder",
+      "the Archive"
      ],
      [
       "revok",
@@ -1124,7 +1126,7 @@
       "say": "Nothing in the evidence shows how the voice was made. The case rests on the sequence of events."
      }
     ],
-    "model": "P1, account takeover, active now. The CFO's account (h.marsh) was reset by the service desk at 12:47:05 UTC on ticket SD-48213. The owner was reached on her directory number and did not make that call. At 12:55:40 an unmanaged device, DESKTOP-7Q2F at 203.0.113.61, signed in. It added its own authenticator at 12:58:09, made an inbox rule at 13:06:48 that moves payment mail to RSS Feeds, and at 13:21:30 emailed Accounts Payable to change the bank details of Northlight Print. Identity team: please revoke all sessions, remove the added authenticator, then reset the password with the owner by a checked route. Mail team: save the rule, then remove it. Accounts Payable: freeze the Northlight Print change and any payment to the new account before the 16:00 run. Not known: who rang, and how the voice was produced.",
+    "model": "P1, account takeover, active now. The CFO's account (h.marsh) was reset by the service desk at 12:47:05 UTC on ticket SD-48213. The owner was reached on her directory number and did not make that call. At 12:55:40 an unmanaged device, DESKTOP-7Q2F at 203.0.113.61, signed in. It added its own authenticator at 12:58:09, made an inbox rule at 13:06:48 that moves payment mail to Archive, and at 13:21:30 emailed Accounts Payable to change the bank details of Northlight Print. Identity team: please revoke all sessions, remove the added authenticator, then reset the password with the owner by a checked route. Mail team: save the rule, then remove it. Accounts Payable: freeze the Northlight Print change and any payment to the new account before the 16:00 run. Not known: who rang, and how the voice was produced.",
     "how": {
      "work": "At work, an L1 analyst does this the moment an account is known to be in the wrong hands: one written P1 that starts several teams at once, without a meeting.",
      "job": "Write a P1 of 80 words or more that tells L2 what is happening and what each team must do.",
@@ -1263,6 +1265,35 @@
       "yes": "Both halves can be shown: the log gives the time and the error, and it gives no reason. The other two add a cause and a culprit that no line mentions.",
       "no": "Hold each sentence against the one log line. Which words in it does the log not support?"
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "12:40",
+     "to": "12:50",
+     "rows": [
+      {
+       "label": "Inbound call",
+       "note": "number withheld",
+       "from": "12:41:08",
+       "to": "12:49:02"
+      },
+      {
+       "label": "Ticket SD-48213 open",
+       "from": "12:43:20",
+       "to": "12:49:10"
+      }
+     ],
+     "marks": {
+      "label": "In the ticket",
+      "items": [
+       {
+        "at": "12:47:05",
+        "label": "Password reset",
+        "note": "read out on the call"
+       }
+      ]
+     }
     }
    }
   ]
@@ -1335,9 +1366,11 @@
  "written": [
   "This whole chapter (reading, diagram, evidence, options, answers, guides, task brief and Inbox message) was written for the platform on 24 December 2026. The programme's author has written a longer chapter under the id V1-C06A that the platform does not hold; this one stands in for it and should be replaced or merged when that file arrives.",
   "The task follows the sample in the first-time learner review of 23 December 2026, 'the CFO who never called': the same six steps, points (10, 20, 15, 20, 20, 15), Inbox question and lesson.",
-  "The client is American Media Networks Corp. h.marsh, desk.agent04, SD-48213, ALR-7820, MEDIA-LT-0118, DESKTOP-7Q2F, Northlight Print and every time are invented; external addresses are documentation ranges.",
+  "The client is American Media Networks Corp. h.marsh, desk.agent04, SD-48213, ALR-7820, BUD-LT-0118, DESKTOP-7Q2F, Northlight Print and every time are invented; external addresses are documentation ranges.",
   "ATT&CK: T1656 Impersonation was moved to T1684.001 in the current version (checked on attack.mitre.org on 24 December 2026, v20.2), so the task uses T1684.001 and the reading names the old id once.",
   "For a practitioner to check: that no second factor is asked at the first sign-in after an authenticator is removed (written as 'none was registered'); that a session can outlive a password change ('in many systems'); the order of containment; and the line between the reset being part of the takeover and the owner's failed sign-in being an effect of it.",
-  "The practice items and worked examples of the guides (SD-51007, t.lund, r.imre, the parcel, the laptop swap, the badge, l.benko, the server room, WEB-14, the van, the backup log) are invented and belong to no step."
+  "The practice items and worked examples of the guides (SD-51007, t.lund, r.imre, the parcel, the laptop swap, the badge, l.benko, the server room, WEB-14, the van, the backup log) are invented and belong to no step.",
+  "24 Dec 2026, one of the learner's own two clients: the cold open no longer names another client; the alert's host is 'Cloud mail and sign-in' and not Microsoft 365, and the hiding rule moves mail to Archive and not to RSS Feeds, because one client does not use Microsoft mail. The check on step 5 takes the Archive wording in place of RSS. No question, option, right answer, points, times or step order changed. Names follow orgs/V1-C06A.json.",
+  "Review fixes, 24 Dec 2026: the laptop is BUD-LT-0118 (was MEDIA-LT-0118), the site code of the office its owner works in."
  ]
 }

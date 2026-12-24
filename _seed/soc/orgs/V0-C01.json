@@ -1,0 +1,21 @@
+{
+ "role": "A",
+ "native": "cloudtech-solutions-enterprise",
+ "terms": {
+  "CloudTech Solutions Enterprise": {
+   "enterprise-shared-services-group": "Enterprise Shared Services Group",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "CloudTech Solutions": {
+   "enterprise-shared-services-group": "Enterprise Shared Services",
+   "american-media-networks-corp": "American Media Networks"
+  },
+  "CloudTech": {
+   "enterprise-shared-services-group": "ESSG",
+   "american-media-networks-corp": "American Media"
+  }
+ },
+ "written": [
+  "Term map for T1.1 (What a SOC Actually Is at 3 a.m.): the company name (full, short and CloudTech), each with a written form for Enterprise Shared Services Group and American Media Networks Corp. The hosts in this chapter carry no client prefix, so none is a term. The chapter's customer portal became a staff portal."
+ ]
+}

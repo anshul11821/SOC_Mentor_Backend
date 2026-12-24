@@ -54,7 +54,7 @@
   },
   {
    "h": "Worked example",
-   "md": "Alert E, worked: `certutil.exe -verifystore My`, host ESS-IT-007.\n\n```\nANCESTRY: services.exe → CertWatchSvc.exe → certutil (service context, not user)\nRARITY (population baseline, T6.1 Step 3): identical chain on 9/14 IT hosts,\n first seen 5 months ago → this is a routine check on the IT estate, not an outbreak\nSIGNATURE: certutil.exe valid, Microsoft · CertWatchSvc.exe unsigned · vendor\n \"CertWatch\" = certificate-expiry monitor (asset DB: listed as \"CertGuard 2.0\n (certificate monitoring)\" under Program Files)\nARGUMENTS: -verifystore My reads the local certificate store, no download switch\nNETWORK: none from certutil\nVERDICT: Benign true positive · High confidence · rule right to flag certutil\n started by an unsigned service; environment contains an undocumented vendor monitor.\nTUNING NOTE: allowlist the exact command line + parent path + parent service\n (not the binary name); historical replay: suppresses 38 firings/month, misses nothing.\nWOULD CHANGE MY MIND: certutil under the same parent with a download switch such\n as -urlcache, which is why the allowlist must pin the command line.\n```\n\nAncestry, then context, then rarity decide the verdict on every execution alert."
+   "md": "Alert E, worked: `certutil.exe -verifystore My`, host BLR-IT-007.\n\n```\nANCESTRY: services.exe → CertWatchSvc.exe → certutil (service context, not user)\nRARITY (population baseline, T6.1 Step 3): identical chain on 9/14 IT hosts,\n first seen 5 months ago → this is a routine check on the IT estate, not an outbreak\nSIGNATURE: certutil.exe valid, Microsoft · CertWatchSvc.exe unsigned · vendor\n \"CertWatch\" = certificate-expiry monitor (asset DB: listed as \"CertGuard 2.0\n (certificate monitoring)\" under Program Files)\nARGUMENTS: -verifystore My reads the local certificate store, no download switch\nNETWORK: none from certutil\nVERDICT: Benign true positive · High confidence · rule right to flag certutil\n started by an unsigned service; environment contains an undocumented vendor monitor.\nTUNING NOTE: allowlist the exact command line + parent path + parent service\n (not the binary name); historical replay: suppresses 38 firings/month, misses nothing.\nWOULD CHANGE MY MIND: certutil under the same parent with a download switch such\n as -urlcache, which is why the allowlist must pin the command line.\n```\n\nAncestry, then context, then rarity decide the verdict on every execution alert."
   },
   {
    "h": "Common failure modes",
@@ -72,8 +72,8 @@
  "lab": {
   "id": "V1-L7",
   "title": "Lab 1.7: four execution alerts, one shape, four answers",
-  "brief": "You will triage four execution alerts from the ESS tenant, check two sandbox reports against what the endpoint recorded, escalate one alert and write one tuning note. You finish with four verdicts and a mergeable tuning note.",
-  "dataset": "Written for the platform: four execution alerts with Sysmon rows, sandbox behaviour lists and context, modelled on the SOCRange ESS tenant described in the chapter",
+  "brief": "You will triage four execution alerts from the ESSG tenant, check two sandbox reports against what the endpoint recorded, escalate one alert and write one tuning note. You finish with four verdicts and a mergeable tuning note.",
+  "dataset": "Written for the platform: four execution alerts with Sysmon rows, sandbox behaviour lists and context, modelled on the SOCRange ESSG tenant described in the chapter",
   "artifact": "Four verdict objects and the alert B tuning note",
   "rubric": [
    [
@@ -133,9 +133,9 @@
        "severity": "High",
        "time": "2026-08-04T09:12:09Z",
        "source": "EDR",
-       "host": "ESS-FIN-114",
+       "host": "BLR-FIN-114",
        "user": "a.reyes",
-       "tenant": "ess",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "powershell.exe (PID 6612)",
         "parent": "WINWORD.EXE (PID 4180)",
@@ -145,7 +145,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-FIN-114, 09:10-09:14 UTC",
+      "title": "Sysmon, BLR-FIN-114, 09:10-09:14 UTC",
       "h": [
        "Time",
        "Event",
@@ -156,13 +156,13 @@
        [
         "09:11:03",
         "11 file create",
-        "OUTLOOK.EXE (PID 5240)",
-        "C:\\Users\\a.reyes\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\Q4KZ2M7H\\Invoice_7731.docm"
+        "msedge.exe (PID 5240)",
+        "C:\\Users\\a.reyes\\Downloads\\Invoice_7731.docm"
        ],
        [
         "09:11:41",
         "1 process",
-        "WINWORD.EXE (PID 4180, parent 5240 OUTLOOK.EXE)",
+        "WINWORD.EXE (PID 4180, parent 5240 msedge.exe)",
         "WINWORD.EXE /n Invoice_7731.docm"
        ],
        [
@@ -199,8 +199,8 @@
      },
      {
       "type": "text",
-      "title": "Context for ESS-FIN-114",
-      "md": "Finance workstation, user a.reyes (accounts payable). Over the last 90 days WINWORD.EXE has spawned powershell.exe on 1 of 230 finance hosts: this one. The attachment Invoice_7731.docm carries a macro, is unsigned, and was first seen in the estate at 09:11, when it was opened from Outlook. Endpoint protection raised no block."
+      "title": "Context for BLR-FIN-114",
+      "md": "Finance workstation, user a.reyes (accounts payable). Over the last 90 days WINWORD.EXE has spawned powershell.exe on 1 of 230 office workstations: this one. The attachment Invoice_7731.docm carries a macro, is unsigned, and was first seen in the estate at 09:11, when it was downloaded from an email in webmail. Endpoint protection raised no block."
      }
     ],
     "tech_opt": [
@@ -282,6 +282,53 @@
       "yes": "The listing really happened, the program is the one the security team uses, and the change names the server and the window. Real and approved: nothing goes up.",
       "no": "Ask two questions: did the activity really happen, and does a record approve it? Check who ran it, from where, and what the change names."
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "09:10:45",
+     "to": "09:13:00",
+     "marks": {
+      "label": "BLR-FIN-114",
+      "solidMeans": "PowerShell and what it did",
+      "hollowMeans": "The email and the document",
+      "items": [
+       {
+        "at": "09:11:03",
+        "label": "Attachment saved",
+        "note": "from webmail",
+        "hollow": true
+       },
+       {
+        "at": "09:11:41",
+        "label": "Word opens it",
+        "hollow": true
+       },
+       {
+        "at": "09:12:09",
+        "label": "PowerShell starts",
+        "note": "hidden, encoded"
+       },
+       {
+        "at": "09:12:14",
+        "label": "PowerShell connects out",
+        "note": "198.51.100.23:443"
+       },
+       {
+        "at": "09:12:31",
+        "label": "sync.exe written"
+       },
+       {
+        "at": "09:12:33",
+        "label": "Run key set",
+        "note": "points at sync.exe"
+       },
+       {
+        "at": "09:12:35",
+        "label": "sync.exe starts"
+       }
+      ]
+     }
     }
    },
    {
@@ -321,9 +368,9 @@
        "severity": "Medium",
        "time": "2026-08-04T09:26:40Z",
        "source": "EDR",
-       "host": "ESS-FIN-220",
+       "host": "BLR-FIN-220",
        "user": "SYSTEM",
-       "tenant": "ess",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "rundll32.exe (PID 3096)",
         "parent": "AgentXSvc.exe (PID 2412)",
@@ -333,7 +380,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-FIN-220, 08:00-09:30 UTC",
+      "title": "Sysmon, BLR-FIN-220, 08:00-09:30 UTC",
       "h": [
        "Time",
        "Event",
@@ -363,14 +410,14 @@
         "09:26:41",
         "3 network",
         "rundll32.exe (PID 3096)",
-        "TCP to 10.20.5.14:9100 (print server PS-01)"
+        "TCP to 10.17.5.14:9100 (print server PS-01)"
        ]
       ]
      },
      {
       "type": "text",
-      "title": "Context for ESS-FIN-220",
-      "md": "Finance workstation. The same parent-child chain (AgentXSvc.exe then rundll32.exe loading ax64.dll) is recorded on 212 of 230 finance hosts and was first seen 14 months ago. The asset database lists no package called AgentX on any host; it does list \"PrintFlow 5.1 (print management)\" installed under Program Files. Netflow 09:26-09:40: rundll32.exe on this host spoke only to 10.20.5.14. No external connections."
+      "title": "Context for BLR-FIN-220",
+      "md": "Finance workstation. The same parent-child chain (AgentXSvc.exe then rundll32.exe loading ax64.dll) is recorded on 212 of 230 office workstations and was first seen 14 months ago. The asset database lists no package called AgentX on any host; it does list \"PrintFlow 5.1 (print management)\" installed under Program Files. Netflow 09:26-09:40: rundll32.exe on this host spoke only to 10.17.5.14. No external connections."
      }
     ],
     "tech_opt": [
@@ -389,7 +436,7 @@
       "T1218.011"
      ]
     },
-    "why": "The rule is right that an unsigned DLL ran from ProgramData under rundll32, but the parent is a service (services.exe to AgentXSvc.exe), the chain is on 212 of 230 finance hosts, it is 14 months old, and its only network traffic is to the internal print server. So it is real activity, and benign. It would change if the same folder held a DLL with a different hash, or the process started talking to an external address. It is not DLL side-loading: the command line names the DLL outright, so no program is being tricked into loading it.",
+    "why": "The rule is right that an unsigned DLL ran from ProgramData under rundll32, but the parent is a service (services.exe to AgentXSvc.exe), the chain is on 212 of 230 office workstations, it is 14 months old, and its only network traffic is to the internal print server. So it is real activity, and benign. It would change if the same folder held a DLL with a different hash, or the process started talking to an external address. It is not DLL side-loading: the command line names the DLL outright, so no program is being tricked into loading it.",
     "how": {
      "work": "At work, an L1 analyst does this many times a week: a system binary loads something unusual, and the job is to find out whether it is an attack or software nobody wrote down.",
      "job": "Run the loop on alert B and record a verdict, an escalation decision and the technique its behaviour matches.",
@@ -446,6 +493,20 @@
       "yes": "The install is real, and a valid signature shows who made the program, not that anyone here approved it. No record covers it and it is in use, so it goes up.",
       "no": "Ask two questions: did the install really happen, and does any record say it was approved? Check who started it and what covers it."
      }
+    },
+    "reveal_chart": {
+     "kind": "bars",
+     "unit": "office workstations, out of 230",
+     "bars": [
+      {
+       "label": "Alert A: Word starts PowerShell",
+       "value": 1
+      },
+      {
+       "label": "Alert B: AgentXSvc starts rundll32",
+       "value": 212
+      }
+     ]
     }
    },
    {
@@ -485,9 +546,9 @@
        "severity": "Low",
        "time": "2026-08-04T09:41:15Z",
        "source": "EDR",
-       "host": "ESS-DEV-052",
+       "host": "BLR-DEV-052",
        "user": "r.baptiste",
-       "tenant": "ess",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "python.exe (PID 5532)",
         "parent": "cmd.exe (PID 7044)",
@@ -497,7 +558,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-DEV-052, 09:38-09:42 UTC",
+      "title": "Sysmon, BLR-DEV-052, 09:38-09:42 UTC",
       "h": [
        "Time",
        "Event",
@@ -527,7 +588,7 @@
         "09:41:17",
         "3 network",
         "python.exe (PID 5532)",
-        "TCP to 10.20.8.40:8443 (asset-api, internal)"
+        "TCP to 10.17.8.40:8443 (asset-api, internal)"
        ],
        [
         "09:41:19",
@@ -539,8 +600,8 @@
      },
      {
       "type": "text",
-      "title": "Context for ESS-DEV-052",
-      "md": "Developer workstation in the ESS-DEV group, user r.baptiste. The repository inventory-tools is an internal repository; scripts/sync_assets.py was committed by r.baptiste on 2026-07-14. The same command line has run on this host 37 times in the last 30 days. The detection rule that fired has status: experimental."
+      "title": "Context for BLR-DEV-052",
+      "md": "Developer workstation in the developer group, user r.baptiste. The repository inventory-tools is an internal repository; scripts/sync_assets.py was committed by r.baptiste on 2026-07-14. The same command line has run on this host 37 times in the last 30 days. The detection rule that fired has status: experimental."
      }
     ],
     "tech_opt": [
@@ -651,9 +712,9 @@
        "severity": "High",
        "time": "2026-08-04T09:58:30Z",
        "source": "EDR",
-       "host": "ESS-FIN-173",
+       "host": "BLR-FIN-173",
        "user": "t.navarro",
-       "tenant": "ess",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "powershell.exe (PID 7108)",
         "parent": "WINWORD.EXE (PID 2964)",
@@ -663,7 +724,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-FIN-173, 09:56-10:00 UTC",
+      "title": "Sysmon, BLR-FIN-173, 09:56-10:00 UTC",
       "h": [
        "Time",
        "Event",
@@ -674,13 +735,13 @@
        [
         "09:57:12",
         "11 file create",
-        "OUTLOOK.EXE (PID 4472)",
-        "C:\\Users\\t.navarro\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\L8R3W0PD\\Budget_Q3_review.docm"
+        "msedge.exe (PID 4472)",
+        "C:\\Users\\t.navarro\\Downloads\\Budget_Q3_review.docm"
        ],
        [
         "09:57:48",
         "1 process",
-        "WINWORD.EXE (PID 2964, parent 4472 OUTLOOK.EXE)",
+        "WINWORD.EXE (PID 2964, parent 4472 msedge.exe)",
         "WINWORD.EXE /n Budget_Q3_review.docm"
        ],
        [
@@ -711,8 +772,8 @@
      },
      {
       "type": "text",
-      "title": "Context for ESS-FIN-173",
-      "md": "Finance workstation, user t.navarro (financial planning). WINWORD.EXE has spawned powershell.exe on 2 of 230 finance hosts in the last 90 days: this one and ESS-FIN-114, both today. Budget_Q3_review.docm carries a macro, is unsigned, and was first seen in the estate at 09:57, when it was opened from Outlook."
+      "title": "Context for BLR-FIN-173",
+      "md": "Finance workstation, user t.navarro (financial planning). WINWORD.EXE has spawned powershell.exe on 2 of 230 office workstations in the last 90 days: this one and BLR-FIN-114, both today. Budget_Q3_review.docm carries a macro, is unsigned, and was first seen in the estate at 09:57, when it was downloaded from an email in webmail."
      }
     ],
     "tech_opt": [
@@ -736,7 +797,7 @@
       "T1482"
      ]
     },
-    "why": "Same shape as A: a macro document opened from Outlook, hidden encoded PowerShell, an outbound connection to an unfamiliar address, then whoami and nltest to look around (T1033 and T1482). Nothing in the data says who is behind it, so you triage it honestly as a true positive and escalate. Persistence is not shown here, so T1547.001 is not part of this answer. Only the deconfliction process, not your guess, can say it is an authorised test.",
+    "why": "Same shape as A: a macro document downloaded from webmail, hidden encoded PowerShell, an outbound connection to an unfamiliar address, then whoami and nltest to look around (T1033 and T1482). Nothing in the data says who is behind it, so you triage it honestly as a true positive and escalate. Persistence is not shown here, so T1547.001 is not part of this answer. Only the deconfliction process, not your guess, can say it is an authorised test.",
     "how": {
      "work": "At work, an L1 analyst does this when a second alert arrives looking just like one already judged: it still gets its own investigation, row by row, on its own host.",
      "job": "Run the loop on alert D and record a verdict, an escalation decision and the techniques you can show.",
@@ -787,6 +848,50 @@
       },
       "yes": "The title says a remote scriptlet, but the command line holds a local file path, regsvr32 made no connection, and the parent is an installer under a change ticket. What the alert says happened did not happen.",
       "no": "Compare the alert's title with the command line and the network field. Does the record show what the title claims?"
+     }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "09:57:00",
+     "to": "09:59:15",
+     "marks": {
+      "label": "BLR-FIN-173",
+      "solidMeans": "PowerShell and what it did",
+      "hollowMeans": "The email and the document",
+      "items": [
+       {
+        "at": "09:57:12",
+        "label": "Attachment saved",
+        "note": "from webmail",
+        "hollow": true
+       },
+       {
+        "at": "09:57:48",
+        "label": "Word opens it",
+        "hollow": true
+       },
+       {
+        "at": "09:58:30",
+        "label": "PowerShell starts",
+        "note": "hidden, encoded"
+       },
+       {
+        "at": "09:58:34",
+        "label": "PowerShell connects out",
+        "note": "203.0.113.58:443"
+       },
+       {
+        "at": "09:58:52",
+        "label": "whoami.exe",
+        "note": "/all"
+       },
+       {
+        "at": "09:59:07",
+        "label": "nltest.exe",
+        "note": "/domain_trusts"
+       }
+      ]
      }
     }
    },
@@ -847,7 +952,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-FIN-114, 09:10-09:14 UTC",
+      "title": "Sysmon, BLR-FIN-114, 09:10-09:14 UTC",
       "h": [
        "Time",
        "Event",
@@ -858,13 +963,13 @@
        [
         "09:11:03",
         "11 file create",
-        "OUTLOOK.EXE (PID 5240)",
-        "C:\\Users\\a.reyes\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\Q4KZ2M7H\\Invoice_7731.docm"
+        "msedge.exe (PID 5240)",
+        "C:\\Users\\a.reyes\\Downloads\\Invoice_7731.docm"
        ],
        [
         "09:11:41",
         "1 process",
-        "WINWORD.EXE (PID 4180, parent 5240 OUTLOOK.EXE)",
+        "WINWORD.EXE (PID 4180, parent 5240 msedge.exe)",
         "WINWORD.EXE /n Invoice_7731.docm"
        ],
        [
@@ -1031,7 +1136,7 @@
        ],
        [
         "2",
-        "rundll32.exe opens TCP connections to 10.20.5.14 on port 9100"
+        "rundll32.exe opens TCP connections to 10.17.5.14 on port 9100"
        ],
        [
         "3",
@@ -1045,7 +1150,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-FIN-220, 08:00-09:30 UTC",
+      "title": "Sysmon, BLR-FIN-220, 08:00-09:30 UTC",
       "h": [
        "Time",
        "Event",
@@ -1075,14 +1180,14 @@
         "09:26:41",
         "3 network",
         "rundll32.exe (PID 3096)",
-        "TCP to 10.20.5.14:9100 (print server PS-01)"
+        "TCP to 10.17.5.14:9100 (print server PS-01)"
        ]
       ]
      }
     ],
     "opt": [
      "ax64.dll exports ServiceMain and runs when loaded by rundll32.exe",
-     "rundll32.exe opens TCP connections to 10.20.5.14 on port 9100",
+     "rundll32.exe opens TCP connections to 10.17.5.14 on port 9100",
      "ax64.dll was written to C:\\ProgramData\\AgentX during the last hour",
      "rundll32.exe creates a scheduled task named AgentXUpdate"
     ],
@@ -1090,7 +1195,7 @@
      0,
      1
     ],
-    "why": "Sysmon shows rundll32.exe loading ax64.dll with ServiceMain (09:26:40) and the connection to 10.20.5.14:9100 (09:26:41). No row shows the DLL being written and no row shows a scheduled task being created, so those two claims are not confirmed by the endpoint.",
+    "why": "Sysmon shows rundll32.exe loading ax64.dll with ServiceMain (09:26:40) and the connection to 10.17.5.14:9100 (09:26:41). No row shows the DLL being written and no row shows a scheduled task being created, so those two claims are not confirmed by the endpoint.",
     "how": {
      "work": "At work, an L1 analyst does this even for a file that looks harmless, because a tuning decision built on an unchecked sandbox report is built on someone else's word.",
      "job": "Tick each sandbox behaviour for the DLL that an endpoint row confirms.",
@@ -1194,7 +1299,7 @@
      {
       "type": "text",
       "title": "What the endpoint can see",
-      "md": "ESS-FIN-114's Sysmon setup records process creation, network connections, file creation and registry changes. It does not record file reads. The sandbox claim is that powershell.exe read the browser's saved-password database."
+      "md": "BLR-FIN-114's Sysmon setup records process creation, network connections, file creation and registry changes. It does not record file reads. The sandbox claim is that powershell.exe read the browser's saved-password database."
      }
     ],
     "opt": [
@@ -1285,9 +1390,9 @@
        "severity": "High",
        "time": "2026-08-04T09:58:30Z",
        "source": "EDR",
-       "host": "ESS-FIN-173",
+       "host": "BLR-FIN-173",
        "user": "t.navarro",
-       "tenant": "ess",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "powershell.exe (PID 7108)",
         "parent": "WINWORD.EXE (PID 2964)",
@@ -1297,7 +1402,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-FIN-173, 09:56-10:00 UTC",
+      "title": "Sysmon, BLR-FIN-173, 09:56-10:00 UTC",
       "h": [
        "Time",
        "Event",
@@ -1308,13 +1413,13 @@
        [
         "09:57:12",
         "11 file create",
-        "OUTLOOK.EXE (PID 4472)",
-        "C:\\Users\\t.navarro\\AppData\\Local\\Microsoft\\Windows\\INetCache\\Content.Outlook\\L8R3W0PD\\Budget_Q3_review.docm"
+        "msedge.exe (PID 4472)",
+        "C:\\Users\\t.navarro\\Downloads\\Budget_Q3_review.docm"
        ],
        [
         "09:57:48",
         "1 process",
-        "WINWORD.EXE (PID 2964, parent 4472 OUTLOOK.EXE)",
+        "WINWORD.EXE (PID 2964, parent 4472 msedge.exe)",
         "WINWORD.EXE /n Budget_Q3_review.docm"
        ],
        [
@@ -1351,7 +1456,7 @@
     ],
     "must": [
      [
-      "ESS-FIN-173"
+      "BLR-FIN-173"
      ],
      [
       "true positive",
@@ -1381,7 +1486,7 @@
       "engagement calendar"
      ]
     ],
-    "model": "Escalation: true positive, high confidence. Host ESS-FIN-173, user t.navarro. At 09:57 Budget_Q3_review.docm was opened from an Outlook attachment in WINWORD.EXE (PID 2964). At 09:58:30 Word spawned powershell.exe with a hidden encoded command (-nop -w hidden -enc), which connected out to 203.0.113.58:443 and then ran whoami /all and nltest /domain_trusts. The same pattern appeared on ESS-FIN-114 earlier today and is seen on 2 of 230 hosts. Ask: isolate ESS-FIN-173 and preserve its memory and the document. IR lead, please run deconfliction against the engagement calendar; until you say otherwise this is treated as a real intrusion.",
+    "model": "Escalation: true positive, high confidence. Host BLR-FIN-173, user t.navarro. At 09:57 Budget_Q3_review.docm was downloaded from an email in webmail and opened in WINWORD.EXE (PID 2964). At 09:58:30 Word spawned powershell.exe with a hidden encoded command (-nop -w hidden -enc), which connected out to 203.0.113.58:443 and then ran whoami /all and nltest /domain_trusts. The same pattern appeared on BLR-FIN-114 earlier today and is seen on 2 of 230 hosts. Ask: isolate BLR-FIN-173 and preserve its memory and the document. IR lead, please run deconfliction against the engagement calendar; until you say otherwise this is treated as a real intrusion.",
     "how": {
      "work": "At work, an L1 analyst does this every time a real-looking alert must go up: writes a ticket the IR lead can act on without asking a single question back.",
      "job": "Write the escalation ticket for alert D: your verdict, the facts in time order, what you ask for on the host and what the IR lead should check.",
@@ -1477,9 +1582,9 @@
        "severity": "Medium",
        "time": "2026-08-04T09:26:40Z",
        "source": "EDR",
-       "host": "ESS-FIN-220",
+       "host": "BLR-FIN-220",
        "user": "SYSTEM",
-       "tenant": "ess",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "rundll32.exe (PID 3096)",
         "parent": "AgentXSvc.exe (PID 2412)",
@@ -1489,7 +1594,7 @@
      },
      {
       "type": "table",
-      "title": "Sysmon, ESS-FIN-220, 08:00-09:30 UTC",
+      "title": "Sysmon, BLR-FIN-220, 08:00-09:30 UTC",
       "h": [
        "Time",
        "Event",
@@ -1519,14 +1624,14 @@
         "09:26:41",
         "3 network",
         "rundll32.exe (PID 3096)",
-        "TCP to 10.20.5.14:9100 (print server PS-01)"
+        "TCP to 10.17.5.14:9100 (print server PS-01)"
        ]
       ]
      },
      {
       "type": "text",
-      "title": "Context for ESS-FIN-220",
-      "md": "Finance workstation. The same parent-child chain (AgentXSvc.exe then rundll32.exe loading ax64.dll) is recorded on 212 of 230 finance hosts and was first seen 14 months ago. The asset database lists no package called AgentX on any host; it does list \"PrintFlow 5.1 (print management)\" installed under Program Files. Netflow 09:26-09:40: rundll32.exe on this host spoke only to 10.20.5.14. No external connections."
+      "title": "Context for BLR-FIN-220",
+      "md": "Finance workstation. The same parent-child chain (AgentXSvc.exe then rundll32.exe loading ax64.dll) is recorded on 212 of 230 office workstations and was first seen 14 months ago. The asset database lists no package called AgentX on any host; it does list \"PrintFlow 5.1 (print management)\" installed under Program Files. Netflow 09:26-09:40: rundll32.exe on this host spoke only to 10.17.5.14. No external connections."
      },
      {
       "type": "text",
@@ -1643,7 +1748,7 @@
  },
  "task": {
   "title": "Triage four execution alerts that share one shape",
-  "obj": "Four execution alerts from the ESS tenant each have a verdict built on ancestry, context and rarity, two sandbox reports are checked against the endpoint, and one escalation ticket and one tuning note are written.",
+  "obj": "Four execution alerts from the ESSG tenant each have a verdict built on ancestry, context and rarity, two sandbox reports are checked against the endpoint, and one escalation ticket and one tuning note are written.",
   "owner": "Shift Lead",
   "hrs": 1.5,
   "skill": "Triaging execution alerts by process ancestry, context and rarity, and corroborating sandbox reports in endpoint telemetry.",
@@ -1715,7 +1820,7 @@
   }
  },
  "written": [
-  "Alerts A to D for Lab 1.7: the chapter names the four alerts and their shapes but supplies no data. Hosts for A and D (ESS-FIN-114, ESS-FIN-173), users, PIDs, times and file names written for the platform; B uses ESS-FIN-220, AgentX and the 212/230 baseline from the worked example; C is a developer repo script as in the cold open. Addresses are documentation ranges, domains are .example.",
+  "Alerts A to D for Lab 1.7: the chapter names the four alerts and their shapes but supplies no data. Hosts for A and D (BLR-FIN-114, BLR-FIN-173), users, PIDs, times and file names written for the platform; B uses BLR-FIN-220, AgentX and the 212/230 baseline from the worked example; C is a developer repo script as in the cold open. Addresses are documentation ranges, domains are .example.",
   "Sandbox reports for the payloads of A and B (the chapter says reports exist for two payloads but does not supply them): four claims each, three confirmed by the Sysmon tables and one not. The 3/10 score on A follows the failure-mode note about low scores hiding credential-store access.",
   "Task 2 (two corroborated claims and one you could not corroborate) became two tick-the-confirmed-claims steps and one pick on what an unconfirmed claim means, since the platform cannot check free text against telemetry.",
   "Task 3 (deconfliction): the mentor cannot play the deconfliction contact here, so D is a write step on the escalation ticket with the process printed in the data. D carries no sign that it is a test; the answer is a normal true-positive escalation.",
@@ -1726,8 +1831,10 @@
   "22 Dec 2026, step guides batch 4, round 1 verifier fixes: practice items rebuilt for steps 1, 2, 7, 8 and 9, steps 3 and 4 restated with the facts in q, step 4 example without a technique pairing. No question, option, key or points changed.",
   "22 Dec 2026, step guides batch 4, round 2 verifier fixes: step 1 example is no longer a backup agent and its practice is a signed scanner run under a change record (a different tool, parent and shape); step 2 practice is a signed remote-management tool with no record, and its second reading card has points; step 6 practice's unconfirmed claim is code placed in another process; step 7 practice asks which sandbox rows to quote first; step 8 example shows the ticket's layout with labels only and the practice's wrong options match the right one in length; step 9 practice judges a replay result and its reading card names the section only. No question, option, key or points changed.",
   "23 Dec 2026, specialist review and guide pass on V1-C07. Sysmon registry row now shows the key as HKU\\<SID>\\... (steps 1 and 5), and the context for alerts A and D says the document was first seen when it was opened from Outlook; the step 1 explanation and the step 8 model answer no longer say it arrived by email. Guide: one neutral phrase ('how common or how rare') on the four alert steps, the step 2 reading card names the section only, step 5 example and practice moved to a build tool on different claims, step 6 and 7 cards no longer name the field or the gap that settles the answer, the check lines and a where card on steps 8 and 9 no longer list what is looked for. No question, option, key, points or step order changed; step 5 and 6 practice items only.",
-  "23 Dec 2026, repair round on V1-C07 after a fresh read. Reading: the cold open no longer names the four verdicts, the worked example is now a different alert (certutil under an unsigned certificate monitor on ESS-IT-007, with its own counts, arguments and tuning note, and no wording about the lab's rundll32 case), the garbled asset-database phrase is gone, and the closing line that listed the four verdicts is replaced by one sentence on the method. Step 4: the technique list now includes T1033 System Owner/User Discovery and T1482 Domain Trust Discovery and the key ticks both with T1059.001 and T1204.002 (the whoami and nltest rows show them). Step 6: the sandbox claim about the DLL having no signature is replaced by a claim that the DLL was written to C:\\ProgramData\\AgentX in the last hour, so the unconfirmed claims are now two (a file write and a scheduled task) and the key is the first two options; the hint no longer points at the Detail column, and the practice is now two confirmed claims and two unconfirmed ones (an injection and a file delete). Practices: step 7's wrong options now carry times and scores and are as long as the right one; step 9's near-miss option has its own numbers (1,780 of 1,812 over six months) and the other wrong options match the right one for length. Step 5 still has one unconfirmed claim (the saved-password read) because step 7 depends on it.",
+  "23 Dec 2026, repair round on V1-C07 after a fresh read. Reading: the cold open no longer names the four verdicts, the worked example is now a different alert (certutil under an unsigned certificate monitor on BLR-IT-007, with its own counts, arguments and tuning note, and no wording about the lab's rundll32 case), the garbled asset-database phrase is gone, and the closing line that listed the four verdicts is replaced by one sentence on the method. Step 4: the technique list now includes T1033 System Owner/User Discovery and T1482 Domain Trust Discovery and the key ticks both with T1059.001 and T1204.002 (the whoami and nltest rows show them). Step 6: the sandbox claim about the DLL having no signature is replaced by a claim that the DLL was written to C:\\ProgramData\\AgentX in the last hour, so the unconfirmed claims are now two (a file write and a scheduled task) and the key is the first two options; the hint no longer points at the Detail column, and the practice is now two confirmed claims and two unconfirmed ones (an injection and a file delete). Practices: step 7's wrong options now carry times and scores and are as long as the right one; step 9's near-miss option has its own numbers (1,780 of 1,812 over six months) and the other wrong options match the right one for length. Step 5 still has one unconfirmed claim (the saved-password read) because step 7 depends on it.",
   "Added one reading paragraph on an AI threat or AI tool, for a SOC practitioner to check: written for the 24 December 2026 upgrade, not from the source chapter.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "24 Dec 2026, one of the learner's own two clients: the task is now written to be true for all three enterprise clients. The two macro documents are downloaded from webmail in the browser (msedge.exe, Downloads folder; same PIDs and times) and no longer saved by Outlook, because one client has no Microsoft 365; the 230 finance hosts are 230 office workstations; the tenant is written ESSG; the print server and the asset API moved to addresses inside the client's own plan (10.17.x). No question, option, key, points or step order changed. Names follow orgs/V1-C07.json.",
+  "Review fixes, 24 Dec 2026: hosts take the head office site code (BLR-, were ESS-), as in every other task at this client."
  ]
 }

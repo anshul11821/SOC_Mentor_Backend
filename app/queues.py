@@ -1,6 +1,6 @@
 """SOC 101 alert triage queues: two graded practice queues (TQ1, TQ2), the capstone shift (CAP) and the L1 triage exam (L1).
-TQ1 is the learner's own enterprise client and TQ2 their own education client (app/orgs.py, spec L); the capstone and
-the exam are the same sets for everyone.
+TQ1 is the learner's own enterprise client and TQ2 their own education client (app/orgs.py, spec L). The capstone is the
+enterprise client's too and the exam both clients', where the build gives a part `own` sets (docs/orgs/EXAM_ORGS_PLAN.md).
 
 The contract is docs/range/QUEUE_SPEC.md; this module follows app/checks.py and says only where a queue differs.
 Alerts and keys are built by scripts/build_queues.py into _seed/soc_queues.json (what a learner may be sent: no key in
@@ -14,8 +14,8 @@ certificate (programme.queue_needs, spec J4).
 Storage: no table of its own. One `results` row per attempt, kind 'soc_queue', key '<item>#<n>', created_at = start;
 score and passed are NULL until the last part is marked. detail = {"rules": 3, "sets": {"1": [set id]} (every attempt
 started since 24 Dec 2026 and practice ones since 23 Dec: the sets it was served, by part, read by _sets ever after), "draft": {"answers": {ref: [verdict,
-priority, cause]}, "note"}, "parts": {"1": {"at", "answers", "note"?, "points", "max", "right", "total", "hostile",
-"cause", "missed", ...}}, and once marked "at", "points", "max", "right", "total", "hostile", "cause", "missed",
+priority, cause]}, "note", "tickets"?}, "parts": {"1": {"at", "answers", "note"?, "points", "max", "right", "total", "hostile",
+"cause", "missed", "tickets"?, ...}}, and once marked "at", "points", "max", "right", "total", "hostile", "cause", "missed",
 "timed_out"?}. A stored `passed` is never worked out again: it stands as the rules of its attempt gave it.
 """
 
@@ -24,9 +24,10 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, FiniteFloat, TypeAdapter, ValidationError
 
 from app import checks, core, orgs, programme, soc
 from app.core import Db, current_user
@@ -95,10 +96,16 @@ def _choices(sets: list[str]) -> tuple[list[str], list[list[str]]]:
 def _yours(q: dict, mine: dict) -> dict:
     """The item as this learner has it (`mine` is orgs.mine). An item with a slot, a practice queue, is on the
     learner's own client: its title names the client, `client` says who that is and `next` is the set a new attempt is
-    served. Any other item is the same for everyone and comes back as it is."""
+    served. The capstone and the exam have no slot: each of their parts is given this learner's clients' versions as `now`
+    (from the part's `own`, one {client label: set id} for each set), and one client's item is named after it."""
     m = mine.get(q.get("slot"))
     if not m:
-        return q
+        yours = [x["tenant"] for x in mine.values()]
+        parts = [p | {"now": [next((o[t] for t in yours if t in o), s) for o, s in zip(p["own"], p.get("now") or p["sets"])]} if p.get("own") else p for p in q["parts"]]
+        if parts == q["parts"]:
+            return q
+        names = {public()["sets"][s]["client"]["name"] for p in parts for s in p["now"]}
+        return q | {"parts": parts, "plain": q["title"]} | ({"title": f"{q['title']} at {names.pop()}"} if len(names) == 1 else {})
     client = public()["sets"][m["set"]]["client"]
     return q | {"title": f"{q['title']}: {client['name']}", "client": {f: client[f] for f in ("name", "tenant", "industry")}, "next": [m["set"]]}
 
@@ -106,8 +113,8 @@ def _yours(q: dict, mine: dict) -> dict:
 def _sets(q: dict, n: int, a: dict | None) -> list[str]:
     """The set ids of part n. For attempt `a`: what its row recorded when it started (detail.sets), else the item's
     own list, which is every attempt stored before 23 Dec 2026 (so TQ1 or TQ2, the set it was made on), the capstone
-    and the exam. For None, the next attempt: the current set of the learner's client, else the part's current edition
-    (`now`, build_queues.EDITIONS), else the item's own list."""
+    and the exam. For None, the next attempt: the current set of the learner's client, else the part's `now` (the client's
+    version by _yours, or the current edition by build_queues.EDITIONS), else the item's own list."""
     part = q["parts"][n - 1]
     if a is None:
         return q.get("next") or part.get("now") or part["sets"]
@@ -225,14 +232,18 @@ def _timed(q: dict, a: dict | None = None) -> dict:
 
 
 def _pct(a: int, b: int) -> int:
-    return round(100 * a / b) if b else 0
+    return 100 * a // b if b else 0  # rounded down: a figure beside a threshold never reads as met when it is not
+
+
+assert _pct(10750, 13500) == 79 and _pct(4, 5) == 80
 
 
 def _mark_part(con: sqlite3.Connection, uid: int, q: dict, a: dict, answers: dict, note: str, at: float, timed_out: bool = False) -> bool:
     """Marks the open part of attempt `a` and, when it was the last, the attempt. False: see checks.save."""
     d = a["detail"]
     n = len(d.get("parts", {})) + 1
-    d.setdefault("parts", {})[str(n)] = mark(q["parts"][n - 1], _sets(q, n, a), answers, note) | {"at": at}
+    tickets = (d.get("draft") or {}).get("tickets")  # the learner's own writing: kept with the part, never marked
+    d.setdefault("parts", {})[str(n)] = mark(q["parts"][n - 1], _sets(q, n, a), answers, note) | {"at": at} | ({"tickets": tickets} if tickets else {})
     d["draft"] = {}
     if n == len(q["parts"]):
         ps = list(d["parts"].values())
@@ -254,6 +265,20 @@ def _expire(con: sqlite3.Connection, uid: int, q: dict, atts: list[dict], now: f
             _mark_part(con, uid, q, a, (a["detail"].get("draft") or {}).get("answers", {}), "", a["started_at"] + m * 60, timed_out=True)
 
 
+def _bring_home(q: dict, atts: list[dict], yours: dict) -> None:
+    """An open attempt started before its learner had their own clients, with nothing decided, written or submitted, is
+    moved to the learner's own sets: they work for two organisations and no other. One with work in it, and a timed
+    sitting, stay on the sets they were served. In memory: the first draft or submit stores it with the attempt."""
+    tenants = {m["tenant"] for m in yours.values()}
+    for a in atts:
+        d = a["detail"]
+        work = d.get("draft") or {}
+        if not tenants or a["score"] is not None or q["kind"] == "exam" or d.get("parts") or work.get("note") or work.get("tickets") or any(any(x) for x in (work.get("answers") or {}).values()):
+            continue
+        if any(public()["sets"][s]["client"]["tenant"] not in tenants for p in q["parts"] for s in _sets(q, p["n"], a)):
+            d["sets"] = {str(p["n"]): _sets(q, p["n"], None) for p in q["parts"]}
+
+
 # ── What a learner is sent ───────────────────────────────────────────────────────────────────────────────────────────
 
 def _open_part(a: dict) -> int:
@@ -268,8 +293,14 @@ def paper(q: dict, a: dict, now: float) -> dict:
     return checks._clock(_timed(q, a), a, now) | {
         "part": n, "parts_done": list(range(1, n)), "verdicts": verdicts, "priorities": list(PRIORITIES), "causes": causes,
         "note": {"min_words": NOTE["min_words"]} if part["note"] else None,
-        "sets": [{"id": sid, "client": p["sets"][sid]["client"], "alerts": p["sets"][sid]["alerts"]} for sid in _sets(q, n, a)],
-        "draft": {"answers": draft.get("answers", {}), "note": draft.get("note", "")}}
+        "sets": [_shown(p, sid) for sid in _sets(q, n, a)],
+        "earlier": [_shown(p, sid) for m in range(1, n) for sid in _sets(q, m, a)],  # the days already submitted: a SIEM keeps yesterday
+        "draft": {"answers": draft.get("answers", {}), "note": draft.get("note", ""), "tickets": draft.get("tickets", {})}}
+
+
+def _shown(p: dict, sid: str) -> dict:
+    """A set as a learner is sent it, from the public file."""
+    return {"id": sid, "client": p["sets"][sid]["client"], "alerts": p["sets"][sid]["alerts"]}
 
 
 def summary(q: dict, atts: list[dict], closed: str | None, now: float) -> dict:
@@ -278,13 +309,15 @@ def summary(q: dict, atts: list[dict], closed: str | None, now: float) -> dict:
     marked = [a for a in atts if a["score"] is not None]
     live = next((a for a in atts if a["score"] is None), None)
     acc = lambda a: _pct(a["detail"]["right"], a["detail"]["total"])  # noqa: E731
+    # A sitting in progress on sets that are not this client's (started before they had their own) is not named after the client.
+    title = q["plain"] if "plain" in q and live and _sets(q, 1, live) != _sets(q, 1, None) else q["title"]
     # Rounded down, not to the nearest: a figure shown beside a threshold must never read as met when it is not.
     part = lambda a, f: 100 * a["detail"][f] // (a["detail"]["total"] or 1) if f in a["detail"] else None  # noqa: E731  (None: marked before RULES 2)
     # Best kept: a passed attempt before one that is not, then the highest score (capstone), share right on hostile or
     # not (exam, verdict accuracy where an older sitting has no such count) or verdict accuracy (practice), then the earliest.
     fig = lambda a: a["score"] if q["kind"] == "capstone" else (part(a, "hostile") if q["kind"] == "exam" else None) or acc(a)  # noqa: E731
     best = max(marked, key=lambda a: (bool(a["passed"]), fig(a), -a["n"]), default=None)
-    return {"id": q["id"], "kind": q["kind"], "title": q["title"], "client": q.get("client"), "week": q["week"], "tier": q["tier"],
+    return {"id": q["id"], "kind": q["kind"], "title": title, "client": q.get("client"), "week": q["week"], "tier": q["tier"],
             "alerts": sum(len(public()["sets"][s]["alerts"]) for p in q["parts"] for s in _sets(q, p["n"], None)), "parts": len(q["parts"]),
             "minutes": _timed(q, live)["minutes"], "attempts_allowed": q["attempts"], "attempts_used": len(marked),
             "attempts_left": max(0, q["attempts"] - len(atts)) if q["attempts"] else None, "pass_rule": PASS_RULE[q["kind"]],
@@ -334,6 +367,7 @@ def overview(con: sqlite3.Connection, user: dict, r: dict | None = None) -> dict
     for qid in p["order"]:
         q, atts = _yours(p["items"][qid], yours), mine.get(qid, [])
         _expire(con, user["id"], q, atts, now)
+        _bring_home(q, atts, yours)
         out.append(summary(q, atts, _why_closed(q, user, r, atts), now))
     return {"queues": out, "combined": combined(mine)}
 
@@ -414,7 +448,7 @@ def review(q: dict, atts: list[dict], a: dict) -> dict:
         rekeyed = _points_now(r, sids, ks) != r["points"] - (r.get("note_points") or 0)
         parts.append({"n": part["n"], "title": part["title"], "at": r["at"], "rekeyed": rekeyed, "score": _pct(r["points"], r["max"]), "accuracy": _pct(r["right"], r["total"]),
                       "right": r["right"], "total": r["total"], "missed": None if held else r["missed"], "missed_count": len(r["missed"]),
-                      "note": note, "sets": sets})
+                      "note": note, "sets": sets, "tickets": r.get("tickets", {})})  # their own writing, so shown while held too
     done = a["score"] is not None
     # The capstone's one attack, day by day. None while the answers are held, and on any other item.
     days = [] if held or q["kind"] != "capstone" else [(x["n"], _sets(q, x["n"], a)[0]) for x in parts]
@@ -435,9 +469,11 @@ def review(q: dict, atts: list[dict], a: dict) -> dict:
 
 def _mine(qid: str, user: dict, con: sqlite3.Connection) -> tuple[dict, list[dict], str | None, float]:
     """(the item as the caller has it, their attempts with a run-out sitting marked, why it is closed or None, now)."""
-    q, now = _yours(_item(qid), orgs.mine(con, user["id"], public())), time.time()
+    yours = orgs.mine(con, user["id"], public())
+    q, now = _yours(_item(qid), yours), time.time()
     atts = checks._all(con, user["id"], KIND).get(qid, [])
     _expire(con, user["id"], q, atts, now)
+    _bring_home(q, atts, yours)
     return q, atts, _why_closed(q, user, programme.rows(con, user["id"]), atts), now
 
 
@@ -493,11 +529,43 @@ class AnswerIn(BaseModel):
     cause: str | None = Field(None, max_length=40)
 
 
+class EntryIn(BaseModel):
+    at: FiniteFloat | int  # epoch ms
+    kind: Literal["note", "client", "reply", "evidence"]
+    text: str = Field(max_length=2000)
+    field: str | None = Field(None, max_length=200)
+    from_: str | None = Field(None, alias="from", max_length=20)
+
+
+class TicketIn(BaseModel):
+    opened: FiniteFloat | int
+    state: Literal["open", "waiting", "escalated", "closed"]
+    entries: list[EntryIn] = Field(max_length=60)
+
+
+TICKETS = TypeAdapter(dict[str, TicketIn])
+MAX_TICKETS = 200_000  # bytes, all the tickets of a part together
+BAD_TICKETS = "A ticket could not be saved: it is not for an alert in this part, or something in it is not allowed or is too long."
+
+
+def _tickets(raw: object, refs: set[str]) -> dict:
+    """The body's tickets as they are stored, or the 422."""
+    try:
+        got = TICKETS.validate_python(raw)
+        out = TICKETS.dump_python(got, by_alias=True, exclude_none=True)
+        if set(out) <= refs and len(json.dumps(out, ensure_ascii=False).encode()) <= MAX_TICKETS:  # encode() refuses half a character
+            return out
+    except (ValidationError, UnicodeEncodeError):
+        pass
+    raise HTTPException(status_code=422, detail=BAD_TICKETS)
+
+
 class PartIn(BaseModel):
     attempt: int = Field(ge=1)
     part: int = Field(ge=1)
     answers: list[AnswerIn] = Field(max_length=200)  # the whole open part; an alert left out is undecided
     note: str = Field("", max_length=soc.MAX_TEXT)
+    tickets: object = None  # checked by _tickets, for one plain sentence; None keeps what is stored
 
 
 def _part(qid: str, body: PartIn, user: dict, con: sqlite3.Connection) -> tuple[dict, list[dict], dict, dict, float]:
@@ -517,17 +585,20 @@ def _part(qid: str, body: PartIn, user: dict, con: sqlite3.Connection) -> tuple[
                 or x.cause not in (None, *(k for k, _ in causes)):
             raise HTTPException(status_code=422, detail="An answer is not in this queue.")
         answers[x.ref] = [x.verdict, x.priority, x.cause]
+    if body.tickets is not None:  # into the draft as read: the draft save keeps it there, a submit marks it into the part
+        a["detail"].setdefault("draft", {})["tickets"] = _tickets(body.tickets, refs)
     return q, atts, a, answers, now
 
 
 @router.post("/me/queues/{qid}/draft")
 def post_draft(qid: str, body: PartIn, user: dict = Depends(current_user), con: sqlite3.Connection = Db) -> dict:
-    """Replaces the stored draft of the open part with what is sent. The server holds the copy: a reload, another
+    """Replaces the stored draft of the open part with what is sent (tickets left out stay). The server holds the copy: a reload, another
     device or a clock that runs out all read it."""
     core.hit(f"queue_draft:{user['id']}", 600, 3600)
     for _ in range(TRIES):  # read again when another request wrote first: _part then refuses if that was the submit
         q, _, a, answers, now = _part(qid, body, user, con)
-        a["detail"]["draft"] = {"answers": answers, "note": body.note}
+        kept = {k: v for k, v in (a["detail"].get("draft") or {}).items() if k == "tickets"}
+        a["detail"]["draft"] = {"answers": answers, "note": body.note} | kept
         if checks.save(con, user["id"], KIND, f"{qid}#{a['n']}", a):
             return {"saved_at": now, "seconds_left": checks._clock(_timed(q, a), a, now)["seconds_left"]}
     raise HTTPException(status_code=503, detail=BUSY)

@@ -1,0 +1,67 @@
+{
+ "role": "AB",
+ "native": "cloudtech-solutions-enterprise|metropolitan-research-university",
+ "terms": {
+  "CloudTech Solutions Enterprise": {
+   "enterprise-shared-services-group": "Enterprise Shared Services Group",
+   "american-media-networks-corp": "American Media Networks Corp"
+  },
+  "cloudtech-solutions-enterprise": {
+   "enterprise-shared-services-group": "enterprise-shared-services-group",
+   "american-media-networks-corp": "american-media-networks-corp"
+  },
+  "CloudTech": {
+   "enterprise-shared-services-group": "ESSG",
+   "american-media-networks-corp": "American Media"
+  },
+  "BER-HR-0212": {
+   "enterprise-shared-services-group": "PRG-HR-0212",
+   "american-media-networks-corp": "BUD-HR-0212"
+  },
+  "BER-FIN-0390": {
+   "enterprise-shared-services-group": "PRG-FIN-0390",
+   "american-media-networks-corp": "BUD-FIN-0390"
+  },
+  "BER-FS-02": {
+   "enterprise-shared-services-group": "PRG-FS-02",
+   "american-media-networks-corp": "BUD-FS-02"
+  },
+  "BER-FS-05": {
+   "enterprise-shared-services-group": "PRG-FS-05",
+   "american-media-networks-corp": "BUD-FS-05"
+  },
+  "BER-BKP-01": {
+   "enterprise-shared-services-group": "PRG-BKP-01",
+   "american-media-networks-corp": "BUD-BKP-01"
+  },
+  "BER-BKP-03": {
+   "enterprise-shared-services-group": "PRG-BKP-03",
+   "american-media-networks-corp": "BUD-BKP-03"
+  },
+  "BER-BKP-07": {
+   "enterprise-shared-services-group": "PRG-BKP-07",
+   "american-media-networks-corp": "BUD-BKP-07"
+  },
+  "Metropolitan Research University": {
+   "learntech-educational-solutions": "LearnTech Educational Solutions"
+  },
+  "Metropolitan": {
+   "learntech-educational-solutions": "LearnTech"
+  }
+ },
+ "was": {
+  "client-a": "cloudtech-solutions-enterprise",
+  "Client A": "CloudTech",
+  "Client B": "Metropolitan",
+  "HR-WS-0212": "BER-HR-0212",
+  "FIN-WS-0390": "BER-FIN-0390",
+  "FS-02": "BER-FS-02",
+  "FS-05": "BER-FS-05",
+  "BKP-01": "BER-BKP-01",
+  "BKP-03": "BER-BKP-03",
+  "BKP-07": "BER-BKP-07"
+ },
+ "written": [
+  "Term map for T14.2 (Surviving the Floor), a task worked across both of the learner's clients: each client's name (long and short), the enterprise client's tenant label and its seven named hosts, each with a written form for the other clients of the same slot. Hosts keep the chapter's role and number; at Enterprise Shared Services Group they are at the Prague office (PRG), as in T6.1, because its hours are Berlin's and a 01:00 UTC backup and a 02:11 UTC alert are then still night there. The education client has no host in the task. `was` holds the names used before 24 December 2026 (Client A, client-a, Client B and the hosts with no site code). BKP-02, 04, 05 and 06 have no entry: the task never named them, so an old answer that lists them stays as typed."
+ ]
+}

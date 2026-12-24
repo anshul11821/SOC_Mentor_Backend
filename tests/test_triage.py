@@ -13,7 +13,7 @@ import pytest
 from test_api import account, c, pass_lab, raw, settings  # noqa: I001  (sets the temp database before the app loads)
 
 import build_queues
-from app import checks, queues
+from app import checks, main, queues
 
 CAUSE = {"TP": "hostile", "BTP": "business_normal", "FP": "broken_rule"}
 
@@ -98,9 +98,9 @@ def test_a_learner_receives_exactly_these_keys_and_never_the_answer_key():
     assert (c.get("/me", headers=h).json()["clients"], c.get("/me", headers=h).json()["drawn"]) == ([], False)
     first = c.post("/me/queues/CAP/start", headers=h)
     paper = first.json()["paper"]
-    assert set(paper) == {"attempt", "part", "parts_done", "started_at", "ends_at", "seconds_left", "verdicts", "priorities", "causes", "note", "sets", "draft"}
+    assert set(paper) == {"attempt", "part", "parts_done", "started_at", "ends_at", "seconds_left", "verdicts", "priorities", "causes", "note", "sets", "earlier", "draft"}
     assert paper["verdicts"] == ["TP", "BTP", "FP"] and paper["priorities"] == ["P1", "P2", "P3", "P4"] and len(paper["causes"]) == 10
-    assert (paper["part"], paper["parts_done"], paper["note"], paper["draft"]) == (1, [], {"min_words": 40}, {"answers": {}, "note": ""})
+    assert (paper["part"], paper["parts_done"], paper["note"], paper["draft"]) == (1, [], {"min_words": 40}, {"answers": {}, "note": "", "tickets": {}})
     # The open day only, each alert as its reference and the Wazuh alert unchanged: nothing else.
     assert [set(s) for s in paper["sets"]] == [{"id", "client", "alerts"}] and paper["sets"][0]["id"] == "CAP1"
     assert all(set(x) == {"ref", "alert"} for x in paper["sets"][0]["alerts"])
@@ -199,7 +199,7 @@ def test_the_forty_decisions_are_counted_together_from_the_best_attempt_of_each(
     send(h, p := start(h), sheet(p, but={"TQ1-01": ["BTP", "P1", "hostile"]}))  # 3 of 4, the true positive missed
     assert c.get("/me/queues", headers=h).json()["combined"] is None  # TQ2 not sat yet
     send(h, p := start(h, "TQ2"), sheet(p), "TQ2")
-    assert c.get("/me/queues", headers=h).json()["combined"] == {"decisions": 8, "right": 7, "accuracy": 88, "passed": True, "tps": 2, "tps_found": 1}
+    assert c.get("/me/queues", headers=h).json()["combined"] == {"decisions": 8, "right": 7, "accuracy": 87, "passed": True, "tps": 2, "tps_found": 1}
     send(h, p := start(h), sheet(p))
     assert c.get("/me/record", headers=h).json()["combined"] | {"accuracy": 0} == {"decisions": 8, "right": 8, "accuracy": 0, "passed": True, "tps": 2, "tps_found": 2}
 
@@ -226,14 +226,91 @@ def test_the_draft_round_trips():
     p = start(h)
     part = [{"ref": "TQ1-01", "verdict": "TP", "priority": None, "cause": None}, {"ref": "TQ1-03", "verdict": "BTP", "priority": "P4", "cause": "business_normal"}]
     assert send(h, p, part, to="draft").status_code == 200
-    want = {"answers": {"TQ1-01": ["TP", None, None], "TQ1-03": ["BTP", "P4", "business_normal"]}, "note": ""}
+    want = {"answers": {"TQ1-01": ["TP", None, None], "TQ1-03": ["BTP", "P4", "business_normal"]}, "note": "", "tickets": {}}
     # A reload, and starting again, give the same sitting with what was saved.
     assert c.get("/me/queues/TQ1", headers=h).json()["paper"]["draft"] == want == start(h)["draft"]
     # A save replaces the draft whole; a submit marks from its body, not from the draft, and empties the draft.
     send(h, p, part[:1], to="draft")
     assert start(h)["draft"]["answers"] == {"TQ1-01": ["TP", None, None]}
     assert send(h, p, sheet(p)).json()["review"]["score"] == 100
-    assert start(h)["draft"] == {"answers": {}, "note": ""}
+    assert start(h)["draft"] == {"answers": {}, "note": "", "tickets": {}}
+
+
+# ── Tickets (docs/upgrade/TOOLS_SPEC.md section 3): kept with the attempt, never marked ──
+
+def ticket(text: str = "seen", state: str = "open", **entry) -> dict:
+    return {"opened": 1800000000000, "state": state, "entries": [{"at": 1800000000001, "kind": "note", "text": text} | entry]}
+
+
+def filed(h: dict, paper: dict, answers: list, tickets, qid: str = "TQ1", note: str | None = None, to: str = "submit"):
+    body = {"attempt": paper["attempt"], "part": paper["part"], "answers": answers, "tickets": tickets} | ({"note": note} if note else {})
+    return c.post(f"/me/queues/{qid}/{to}", json=body, headers=h)
+
+
+def test_tickets_round_trip_are_kept_on_the_part_and_never_change_the_marks():
+    h, _ = account()
+    p = start(h)
+    mine = {"TQ1-01": ticket("203.0.113.58", "escalated", kind="evidence", field="data.srcip", **{"from": "TQ1-02"})}
+    assert filed(h, p, [], mine, to="draft").status_code == 200
+    assert start(h)["draft"]["tickets"] == mine and start(h)["earlier"] == []
+    assert send(h, p, [], to="draft").status_code == 200  # left out: the stored ones stay, though the draft is replaced
+    assert start(h)["draft"]["tickets"] == mine
+    with_them = send(h, p, sheet(p, but={"TQ1-02": ["TP", "P1", "hostile"]})).json()["review"]  # submit leaves them out too
+    assert with_them["parts"][0]["tickets"] == mine
+    assert c.get("/me/queues/TQ1/attempts/1", headers=h).json()["review"]["parts"][0]["tickets"] == mine
+    assert c.get("/me/export", headers=h).json()["queue_attempts"][0]["parts"]["1"]["tickets"] == mine
+    p = start(h)
+    without = send(h, p, sheet(p, but={"TQ1-02": ["TP", "P1", "hostile"]})).json()["review"]
+    assert without["parts"][0]["tickets"] == {}
+    same = ("score", "accuracy", "right", "total", "passed", "hostile", "cause", "missed", "conditions")
+    assert [with_them[f] for f in same] == [without[f] for f in same]
+    b, _ = account("Bo Other")
+    assert c.get("/me/queues/TQ1/attempts/1", headers=b).status_code == 404 and c.get("/me/queues/TQ1", headers=b).json()["paper"] is None
+    assert "203.0.113.58" not in c.get("/me/export", headers=b).text
+
+
+def test_a_ticket_outside_the_limits_is_refused_and_nothing_is_stored(monkeypatch):
+    monkeypatch.setattr(main, "MAX_BODY", 1_000_000)  # the app's own body cap (413) is lower than the tickets' 200 KB
+    h, _ = account()
+    p = start(h)
+    one = ticket()
+    big = {f"TQ1-0{n}": {"opened": 1, "state": "open", "entries": [{"at": 1, "kind": "note", "text": "x" * 2000}] * 30} for n in (1, 2, 3, 4)}
+    bad = [{"TQ2-01": one}, {"TQ1-01": one | {"state": "solved"}}, {"TQ1-01": ticket(kind="mail")}, {"TQ1-01": ticket("x" * 2001)},
+           {"TQ1-01": ticket(field="x" * 201)}, {"TQ1-01": ticket(**{"from": "x" * 21})}, {"TQ1-01": one | {"entries": one["entries"] * 61}}, big, []]
+    for tickets in bad:
+        for to in ("draft", "submit"):
+            r = filed(h, p, [], tickets, to=to)
+            assert r.status_code == 422 and r.json()["detail"] == queues.BAD_TICKETS, r.text[:300]
+    assert start(h)["draft"]["tickets"] == {} and c.get("/me/queues/TQ1", headers=h).json()["queue"]["attempts_used"] == 0
+    del big["TQ1-04"]  # 180 KB: inside the limit
+    assert filed(h, p, [], big, to="draft").status_code == 200
+
+
+def test_a_run_out_sitting_keeps_its_tickets():
+    h, email = account()
+    p = start(h, "L1")
+    mine = {"L1A-01": ticket()}
+    assert filed(h, p, [], mine, "L1", to="draft").status_code == 200
+    backdate(email, "L1#1", 60 + checks.GRACE_S + 1)
+    assert filed(h, p, [], {}, "L1").status_code == 409  # too late to change them
+    assert c.get("/me/queues/L1/attempts/1", headers=h).json()["review"]["parts"][0]["tickets"] == mine
+
+
+def test_the_capstone_sends_the_days_already_submitted_with_no_key_and_their_tickets_stay_on_their_day():
+    h, _ = account()
+    p = start(h, "CAP")
+    assert p["earlier"] == []
+    day1 = p["sets"]
+    mine = {"CAP1-01": ticket()}
+    r = filed(h, p, sheet(p), mine, "CAP", note=NOTE.format(ref="CAP1-01"))
+    assert r.json()["review"]["held"] and r.json()["review"]["parts"][0]["tickets"] == mine  # shown while the answers are held
+    got = c.get("/me/queues/CAP", headers=h)
+    p = got.json()["paper"]
+    assert p["earlier"] == day1 and p["draft"]["tickets"] == {}
+    assert '"k_' not in got.text and not [s for s in SECRETS if s in got.text]
+    assert filed(h, p, [], mine, "CAP", to="draft").status_code == 422  # day 1 is closed
+    send(h, p, sheet(p), "CAP", note=NOTE.format(ref="CAP2-02"))
+    assert [s["id"] for s in start(h, "CAP")["earlier"]] == ["CAP1", "CAP2"]
 
 
 # ── The L1 triage exam ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -386,7 +463,7 @@ def test_the_handover_note_check_accepts_a_good_note_and_rejects_an_empty_one():
     p = c.get("/me/queues/CAP", headers=h).json()["paper"]
     assert (p["part"], p["parts_done"], [s["id"] for s in p["sets"]]) == (2, [1], ["CAP2"])
     r = send(h, p, sheet(p), "CAP", note="word " * 45)
-    assert r.json()["review"]["parts"][1]["note"]["note_points"] == 0 and r.json()["review"]["parts"][1]["score"] == 38  # 300 of 800
+    assert r.json()["review"]["parts"][1]["note"]["note_points"] == 0 and r.json()["review"]["parts"][1]["score"] == 37  # 300 of 800, rounded down
     # Day 3: the right facts in under 40 words earn 0 too. The attempt is marked and not passed, so with attempts left the
     # score and the counts are shown and the key is not (rules 3, spec M).
     p = c.get("/me/queues/CAP", headers=h).json()["paper"]
@@ -484,12 +561,12 @@ def test_a_missed_high_severity_true_positive_fails_the_capstone_whatever_the_po
             r = send(h, p, sheet(p, but=but), "CAP", note=NOTE.format(ref=f"CAP{n}-0{n}"))
         return r.json()
 
-    # Day 2's true positive closed as benign, everything else right: 2,340 of 2,400 points (98%) and not passed.
+    # Day 2's true positive closed as benign, everything else right: 2,340 of 2,400 points (97.5%, shown as 97) and not passed.
     got = shift({"CAP2-02": ["BTP", "P1", "hostile"]})
-    assert (got["review"]["score"], got["review"]["missed_count"], got["review"]["passed"], got["review"]["pass_rule"]) == (98, 1, False, queues.PASS_RULE["capstone"])
+    assert (got["review"]["score"], got["review"]["missed_count"], got["review"]["passed"], got["review"]["pass_rule"]) == (97, 1, False, queues.PASS_RULE["capstone"])
     assert got["review"]["missed"] is None  # how many, not which: the retake is the same alerts
     assert got["review"]["conditions"] == [{"key": "points", "ok": True, "got": 2340, "of": 2400, "needs": 80}, {"key": "missed", "ok": False, "got": 1, "of": None, "needs": 0}]
-    assert (got["queue"]["best_score"], got["queue"]["passed"]) == (98, False)
+    assert (got["queue"]["best_score"], got["queue"]["passed"]) == (97, False)
     # Nothing missed and every priority wrong: 2,220 points (92%), a pass. The best kept is the pass, not the higher score.
     got = shift({r: [k["verdict"], "P3", k["cause"]] for s in ("CAP1", "CAP2", "CAP3") for r, k in SEEDS[s]["key"].items()})
     assert (got["review"]["score"], got["review"]["missed"], got["review"]["passed"]) == (92, [], True)

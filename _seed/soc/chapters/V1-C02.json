@@ -5,6 +5,7 @@
  "tier": "soc101",
  "week": 2,
  "title": "The Seven-Step Triage Loop",
+ "tenant": "Enterprise Shared Services Group",
  "source": "V1-C02-The-Seven-Step-Triage-Loop.md",
  "diagram": {
   "title": "The seven-step loop",
@@ -42,7 +43,7 @@
  "read": [
   {
    "h": "Cold open",
-   "md": "02:14. The queue has nineteen alerts. The one at the top is titled **\"Suspicious PowerShell Encoded Command\"**, severity High, on `FIN-WS-0447`, user `n.aldoseri`.\n\nYou have seen this title 200 times. Roughly 195 of them were the software deployment tool. The temptation, the one that ends careers quietly rather than loudly, is to close it as the deployment tool without looking, because you have been right about that 195 times.\n\nTonight it is not the deployment tool. Tonight the parent process is `winword.exe`.\n\nThe difference between the analyst who catches that and the analyst who doesn't is not knowledge. Both know that Word spawning PowerShell is bad. The difference is **process**: whether you have a loop that forces you to look at the parent process before you form a verdict, every single time, at 02:14, on the alert you think you already understand.\n\nThat loop is this chapter."
+   "md": "02:14. The queue has nineteen alerts. The one at the top is titled **\"Suspicious PowerShell Encoded Command\"**, severity High, on `PRG-FIN-0447`, user `n.aldoseri`.\n\nYou have seen this title 200 times. Roughly 195 of them were the software deployment tool. The temptation, the one that ends careers quietly rather than loudly, is to close it as the deployment tool without looking, because you have been right about that 195 times.\n\nTonight it is not the deployment tool. Tonight the parent process is `winword.exe`.\n\nThe difference between the analyst who catches that and the analyst who doesn't is not knowledge. Both know that Word spawning PowerShell is bad. The difference is **process**: whether you have a loop that forces you to look at the parent process before you form a verdict, every single time, at 02:14, on the alert you think you already understand.\n\nThat loop is this chapter."
   },
   {
    "h": "Why this matters",
@@ -54,19 +55,19 @@
   },
   {
    "h": "Step 1 · Scope, 60 seconds",
-   "md": "Before you interpret anything, enumerate. Write down, literally, the entities:\n\n```\nhost: FIN-WS-0447\nuser: n.aldoseri\nprocess: powershell.exe (PID 6612)\nparent: winword.exe (PID 4180)\nfile: Q3-Reconciliation.docm\nnetwork: none yet\ntenant: client-a (finance BU)\ntime: 2026-07-31T02:11:47Z (local 05:11 +03)\n```\n\nThree rules for this step:\n\n- **Do not interpret yet.** The moment you write \"malicious macro\" in the entity list, you have stopped investigating and started confirming.\n- **Timezones are a real source of wrong verdicts.** Record UTC and local. \"Off-hours activity\" means nothing until you know whose hours.\n- **In a multi-tenant SOC, the tenant is an entity.** The same behaviour is routine at one client and an incident at another.\n\n**Failure mode:** starting with the alert *title*. The title is a hypothesis written by someone who never saw this alert. Treat it as the least reliable field in the event."
+   "md": "Before you interpret anything, enumerate. Write down, literally, the entities:\n\n```\nhost: PRG-FIN-0447\nuser: n.aldoseri\nprocess: powershell.exe (PID 6612)\nparent: winword.exe (PID 4180)\nfile: Q3-Reconciliation.docm\nnetwork: none yet\ntenant: enterprise-shared-services-group (finance team, Prague)\ntime: 2026-07-31T02:11:47Z (local 04:11 +02)\n```\n\nThree rules for this step:\n\n- **Do not interpret yet.** The moment you write \"malicious macro\" in the entity list, you have stopped investigating and started confirming.\n- **Timezones are a real source of wrong verdicts.** Record UTC and local. \"Off-hours activity\" means nothing until you know whose hours.\n- **In a multi-tenant SOC, the tenant is an entity.** The same behaviour is routine at one client and an incident at another.\n\n**Failure mode:** starting with the alert *title*. The title is a hypothesis written by someone who never saw this alert. Treat it as the least reliable field in the event."
   },
   {
    "h": "Step 2 · Corroborate, 2 minutes",
-   "md": "One source is a claim. Two sources are evidence.\n\nThe alert came from the EDR. Go somewhere else and ask the same question. Did the endpoint's own process-creation log record it? Did the proxy see the outbound? Did the identity provider see anything from that user?\n\nSplunk (Sysmon EID 1, corroborating the EDR's claim):\n\n```spl\nindex=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational\n EventCode=1 host=FIN-WS-0447\n earliest=-30m@m latest=now\n| eval parent=coalesce(ParentImage,\"unknown\")\n| table _time, host, User, parent, ParentCommandLine, Image, CommandLine, ProcessId, ParentProcessId, Hashes\n| sort _time\n```\n\nMicrosoft Sentinel (same question, KQL):\n\n```kql\nDeviceProcessEvents\n| where TimeGenerated between (ago(30m) .. now())\n| where DeviceName == \"FIN-WS-0447\"\n| project TimeGenerated, DeviceName, AccountName,\n InitiatingProcessFileName, InitiatingProcessCommandLine,\n FileName, ProcessCommandLine, ProcessId, InitiatingProcessId, SHA256\n| order by TimeGenerated asc\n```\n\nElastic (ES|QL):\n\n```esql\nFROM logs-endpoint.events.process-*\n| WHERE host.name == \"FIN-WS-0447\" AND @timestamp > NOW() - 30 minutes\n| KEEP @timestamp, user.name, process.parent.name, process.parent.command_line,\n process.name, process.command_line, process.hash.sha256\n| SORT @timestamp ASC\n```\n\n**What corroboration failure looks like, and what it means:**\n\n| Result | Interpretation |\n|---|---|\n| Second source confirms | Proceed. Confidence up. |\n| Second source silent | Not exoneration. Ask *why*: agent not deployed? log source broken? retention gap? A silent source is often an incident of its own. |\n| Second source contradicts | Stop and resolve the contradiction before deciding. Usually a parsing or clock problem, occasionally the interesting thing. |\n\n**Failure mode:** treating \"I couldn't find it in the SIEM\" as \"it didn't happen.\" Nine times out of ten your search was wrong, the field name changed, or the source was never onboarded. T13.1 is entirely about this."
+   "md": "One source is a claim. Two sources are evidence.\n\nThe alert came from the EDR. Go somewhere else and ask the same question. Did the endpoint's own process-creation log record it? Did the proxy see the outbound? Did the identity provider see anything from that user?\n\nSplunk (Sysmon EID 1, corroborating the EDR's claim):\n\n```spl\nindex=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational\n EventCode=1 host=PRG-FIN-0447\n earliest=-30m@m latest=now\n| eval parent=coalesce(ParentImage,\"unknown\")\n| table _time, host, User, parent, ParentCommandLine, Image, CommandLine, ProcessId, ParentProcessId, Hashes\n| sort _time\n```\n\nMicrosoft Sentinel (same question, KQL):\n\n```kql\nDeviceProcessEvents\n| where TimeGenerated between (ago(30m) .. now())\n| where DeviceName == \"PRG-FIN-0447\"\n| project TimeGenerated, DeviceName, AccountName,\n InitiatingProcessFileName, InitiatingProcessCommandLine,\n FileName, ProcessCommandLine, ProcessId, InitiatingProcessId, SHA256\n| order by TimeGenerated asc\n```\n\nElastic (ES|QL):\n\n```esql\nFROM logs-endpoint.events.process-*\n| WHERE host.name == \"PRG-FIN-0447\" AND @timestamp > NOW() - 30 minutes\n| KEEP @timestamp, user.name, process.parent.name, process.parent.command_line,\n process.name, process.command_line, process.hash.sha256\n| SORT @timestamp ASC\n```\n\n**What corroboration failure looks like, and what it means:**\n\n| Result | Interpretation |\n|---|---|\n| Second source confirms | Proceed. Confidence up. |\n| Second source silent | Not exoneration. Ask *why*: agent not deployed? log source broken? retention gap? A silent source is often an incident of its own. |\n| Second source contradicts | Stop and resolve the contradiction before deciding. Usually a parsing or clock problem, occasionally the interesting thing. |\n\n**Failure mode:** treating \"I couldn't find it in the SIEM\" as \"it didn't happen.\" Nine times out of ten your search was wrong, the field name changed, or the source was never onboarded. T13.1 is entirely about this."
   },
   {
    "h": "Step 3 · Contextualise, 2 minutes",
-   "md": "Now ask whether this is normal *for this environment*. Three baselines, in order of usefulness:\n\n**Asset baseline**: has this host done this before?\n\n```spl\nindex=windows EventCode=1 host=FIN-WS-0447\n ParentImage=\"*\\\\winword.exe\" earliest=-90d@d latest=-30m@m\n| stats count, min(_time) as first_seen, max(_time) as last_seen by Image\n| convert ctime(first_seen) ctime(last_seen)\n```\n\n**Population baseline**: does *anyone* do this here?\n\n```spl\nindex=windows EventCode=1 ParentImage=\"*\\\\winword.exe\"\n Image IN (\"*\\\\powershell.exe\",\"*\\\\cmd.exe\",\"*\\\\wscript.exe\",\"*\\\\mshta.exe\")\n earliest=-30d@d\n| stats dc(host) as hosts, count by Image\n```\n\nIf the answer is `hosts=1`, you have a rare event, and rarity is the single most useful cheap signal in triage. If the answer is `hosts=340`, you have a business process someone forgot to document, and your finding is a tuning recommendation rather than an incident.\n\n**User baseline**: is this person's behaviour normal for them? Role, working hours, location, device.\n\n**The multi-tenant version of this step.** At an MSSP you cannot carry one baseline in your head. Client A's developers run encoded PowerShell hourly. Client B's finance department should never see it. Maintain per-tenant baseline notes and read them: this is the discipline covered in T14.1.\n\n**Failure mode:** substituting *your* intuition of normal for *this environment's* normal. Your intuition was formed at your last job."
+   "md": "Now ask whether this is normal *for this environment*. Three baselines, in order of usefulness:\n\n**Asset baseline**: has this host done this before?\n\n```spl\nindex=windows EventCode=1 host=PRG-FIN-0447\n ParentImage=\"*\\\\winword.exe\" earliest=-90d@d latest=-30m@m\n| stats count, min(_time) as first_seen, max(_time) as last_seen by Image\n| convert ctime(first_seen) ctime(last_seen)\n```\n\n**Population baseline**: does *anyone* do this here?\n\n```spl\nindex=windows EventCode=1 ParentImage=\"*\\\\winword.exe\"\n Image IN (\"*\\\\powershell.exe\",\"*\\\\cmd.exe\",\"*\\\\wscript.exe\",\"*\\\\mshta.exe\")\n earliest=-30d@d\n| stats dc(host) as hosts, count by Image\n```\n\nIf the answer is `hosts=1`, you have a rare event, and rarity is the single most useful cheap signal in triage. If the answer is `hosts=340`, you have a business process someone forgot to document, and your finding is a tuning recommendation rather than an incident.\n\n**User baseline**: is this person's behaviour normal for them? Role, working hours, location, device.\n\n**The multi-tenant version of this step.** At an MSSP you cannot carry one baseline in your head. One client's developers run encoded PowerShell hourly. Another client's finance department should never see it. Maintain per-tenant baseline notes and read them: this is the discipline covered in T14.1.\n\n**Failure mode:** substituting *your* intuition of normal for *this environment's* normal. Your intuition was formed at your last job."
   },
   {
    "h": "Step 4 · Reconstruct, 3 minutes",
-   "md": "Build the sequence. Not a description: a timeline with ancestry.\n\n```spl\nindex=windows EventCode IN (1,3,11,22) host=FIN-WS-0447\n earliest=-45m@m latest=+15m\n| eval evt=case(EventCode==1,\"process\", EventCode==3,\"network\",\n EventCode==11,\"file_write\", EventCode==22,\"dns\")\n| table _time, evt, Image, CommandLine, ParentImage,\n TargetFilename, DestinationIp, DestinationPort, QueryName\n| sort _time\n```\n\nWhat you are looking for is the **narrative shape**, in this order:\n\n1. **Delivery**: where did the file come from? Mail, browser download, USB, network share.\n2. **Execution**: what ran, with what command line, spawned by what.\n3. **Persistence**: run keys, scheduled tasks, services, WMI subscriptions.\n4. **Network**: outbound to where, over what, how often.\n5. **Impact**: files touched, credentials accessed, lateral movement.\n\nReconstructed for our alert:\n\n```\n02:09:12 Outlook → Q3-Reconciliation.docm written to \\Downloads\\\n02:11:47 winword.exe (4180) → powershell.exe (6612)\n -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBj...\n02:11:49 powershell.exe → DNS query cdn-metrics[.]workers[.]dev\n02:11:50 powershell.exe → 443/tcp 104.21.x.x\n02:11:53 file_write C:\\Users\\n.aldoseri\\AppData\\Roaming\\upd.ps1\n02:12:04 registry HKCU\\...\\Run\\ \"OneDriveUpdater\"\n```\n\nThat is not an alert any more. That is delivery → execution → C2 → persistence, in seventeen seconds. The verdict is no longer in doubt; only the scope is.\n\n**Decode the encoded command, safely.** Base64 decode in a text tool, never by executing it. `-enc` payloads are UTF-16LE:\n\n```bash\necho 'SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBj' | base64 -d | iconv -f UTF-16LE -t UTF-8\n```\n\n**Failure mode:** stopping at execution because the verdict is already clear. The verdict was clear at 02:11:47; persistence at 02:12:04 is what determines whether reimaging the host is sufficient. Reconstruct past the point of certainty."
+   "md": "Build the sequence. Not a description: a timeline with ancestry.\n\n```spl\nindex=windows EventCode IN (1,3,11,22) host=PRG-FIN-0447\n earliest=-45m@m latest=+15m\n| eval evt=case(EventCode==1,\"process\", EventCode==3,\"network\",\n EventCode==11,\"file_write\", EventCode==22,\"dns\")\n| table _time, evt, Image, CommandLine, ParentImage,\n TargetFilename, DestinationIp, DestinationPort, QueryName\n| sort _time\n```\n\nWhat you are looking for is the **narrative shape**, in this order:\n\n1. **Delivery**: where did the file come from? Mail, browser download, USB, network share.\n2. **Execution**: what ran, with what command line, spawned by what.\n3. **Persistence**: run keys, scheduled tasks, services, WMI subscriptions.\n4. **Network**: outbound to where, over what, how often.\n5. **Impact**: files touched, credentials accessed, lateral movement.\n\nReconstructed for our alert:\n\n```\n02:09:12 msedge.exe (webmail) → Q3-Reconciliation.docm written to \\Downloads\\\n02:11:47 winword.exe (4180) → powershell.exe (6612)\n -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBj...\n02:11:49 powershell.exe → DNS query cdn-metrics[.]workers[.]dev\n02:11:50 powershell.exe → 443/tcp 104.21.x.x\n02:11:53 file_write C:\\Users\\n.aldoseri\\AppData\\Roaming\\upd.ps1\n02:12:04 registry HKCU\\...\\Run\\ \"OneDriveUpdater\"\n```\n\nThat is not an alert any more. That is delivery → execution → C2 → persistence, in seventeen seconds. The verdict is no longer in doubt; only the scope is.\n\n**Decode the encoded command, safely.** Base64 decode in a text tool, never by executing it. `-enc` payloads are UTF-16LE:\n\n```bash\necho 'SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBj' | base64 -d | iconv -f UTF-16LE -t UTF-8\n```\n\n**Failure mode:** stopping at execution because the verdict is already clear. The verdict was clear at 02:11:47; persistence at 02:12:04 is what determines whether reimaging the host is sufficient. Reconstruct past the point of certainty."
   },
   {
    "h": "Step 5 · Decide, 60 seconds",
@@ -74,11 +75,11 @@
   },
   {
    "h": "Step 6 · Record, 3 minutes",
-   "md": "The test: **could a stranger, at 03:00, with no context and no ability to ask you anything, continue this investigation from your ticket alone?**\n\nThe five-line summary comes first, because it is the only part most readers will read:\n\n```\nWHAT: Malicious macro in Q3-Reconciliation.docm executed encoded PowerShell\n on FIN-WS-0447 (user n.aldoseri), establishing C2 and persistence.\nWHEN: 2026-07-31 02:09 to 02:12 UTC (05:09 to 05:12 +03). Duration: 3 minutes.\nIMPACT: One workstation compromised. Persistence installed. No lateral movement\n or credential access observed in the 45-minute window reviewed.\nEVIDENCE: Sysmon EID 1 process chain winword→powershell; EID 22 DNS to\n cdn-metrics[.]workers[.]dev; EID 11 write of upd.ps1; EID 13 Run key.\nNEXT: Isolate host. Preserve memory before reboot. Confirm mail delivery scope:\n same attachment hash to other recipients. Reset n.aldoseri credentials.\n```\n\nThen the full record: entity table, timeline, queries you ran (verbatim, so they can be re-run), ATT&CK techniques, IOCs, and what you did *not* check and why.\n\nATT&CK mapping for this one:\n\n| Technique | ID | Evidence |\n|---|---|---|\n| Phishing: Spearphishing Attachment | T1566.001 | Outlook → .docm |\n| User Execution: Malicious File | T1204.002 | winword → powershell |\n| Command and Scripting Interpreter: PowerShell | T1059.001 | `-enc` payload |\n| Obfuscated Files or Information | T1027 | Base64/UTF-16LE encoding |\n| Boot or Logon Autostart: Run Keys | T1547.001 | HKCU Run \"OneDriveUpdater\" |\n| Application Layer Protocol: Web | T1071.001 | 443/tcp to workers.dev |\n\n**Two rules for screenshots.** Full window including timestamp and hostname; never crop to the interesting part. And never paste a screenshot where the text would do: text is searchable and screenshots are not, and in eighteen months someone will need to search for that hash.\n\n**Failure mode:** writing for yourself. You will not remember. Write for the auditor, the L2, and the version of you that gets asked about this in a deposition."
+   "md": "The test: **could a stranger, at 03:00, with no context and no ability to ask you anything, continue this investigation from your ticket alone?**\n\nThe five-line summary comes first, because it is the only part most readers will read:\n\n```\nWHAT: Malicious macro in Q3-Reconciliation.docm executed encoded PowerShell\n on PRG-FIN-0447 (user n.aldoseri), establishing C2 and persistence.\nWHEN: 2026-07-31 02:09 to 02:12 UTC (04:09 to 04:12 +02). Duration: 3 minutes.\nIMPACT: One workstation compromised. Persistence installed. No lateral movement\n or credential access observed in the 45-minute window reviewed.\nEVIDENCE: Sysmon EID 1 process chain winword→powershell; EID 22 DNS to\n cdn-metrics[.]workers[.]dev; EID 11 write of upd.ps1; EID 13 Run key.\nNEXT: Isolate host. Preserve memory before reboot. Confirm mail delivery scope:\n same attachment hash to other recipients. Reset n.aldoseri credentials.\n```\n\nThen the full record: entity table, timeline, queries you ran (verbatim, so they can be re-run), ATT&CK techniques, IOCs, and what you did *not* check and why.\n\nATT&CK mapping for this one:\n\n| Technique | ID | Evidence |\n|---|---|---|\n| Phishing: Spearphishing Attachment | T1566.001 | webmail → .docm |\n| User Execution: Malicious File | T1204.002 | winword → powershell |\n| Command and Scripting Interpreter: PowerShell | T1059.001 | `-enc` payload |\n| Obfuscated Files or Information | T1027 | Base64/UTF-16LE encoding |\n| Boot or Logon Autostart: Run Keys | T1547.001 | HKCU Run \"OneDriveUpdater\" |\n| Application Layer Protocol: Web | T1071.001 | 443/tcp to workers.dev |\n\n**Two rules for screenshots.** Full window including timestamp and hostname; never crop to the interesting part. And never paste a screenshot where the text would do: text is searchable and screenshots are not, and in eighteen months someone will need to search for that hash.\n\n**Failure mode:** writing for yourself. You will not remember. Write for the auditor, the L2, and the version of you that gets asked about this in a deposition."
   },
   {
    "h": "Step 7 · Hand off, 60 seconds",
-   "md": "Escalation is a communication act with three required elements:\n\n1. **The verdict and confidence**, in one sentence.\n2. **What you already did**, so it isn't repeated.\n3. **The specific decision or capability you need from them**, not \"please advise.\"\n\n```\nEscalating TP/High. Macro-delivered PowerShell C2 + Run-key persistence on\nFIN-WS-0447 at 02:11 UTC. I have: full timeline, IOCs, ATT&CK mapping in\nINC-4471; host still online, not isolated (needs your approval per client-a SLA).\nNeed: (1) isolation approval, (2) mail search across tenant for attachment hash\n d41f8... (I don't have eDiscovery rights).\n```\n\nIf instead the verdict is *benign true positive* or *false positive*, the hand-off is to the detection engineer, and it is a **tuning recommendation** with the same discipline: what fired, why it was wrong, what you propose, and what that proposal would have missed historically. Untested tuning suggestions are how detection coverage quietly dies."
+   "md": "Escalation is a communication act with three required elements:\n\n1. **The verdict and confidence**, in one sentence.\n2. **What you already did**, so it isn't repeated.\n3. **The specific decision or capability you need from them**, not \"please advise.\"\n\n```\nEscalating TP/High. Macro-delivered PowerShell C2 + Run-key persistence on\nPRG-FIN-0447 at 02:11 UTC. I have: full timeline, IOCs, ATT&CK mapping in\nINC-4471; host still online, not isolated (needs your approval per the ESSG SLA).\nNeed: (1) isolation approval, (2) mail search across tenant for attachment hash\n d41f8... (I don't have eDiscovery rights).\n```\n\nIf instead the verdict is *benign true positive* or *false positive*, the hand-off is to the detection engineer, and it is a **tuning recommendation** with the same discipline: what fired, why it was wrong, what you propose, and what that proposal would have missed historically. Untested tuning suggestions are how detection coverage quietly dies."
   },
   {
    "h": "The detection corner",
@@ -96,7 +97,7 @@
  "lab": {
   "id": "V1-L2",
   "title": "Lab 2.1: run the loop on three alerts",
-  "brief": "You run the seven-step loop on three Client A alerts and give a structured verdict on each. You finish with a tuning recommendation, a five-line record and a check of your own timing.",
+  "brief": "You run the seven-step loop on three ESSG alerts and give a structured verdict on each. You finish with a tuning recommendation, a five-line record and a check of your own timing.",
   "dataset": "Written for the platform, modelled on EVTX-ATTACK-SAMPLES Execution/",
   "artifact": "Three completed investigation records",
   "rubric": [
@@ -123,8 +124,8 @@
     "n": 1,
     "kind": "fill",
     "pts": 4,
-    "t": "Before you judge anything at Client A, read the tenant's notes and pull out five standing facts. Copy each one as the notes write it.",
-    "o": "You hold the five facts about Client A that the three alerts will be measured against, each taken from its own line of the notes.",
+    "t": "Before you judge anything at ESSG, read the tenant's notes and pull out five standing facts. Copy each one as the notes write it.",
+    "o": "You hold the five facts about ESSG that the three alerts will be measured against, each taken from its own line of the notes.",
     "help": {
      "why": "Normal is a property of the tenant. Reading the baseline notes first stops you bringing your last job's idea of normal.",
      "h1": "Each box wants one value from one bullet. Two of the boxes want dates, and the notes hold more than two.",
@@ -145,8 +146,8 @@
     "data": [
      {
       "type": "text",
-      "title": "Client A analyst notes",
-      "md": "**Client A (finance business unit) analyst notes, Tuesday 2026-08-04. Local time is UTC+03.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by Client A.\n- **fin-fs-01.** Object-access auditing is not switched on for the share `\\\\fin-fs-01\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
+      "title": "ESSG analyst notes",
+      "md": "**Enterprise Shared Services Group (finance team, Prague) analyst notes, Tuesday 2026-08-04. Local time in Prague is UTC+02.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in for desktop Excel. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by ESSG.\n- **prg-fs-05.** Object-access auditing is not switched on for the share `\\\\prg-fs-05\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
      }
     ],
     "fields": [
@@ -196,14 +197,14 @@
      },
      {
       "label": "Server whose tools share has no object-access auditing",
-      "ans": "fin-fs-01",
+      "ans": "prg-fs-05",
       "accept": [
-       "\\\\fin-fs-01",
-       "\\\\fin-fs-01\\shared\\tools",
-       "fin-fs-01\\shared\\tools",
-       "\\\\fin-fs-01\\shared",
-       "fin-fs-01 shared tools",
-       "finfs01"
+       "\\\\prg-fs-05",
+       "\\\\prg-fs-05\\shared\\tools",
+       "prg-fs-05\\shared\\tools",
+       "\\\\prg-fs-05\\shared",
+       "prg-fs-05 shared tools",
+       "prgfs05"
       ]
      },
      {
@@ -231,7 +232,7 @@
       ]
      }
     ],
-    "why": "CHG-6130 is the approved change that moved ReportAddin 3.2, and it rolled out on 2026-08-01. 2026-08-02 is the Sysmon update, a different bullet, and 2026-08-04 is only the date on the notes. The files are signed by Contoso Ltd; H. Varga owns the change and signs nothing. The share without auditing is on fin-fs-01, and Sysmon has been unreliable since 2026-08-02. Each of these decides something later: a date taken from the wrong bullet makes approved activity look new, or a broken log source look healthy.",
+    "why": "CHG-6130 is the approved change that moved ReportAddin 3.2, and it rolled out on 2026-08-01. 2026-08-02 is the Sysmon update, a different bullet, and 2026-08-04 is only the date on the notes. The files are signed by Contoso Ltd; H. Varga owns the change and signs nothing. The share without auditing is on prg-fs-05, and Sysmon has been unreliable since 2026-08-02. Each of these decides something later: a date taken from the wrong bullet makes approved activity look new, or a broken log source look healthy.",
     "how": {
      "work": "At work, an L1 analyst does this before touching a client's queue: reads that client's baseline notes, so that what is approved and what is broken there is known before any alert is judged.",
      "job": "Copy five standing facts about the client from its analyst notes into the five boxes.",
@@ -257,7 +258,7 @@
       },
       {
        "k": "example",
-       "x": "Invented notes for another client: '**Backups.** Nightly backups run from 23:00 to 01:30 and are kept for 35 days.'\nAsked when they finish, you copy 01:30, the end of the range, not the first time in the bullet.\nAsked how long they are kept, you copy 35 days."
+       "x": "Invented notes: '**Backups.** Nightly backups run from 23:00 to 01:30 and are kept for 35 days.'\nAsked when they finish, you copy 01:30, the end of the range, not the first time in the bullet.\nAsked how long they are kept, you copy 35 days."
       },
       {
        "k": "you",
@@ -270,11 +271,11 @@
      ],
      "try": {
       "kind": "fill",
-      "q": "Practise on another client's notes. Fill both boxes.",
+      "q": "Practise on another set of notes. Fill both boxes.",
       "data": {
        "type": "text",
-       "title": "Client B analyst notes",
-       "md": "**Client B (retail) analyst notes, Monday 2026-09-14. Local time is UTC+02.**\n\n- **Print-Mon.** The approved print monitoring service. It runs on the print server prn-02 and is owned by T. Ruiz.\n- **Maintenance.** Planned work on the till servers happens on the first Sunday of each month, from 02:00 to 04:00.\n- **Door log.** The door controllers send their log to the SIEM."
+       "title": "Practice analyst notes",
+       "md": "**Practice notes, Monday 2026-09-14. Local time is UTC+02.**\n\n- **Print-Mon.** The approved print monitoring service. It runs on the print server prn-02 and is owned by T. Ruiz.\n- **Maintenance.** Planned work on the till servers happens on the first Sunday of each month, from 02:00 to 04:00.\n- **Door log.** The door controllers send their log to the SIEM."
       },
       "fields": [
        {
@@ -332,11 +333,11 @@
        "id": "ALR-3201",
        "title": "Office Application Spawning Encoded PowerShell",
        "severity": "High",
-       "time": "2026-08-04T07:02:11Z",
+       "time": "2026-08-04T08:02:11Z",
        "source": "EDR",
-       "host": "FIN-WS-0512",
+       "host": "PRG-FIN-0512",
        "user": "r.haddad",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "powershell.exe (PID 9344)",
         "parent": "EXCEL.EXE (PID 9120)",
@@ -372,27 +373,27 @@
       ]
      },
      {
-      "label": "Local time (UTC+3, hh:mm)",
+      "label": "Local time (UTC+2, hh:mm)",
       "ans": "10:02",
       "accept": [
        "10:02:11",
-       "10:02 +03",
-       "10:02 +03:00",
-       "10:02 UTC+3",
-       "10:02 UTC+03",
-       "10:02 (UTC+3)",
+       "10:02 +02",
+       "10:02 +02:00",
+       "10:02 UTC+2",
+       "10:02 UTC+02",
+       "10:02 (UTC+2)",
        "10:02 local",
        "10.02",
        "1002",
        "10:02 AM",
        "10:02am",
-       "10:02:11 +03",
+       "10:02:11 +02",
        "2026-08-04 10:02",
-       "2026-08-04T10:02:11+03:00"
+       "2026-08-04T10:02:11+02:00"
       ]
      }
     ],
-    "why": "The parent is EXCEL.EXE (PID 9120) and the child is powershell.exe (PID 9344). The alert fired at 07:02:11Z, which is 10:02 local at UTC+3, in working hours. Recording the parent first is the habit this chapter is built on. 07:02 is the UTC time; typed as local it would put this run three hours earlier than it was.",
+    "why": "The parent is EXCEL.EXE (PID 9120) and the child is powershell.exe (PID 9344). The alert fired at 08:02:11Z, which is 10:02 local at UTC+2, in working hours. Recording the parent first is the habit this chapter is built on. 08:02 is the UTC time; typed as local it would put this run two hours earlier than it was.",
     "how": {
      "work": "At work, an L1 analyst does this in the first minute of every alert: writes the entities down as the event gives them, with UTC and local time, before forming any view of what happened.",
      "job": "Copy the parent process, the child process and the local time from the alert, without interpreting.",
@@ -460,7 +461,7 @@
     "kind": "pick",
     "pts": 6,
     "t": "Loop step 3, Contextualise, on ALR-3201. What does the population baseline tell you?",
-    "o": "You can say what the 30-day population baseline shows about this behaviour at Client A.",
+    "o": "You can say what the 30-day population baseline shows about this behaviour at ESSG.",
     "help": {
      "why": "Rarity is the most useful cheap signal in triage. Whether many hosts do this, or one, changes what kind of finding you have.",
      "h1": "Count hosts, not events, and look at the dates.",
@@ -490,11 +491,11 @@
        "id": "ALR-3201",
        "title": "Office Application Spawning Encoded PowerShell",
        "severity": "High",
-       "time": "2026-08-04T07:02:11Z",
+       "time": "2026-08-04T08:02:11Z",
        "source": "EDR",
-       "host": "FIN-WS-0512",
+       "host": "PRG-FIN-0512",
        "user": "r.haddad",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "powershell.exe (PID 9344)",
         "parent": "EXCEL.EXE (PID 9120)",
@@ -505,7 +506,7 @@
      },
      {
       "type": "table",
-      "title": "Excel starting PowerShell with -enc or -w hidden, Client A, last 30 days, by add-in path in the parent command line",
+      "title": "Excel starting PowerShell with -enc or -w hidden, ESSG, last 30 days, by add-in path in the parent command line",
       "h": [
        "Add-in path in parent command line",
        "Hosts",
@@ -539,12 +540,12 @@
      },
      {
       "type": "text",
-      "title": "Client A analyst notes",
-      "md": "**Client A (finance business unit) analyst notes, Tuesday 2026-08-04. Local time is UTC+03.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by Client A.\n- **fin-fs-01.** Object-access auditing is not switched on for the share `\\\\fin-fs-01\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
+      "title": "ESSG analyst notes",
+      "md": "**Enterprise Shared Services Group (finance team, Prague) analyst notes, Tuesday 2026-08-04. Local time in Prague is UTC+02.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in for desktop Excel. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by ESSG.\n- **prg-fs-05.** Object-access auditing is not switched on for the share `\\\\prg-fs-05\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
      }
     ],
     "opt": [
-     "The path in this alert was first seen only four days ago, so it is new and rare at Client A and should be treated as hostile",
+     "The path in this alert was first seen only four days ago, so it is new and rare at ESSG and should be treated as hostile",
      "It is common across finance and moved to a new add-in path on 1 August, so it points at a business process the rule has not caught up with",
      "79 hosts do it, so the activity is normal, the rule's logic is wrong and the alert is a false positive",
      "The approved path went quiet on 31 July, so the add-in was removed and whatever runs now is using its name"
@@ -566,7 +567,7 @@
       },
       {
        "k": "where",
-       "x": "The analyst notes hold what Client A has recorded about its own systems.\nRead them against the rows of the baseline.\nAsk of each bullet whether it bears on what the table counts.",
+       "x": "The analyst notes hold what ESSG has recorded about its own systems.\nRead them against the rows of the baseline.\nAsk of each bullet whether it bears on what the table counts.",
        "on": "data:2"
       },
       {
@@ -576,7 +577,7 @@
       },
       {
        "k": "example",
-       "x": "Invented: at another client, a table counts a script host started by a scanner tool, by subnet.\nOne row reads: warehouse subnet, 15 hosts, first seen 2026-02-10, last seen 2026-03-09.\nRead as counts: 15 machines did it, and those two dates are the earliest and latest sightings in this table. It says nothing about before the first date."
+       "x": "Invented: a table counts a script host started by a scanner tool, by subnet.\nOne row reads: warehouse subnet, 15 hosts, first seen 2026-02-10, last seen 2026-03-09.\nRead as counts: 15 machines did it, and those two dates are the earliest and latest sightings in this table. It says nothing about before the first date."
       },
       {
        "k": "you",
@@ -585,10 +586,10 @@
      ],
      "try": {
       "kind": "pick",
-      "q": "Practise on another client. Which statement does this 30-day baseline support?",
+      "q": "Practise on another baseline. Which statement does this 30-day baseline support?",
       "data": {
        "type": "text",
-       "title": "Mailer macro, Client B, 30 days",
+       "title": "Mailer macro, practice data, 30 days",
        "md": "```\nReports folder: 6 hosts\n  first seen 2026-08-03\n  last seen 2026-08-20\n  210 events\nAny other folder: 0 hosts\n```"
       },
       "opt": [
@@ -638,11 +639,11 @@
        "id": "ALR-3201",
        "title": "Office Application Spawning Encoded PowerShell",
        "severity": "High",
-       "time": "2026-08-04T07:02:11Z",
+       "time": "2026-08-04T08:02:11Z",
        "source": "EDR",
-       "host": "FIN-WS-0512",
+       "host": "PRG-FIN-0512",
        "user": "r.haddad",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "powershell.exe (PID 9344)",
         "parent": "EXCEL.EXE (PID 9120)",
@@ -653,7 +654,7 @@
      },
      {
       "type": "table",
-      "title": "FIN-WS-0512 Sysmon, Security and EDR events, 07:00-07:05Z",
+      "title": "PRG-FIN-0512 Sysmon, Security and EDR events, 08:00-08:05Z",
       "h": [
        "Time",
        "Event",
@@ -662,51 +663,87 @@
       ],
       "r": [
        [
-        "07:01:58",
+        "08:01:58",
         "1 process",
         "EXCEL.EXE (PID 9120)",
-        "parent explorer.exe (PID 5004); opens \\\\fin-fs-01\\reports\\Month-End-Consolidation.xlsm with the add-in Launch.xlam"
+        "parent explorer.exe (PID 5004); opens \\\\prg-fs-05\\reports\\Month-End-Consolidation.xlsm with the add-in Launch.xlam"
        ],
        [
-        "07:02:11",
+        "08:02:11",
         "1 process",
         "powershell.exe (PID 9344)",
-        "parent EXCEL.EXE (PID 9120); -nop -w hidden -enc JgAgACcAQwA6AFwAUAByAG8AZwByAGEAbQAgAEYAaQBsAGUAcwAgACgAeAA4ADYAKQBcAEMAbwBuAHQAbwBzAG8AXABSAGUAcABvAHIAdABBAGQAZABpAG4AXABlAHgAcABvAHIAdAAuAHAAcwAxACcAIAAtAFAAZQByAGkAbwBkACAAMgAwADIANgAtADAANwAgAC0ATwB1AHQAIAAnAFwAXABmAGkAbgAtAGYAcwAtADAAMQBcAHIAZQBwAG8AcgB0AHMAXABvAHUAdAAnAA=="
+        "parent EXCEL.EXE (PID 9120); -nop -w hidden -enc JgAgACcAQwA6AFwAUAByAG8AZwByAGEAbQAgAEYAaQBsAGUAcwAgACgAeAA4ADYAKQBcAEMAbwBuAHQAbwBzAG8AXABSAGUAcABvAHIAdABBAGQAZABpAG4AXABlAHgAcABvAHIAdAAuAHAAcwAxACcAIAAtAFAAZQByAGkAbwBkACAAMgAwADIANgAtADAANwAgAC0ATwB1AHQAIAAnAFwAXABwAHIAZwAtAGYAcwAtADAANQBcAHIAZQBwAG8AcgB0AHMAXABvAHUAdAAnAA=="
        ],
        [
-        "07:02:12",
+        "08:02:12",
         "EDR file scan",
         "export.ps1",
         "C:\\Program Files (x86)\\Contoso\\ReportAddin\\export.ps1: Authenticode valid, signer Contoso Ltd"
        ],
        [
-        "07:02:14",
+        "08:02:14",
         "11 file create",
         "powershell.exe (PID 9344)",
-        "\\\\fin-fs-01\\reports\\out\\Consolidation-2026-07.csv"
+        "\\\\prg-fs-05\\reports\\out\\Consolidation-2026-07.csv"
        ],
        [
-        "07:02:30",
+        "08:02:30",
         "4689 process end",
         "powershell.exe (PID 9344)",
         "exit status 0x0"
        ],
        [
-        "07:00:00 to 07:05:00",
+        "08:00:00 to 08:05:00",
         "3 network (search result)",
         "powershell.exe (PID 9344)",
         "Sysmon search for network connections by PID 9344 in this window: no events"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "08:01:45",
+       "to": "08:02:45",
+       "marks": {
+        "label": "Events on PRG-FIN-0512",
+        "items": [
+         {
+          "at": "08:01:58",
+          "label": "EXCEL.EXE",
+          "note": "process start"
+         },
+         {
+          "at": "08:02:11",
+          "label": "powershell.exe",
+          "note": "process start"
+         },
+         {
+          "at": "08:02:12",
+          "label": "export.ps1",
+          "note": "EDR file scan"
+         },
+         {
+          "at": "08:02:14",
+          "label": "powershell.exe",
+          "note": "writes Consolidation-2026-07.csv"
+         },
+         {
+          "at": "08:02:30",
+          "label": "powershell.exe",
+          "note": "process end"
+         }
+        ]
+       }
+      }
      },
      {
       "type": "text",
       "title": "Decoded -enc payload (decoded in a text tool, not run)",
-      "md": "`& 'C:\\Program Files (x86)\\Contoso\\ReportAddin\\export.ps1' -Period 2026-07 -Out '\\\\fin-fs-01\\reports\\out'`"
+      "md": "`& 'C:\\Program Files (x86)\\Contoso\\ReportAddin\\export.ps1' -Period 2026-07 -Out '\\\\prg-fs-05\\reports\\out'`"
      },
      {
       "type": "table",
-      "title": "Excel starting PowerShell with -enc or -w hidden, Client A, last 30 days, by add-in path in the parent command line",
+      "title": "Excel starting PowerShell with -enc or -w hidden, ESSG, last 30 days, by add-in path in the parent command line",
       "h": [
        "Add-in path in parent command line",
        "Hosts",
@@ -740,8 +777,8 @@
      },
      {
       "type": "text",
-      "title": "Client A analyst notes",
-      "md": "**Client A (finance business unit) analyst notes, Tuesday 2026-08-04. Local time is UTC+03.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by Client A.\n- **fin-fs-01.** Object-access auditing is not switched on for the share `\\\\fin-fs-01\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
+      "title": "ESSG analyst notes",
+      "md": "**Enterprise Shared Services Group (finance team, Prague) analyst notes, Tuesday 2026-08-04. Local time in Prague is UTC+02.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in for desktop Excel. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by ESSG.\n- **prg-fs-05.** Object-access auditing is not switched on for the share `\\\\prg-fs-05\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
      }
     ],
     "tech_opt": [
@@ -786,7 +823,7 @@
       },
       {
        "k": "example",
-       "x": "Invented: another client's alert, msiexec.exe running a file from a user's Downloads folder.\nReconstruct: who started it, what it wrote, where it connected.\nDecide: use the table's own words, say how sure you are, and name the one fact that would change your mind."
+       "x": "Invented: an alert about msiexec.exe running a file from a user's Downloads folder.\nReconstruct: who started it, what it wrote, where it connected.\nDecide: use the table's own words, say how sure you are, and name the one fact that would change your mind."
       },
       {
        "k": "you",
@@ -859,11 +896,11 @@
        "id": "ALR-3201",
        "title": "Office Application Spawning Encoded PowerShell",
        "severity": "High",
-       "time": "2026-08-04T07:02:11Z",
+       "time": "2026-08-04T08:02:11Z",
        "source": "EDR",
-       "host": "FIN-WS-0512",
+       "host": "PRG-FIN-0512",
        "user": "r.haddad",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "powershell.exe (PID 9344)",
         "parent": "EXCEL.EXE (PID 9120)",
@@ -874,7 +911,7 @@
      },
      {
       "type": "table",
-      "title": "FIN-WS-0512 Sysmon, Security and EDR events, 07:00-07:05Z",
+      "title": "PRG-FIN-0512 Sysmon, Security and EDR events, 08:00-08:05Z",
       "h": [
        "Time",
        "Event",
@@ -883,31 +920,31 @@
       ],
       "r": [
        [
-        "07:01:58",
+        "08:01:58",
         "1 process",
         "EXCEL.EXE (PID 9120)",
-        "parent explorer.exe (PID 5004); opens \\\\fin-fs-01\\reports\\Month-End-Consolidation.xlsm with the add-in Launch.xlam"
+        "parent explorer.exe (PID 5004); opens \\\\prg-fs-05\\reports\\Month-End-Consolidation.xlsm with the add-in Launch.xlam"
        ],
        [
-        "07:02:11",
+        "08:02:11",
         "1 process",
         "powershell.exe (PID 9344)",
-        "parent EXCEL.EXE (PID 9120); -nop -w hidden -enc JgAgACcAQwA6AFwAUAByAG8AZwByAGEAbQAgAEYAaQBsAGUAcwAgACgAeAA4ADYAKQBcAEMAbwBuAHQAbwBzAG8AXABSAGUAcABvAHIAdABBAGQAZABpAG4AXABlAHgAcABvAHIAdAAuAHAAcwAxACcAIAAtAFAAZQByAGkAbwBkACAAMgAwADIANgAtADAANwAgAC0ATwB1AHQAIAAnAFwAXABmAGkAbgAtAGYAcwAtADAAMQBcAHIAZQBwAG8AcgB0AHMAXABvAHUAdAAnAA=="
+        "parent EXCEL.EXE (PID 9120); -nop -w hidden -enc JgAgACcAQwA6AFwAUAByAG8AZwByAGEAbQAgAEYAaQBsAGUAcwAgACgAeAA4ADYAKQBcAEMAbwBuAHQAbwBzAG8AXABSAGUAcABvAHIAdABBAGQAZABpAG4AXABlAHgAcABvAHIAdAAuAHAAcwAxACcAIAAtAFAAZQByAGkAbwBkACAAMgAwADIANgAtADAANwAgAC0ATwB1AHQAIAAnAFwAXABwAHIAZwAtAGYAcwAtADAANQBcAHIAZQBwAG8AcgB0AHMAXABvAHUAdAAnAA=="
        ],
        [
-        "07:02:12",
+        "08:02:12",
         "EDR file scan",
         "export.ps1",
         "C:\\Program Files (x86)\\Contoso\\ReportAddin\\export.ps1: Authenticode valid, signer Contoso Ltd"
        ],
        [
-        "07:02:14",
+        "08:02:14",
         "11 file create",
         "powershell.exe (PID 9344)",
-        "\\\\fin-fs-01\\reports\\out\\Consolidation-2026-07.csv"
+        "\\\\prg-fs-05\\reports\\out\\Consolidation-2026-07.csv"
        ],
        [
-        "07:02:30",
+        "08:02:30",
         "4689 process end",
         "powershell.exe (PID 9344)",
         "exit status 0x0; no network connection made by this process"
@@ -916,7 +953,7 @@
      },
      {
       "type": "table",
-      "title": "Excel starting PowerShell with -enc or -w hidden, Client A, last 30 days, by add-in path in the parent command line",
+      "title": "Excel starting PowerShell with -enc or -w hidden, ESSG, last 30 days, by add-in path in the parent command line",
       "h": [
        "Add-in path in parent command line",
        "Hosts",
@@ -950,8 +987,8 @@
      },
      {
       "type": "text",
-      "title": "Client A analyst notes",
-      "md": "**Client A (finance business unit) analyst notes, Tuesday 2026-08-04. Local time is UTC+03.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by Client A.\n- **fin-fs-01.** Object-access auditing is not switched on for the share `\\\\fin-fs-01\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
+      "title": "ESSG analyst notes",
+      "md": "**Enterprise Shared Services Group (finance team, Prague) analyst notes, Tuesday 2026-08-04. Local time in Prague is UTC+02.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in for desktop Excel. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by ESSG.\n- **prg-fs-05.** Object-access auditing is not switched on for the share `\\\\prg-fs-05\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
      }
     ],
     "must": [
@@ -997,7 +1034,7 @@
       "past"
      ]
     ],
-    "model": "Rule: Office Application Spawning Encoded PowerShell fired on FIN-WS-0512 at 07:02Z. It was right to fire: Excel ran encoded PowerShell, but under approved change CHG-6130, which moved the ReportAddin install path to Program Files (x86). Proposal: extend filter_known_addins to also match \\Program Files (x86)\\Contoso\\ReportAddin\\ and require that the script is signed by Contoso Ltd, not the path alone. What it would miss: a path-only filter would hide an attacker who drops a script into that folder, so the signer check matters; against the last 30 days the 97 events under the new path would all have been suppressed and none was malicious.",
+    "model": "Rule: Office Application Spawning Encoded PowerShell fired on PRG-FIN-0512 at 08:02Z. It was right to fire: Excel ran encoded PowerShell, but under approved change CHG-6130, which moved the ReportAddin install path to Program Files (x86). Proposal: extend filter_known_addins to also match \\Program Files (x86)\\Contoso\\ReportAddin\\ and require that the script is signed by Contoso Ltd, not the path alone. What it would miss: a path-only filter would hide an attacker who drops a script into that folder, so the signer check matters; against the last 30 days the 97 events under the new path would all have been suppressed and none was malicious.",
     "how": {
      "work": "At work, an L1 analyst does this after closing an alert on approved activity: tells the detection engineer what to change in the rule and what that change would cost, so the same alert stops eating time.",
      "job": "Write the tuning recommendation for the detection engineer, in a form a reviewer could act on.",
@@ -1092,9 +1129,9 @@
        "severity": "High",
        "time": "2026-08-04T01:47:22Z",
        "source": "EDR",
-       "host": "FIN-WS-0391",
+       "host": "PRG-FIN-0391",
        "user": "m.reyes",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "mshta.exe (PID 7188)",
         "parent": "explorer.exe (PID 4210)",
@@ -1104,7 +1141,7 @@
      },
      {
       "type": "table",
-      "title": "FIN-WS-0391 (10.20.3.91) Sysmon events, every process, 01:30-01:50Z",
+      "title": "PRG-FIN-0391 (10.17.90.91) Sysmon events, every process, 01:30-01:50Z",
       "h": [
        "Time",
        "Event",
@@ -1116,13 +1153,13 @@
         "01:30:12",
         "22 DNS",
         "svchost.exe (PID 1320)",
-        "wsus.client-a.example resolves to 10.20.0.40"
+        "prg-dc-01.corp.enterprise.example resolves to 10.17.80.10"
        ],
        [
         "01:30:13",
         "3 network",
         "svchost.exe (PID 1320)",
-        "10.20.3.91:49701 to 10.20.0.40:8530"
+        "10.17.90.91:49701 to 10.17.80.10:389"
        ],
        [
         "01:31:40",
@@ -1133,8 +1170,8 @@
        [
         "01:32:05",
         "11 file create",
-        "MsMpEng.exe (PID 3120)",
-        "C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\mpcache-7A1.bin"
+        "SearchIndexer.exe (PID 5120)",
+        "C:\\ProgramData\\Microsoft\\Search\\Data\\Applications\\Windows\\edb00A41.jtx"
        ],
        [
         "01:33:18",
@@ -1158,25 +1195,25 @@
         "01:33:24",
         "3 network",
         "invagent.exe (PID 6120)",
-        "10.20.3.91:49709 to 10.20.0.25:8443"
+        "10.17.90.91:49709 to 10.17.80.25:8443"
        ],
        [
         "01:35:02",
         "22 DNS",
-        "OneDrive.exe (PID 4388)",
-        "client-a-my.sharepoint.example resolves to 203.0.113.41"
+        "svchost.exe (PID 1320)",
+        "prg-fs-05.corp.enterprise.example resolves to 10.17.80.35"
        ],
        [
         "01:35:03",
         "3 network",
-        "OneDrive.exe (PID 4388)",
-        "10.20.3.91:49714 to 203.0.113.41:443"
+        "System (PID 4)",
+        "10.17.90.91:49714 to 10.17.80.35:445"
        ],
        [
         "01:36:47",
         "11 file create",
-        "OneDrive.exe (PID 4388)",
-        "C:\\Users\\m.reyes\\OneDrive - Client A\\Budget\\Q3-forecast.xlsx"
+        "EXCEL.EXE (PID 4388)",
+        "C:\\Users\\m.reyes\\Documents\\Budget\\Q3-forecast.xlsx"
        ],
        [
         "01:38:15",
@@ -1188,13 +1225,13 @@
         "01:38:17",
         "22 DNS",
         "msedge.exe (PID 5902)",
-        "mail.client-a.example resolves to 203.0.113.60"
+        "mail.enterprise.example resolves to 203.0.113.60"
        ],
        [
         "01:38:18",
         "3 network",
         "msedge.exe (PID 5902)",
-        "10.20.3.91:49722 to 203.0.113.60:443"
+        "10.17.90.91:49722 to 203.0.113.60:443"
        ],
        [
         "01:40:09",
@@ -1206,7 +1243,7 @@
         "01:41:30",
         "3 network",
         "svchost.exe (PID 1320)",
-        "10.20.3.91:49727 to 10.20.0.40:8530"
+        "10.17.90.91:49727 to 10.17.80.10:389"
        ],
        [
         "01:42:55",
@@ -1217,14 +1254,14 @@
        [
         "01:44:02",
         "11 file create",
-        "MsMpEng.exe (PID 3120)",
-        "C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\mpcache-7A2.bin"
+        "SearchIndexer.exe (PID 5120)",
+        "C:\\ProgramData\\Microsoft\\Search\\Data\\Applications\\Windows\\edb00A42.jtx"
        ],
        [
         "01:45:36",
         "3 network",
         "msedge.exe (PID 5902)",
-        "10.20.3.91:49790 to 203.0.113.60:443"
+        "10.17.90.91:49790 to 203.0.113.60:443"
        ],
        [
         "01:46:58",
@@ -1235,8 +1272,8 @@
        [
         "01:47:05",
         "3 network",
-        "OneDrive.exe (PID 4388)",
-        "10.20.3.91:49805 to 203.0.113.41:443"
+        "System (PID 4)",
+        "10.17.90.91:49805 to 10.17.80.35:445"
        ],
        [
         "01:47:22",
@@ -1254,7 +1291,7 @@
         "01:47:26",
         "3 network",
         "mshta.exe (PID 7188)",
-        "10.20.3.91:49812 to 198.51.100.77:443"
+        "10.17.90.91:49812 to 198.51.100.77:443"
        ],
        [
         "01:47:31",
@@ -1266,7 +1303,7 @@
         "01:47:38",
         "22 DNS",
         "svchost.exe (PID 1320)",
-        "wsus.client-a.example resolves to 10.20.0.40"
+        "prg-dc-01.corp.enterprise.example resolves to 10.17.80.10"
        ],
        [
         "01:47:44",
@@ -1283,14 +1320,14 @@
        [
         "01:48:01",
         "11 file create",
-        "MsMpEng.exe (PID 3120)",
-        "C:\\ProgramData\\Microsoft\\Windows Defender\\Scans\\mpcache-7A3.bin"
+        "SearchIndexer.exe (PID 5120)",
+        "C:\\ProgramData\\Microsoft\\Search\\Data\\Applications\\Windows\\edb00A43.jtx"
        ],
        [
         "01:48:10",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49830 to 198.51.100.77:8443"
+        "10.17.90.91:49830 to 198.51.100.77:8443"
        ],
        [
         "01:48:20",
@@ -1308,25 +1345,25 @@
         "01:48:40",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49836 to 198.51.100.77:8443"
+        "10.17.90.91:49836 to 198.51.100.77:8443"
        ],
        [
         "01:48:55",
         "3 network",
         "msedge.exe (PID 5902)",
-        "10.20.3.91:49842 to 203.0.113.60:443"
+        "10.17.90.91:49842 to 203.0.113.60:443"
        ],
        [
         "01:49:10",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49851 to 198.51.100.77:8443"
+        "10.17.90.91:49851 to 198.51.100.77:8443"
        ],
        [
         "01:49:31",
         "22 DNS",
-        "OneDrive.exe (PID 4388)",
-        "client-a-my.sharepoint.example resolves to 203.0.113.41"
+        "svchost.exe (PID 1320)",
+        "prg-fs-05.corp.enterprise.example resolves to 10.17.80.35"
        ]
       ]
      }
@@ -1416,9 +1453,9 @@
        "severity": "High",
        "time": "2026-08-04T01:47:22Z",
        "source": "EDR",
-       "host": "FIN-WS-0391",
+       "host": "PRG-FIN-0391",
        "user": "m.reyes",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "mshta.exe (PID 7188)",
         "parent": "explorer.exe (PID 4210)",
@@ -1428,7 +1465,7 @@
      },
      {
       "type": "table",
-      "title": "FIN-WS-0391 (10.20.3.91) Sysmon events, 01:46-01:50Z",
+      "title": "PRG-FIN-0391 (10.17.90.91) Sysmon events, 01:46-01:50Z",
       "h": [
        "Time",
        "Event",
@@ -1458,7 +1495,7 @@
         "01:47:26",
         "3 network",
         "mshta.exe (PID 7188)",
-        "10.20.3.91:49812 to 198.51.100.77:443"
+        "10.17.90.91:49812 to 198.51.100.77:443"
        ],
        [
         "01:47:31",
@@ -1482,7 +1519,7 @@
         "01:48:10",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49830 to 198.51.100.77:8443"
+        "10.17.90.91:49830 to 198.51.100.77:8443"
        ],
        [
         "01:48:20",
@@ -1494,20 +1531,93 @@
         "01:48:40",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49836 to 198.51.100.77:8443"
+        "10.17.90.91:49836 to 198.51.100.77:8443"
        ],
        [
         "01:49:10",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49851 to 198.51.100.77:8443"
+        "10.17.90.91:49851 to 198.51.100.77:8443"
        ]
-      ]
+      ],
+      "chart": {
+       "kind": "timeline",
+       "unit": "UTC",
+       "from": "01:46:30",
+       "to": "01:49:30",
+       "marks": {
+        "label": "Events on PRG-FIN-0391",
+        "solidMeans": "A process start or a file written",
+        "hollowMeans": "DNS or network",
+        "items": [
+         {
+          "at": "01:46:58",
+          "label": "msedge.exe",
+          "note": "writes Remittance-Aug.lnk"
+         },
+         {
+          "at": "01:47:22",
+          "label": "mshta.exe",
+          "note": "process start"
+         },
+         {
+          "at": "01:47:25",
+          "label": "mshta.exe",
+          "note": "DNS, docs-share[.]example",
+          "hollow": true
+         },
+         {
+          "at": "01:47:26",
+          "label": "mshta.exe",
+          "note": "to 198.51.100.77:443",
+          "hollow": true
+         },
+         {
+          "at": "01:47:31",
+          "label": "powershell.exe",
+          "note": "process start"
+         },
+         {
+          "at": "01:47:44",
+          "label": "powershell.exe",
+          "note": "writes sync.dll"
+         },
+         {
+          "at": "01:47:52",
+          "label": "rundll32.exe",
+          "note": "process start"
+         },
+         {
+          "at": "01:48:10",
+          "label": "rundll32.exe",
+          "note": "to 198.51.100.77:8443",
+          "hollow": true
+         },
+         {
+          "at": "01:48:20",
+          "label": "schtasks.exe",
+          "note": "process start"
+         },
+         {
+          "at": "01:48:40",
+          "label": "rundll32.exe",
+          "note": "to 198.51.100.77:8443",
+          "hollow": true
+         },
+         {
+          "at": "01:49:10",
+          "label": "rundll32.exe",
+          "note": "to 198.51.100.77:8443",
+          "hollow": true
+         }
+        ]
+       }
+      }
      },
      {
       "type": "text",
-      "title": "Client A analyst notes",
-      "md": "**Client A (finance business unit) analyst notes, Tuesday 2026-08-04. Local time is UTC+03.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by Client A.\n- **fin-fs-01.** Object-access auditing is not switched on for the share `\\\\fin-fs-01\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
+      "title": "ESSG analyst notes",
+      "md": "**Enterprise Shared Services Group (finance team, Prague) analyst notes, Tuesday 2026-08-04. Local time in Prague is UTC+02.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in for desktop Excel. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by ESSG.\n- **prg-fs-05.** Object-access auditing is not switched on for the share `\\\\prg-fs-05\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
      }
     ],
     "tech_opt": [
@@ -1558,7 +1668,7 @@
       },
       {
        "k": "example",
-       "x": "Invented: another client's alert, certutil.exe downloading a file.\nTechniques come from rows: one row shows a download tool, another shows the file written.\nTick a technique only when you can name its row."
+       "x": "Invented: an alert about certutil.exe downloading a file.\nTechniques come from rows: one row shows a download tool, another shows the file written.\nTick a technique only when you can name its row."
       },
       {
        "k": "you",
@@ -1624,9 +1734,9 @@
        "severity": "High",
        "time": "2026-08-04T01:47:22Z",
        "source": "EDR",
-       "host": "FIN-WS-0391",
+       "host": "PRG-FIN-0391",
        "user": "m.reyes",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "mshta.exe (PID 7188)",
         "parent": "explorer.exe (PID 4210)",
@@ -1636,7 +1746,7 @@
      },
      {
       "type": "table",
-      "title": "FIN-WS-0391 (10.20.3.91) Sysmon events, 01:46-01:50Z",
+      "title": "PRG-FIN-0391 (10.17.90.91) Sysmon events, 01:46-01:50Z",
       "h": [
        "Time",
        "Event",
@@ -1666,7 +1776,7 @@
         "01:47:26",
         "3 network",
         "mshta.exe (PID 7188)",
-        "10.20.3.91:49812 to 198.51.100.77:443"
+        "10.17.90.91:49812 to 198.51.100.77:443"
        ],
        [
         "01:47:31",
@@ -1690,7 +1800,7 @@
         "01:48:10",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49830 to 198.51.100.77:8443"
+        "10.17.90.91:49830 to 198.51.100.77:8443"
        ],
        [
         "01:48:20",
@@ -1702,13 +1812,13 @@
         "01:48:40",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49836 to 198.51.100.77:8443"
+        "10.17.90.91:49836 to 198.51.100.77:8443"
        ],
        [
         "01:49:10",
         "3 network",
         "rundll32.exe (PID 7410)",
-        "10.20.3.91:49851 to 198.51.100.77:8443"
+        "10.17.90.91:49851 to 198.51.100.77:8443"
        ]
       ]
      }
@@ -1730,9 +1840,9 @@
       "next"
      ],
      [
-      "FIN-WS-0391",
-      "WS-0391",
-      "FINWS0391"
+      "PRG-FIN-0391",
+      "FIN-0391",
+      "PRGFIN0391"
      ],
      [
       "m.reyes",
@@ -1749,7 +1859,7 @@
       "cut off"
      ]
     ],
-    "model": "WHAT: A downloaded shortcut ran mshta, which started hidden PowerShell, loaded sync.dll with rundll32 and set up beaconing and a scheduled task on FIN-WS-0391 (user m.reyes). WHEN: 2026-08-04 01:46-01:49 UTC (04:46-04:49 +03), still beaconing at 01:49. IMPACT: One workstation compromised, persistence installed as task SyncHelper. No lateral movement or credential access seen in the events reviewed. EVIDENCE: Sysmon 1 chain explorer to mshta to powershell to rundll32; DNS and 443 to docs-share[.]example and 8443 to 198.51.100.77; file create sync.dll; schtasks at 01:48:20. NEXT: Isolate FIN-WS-0391 and preserve memory before any reboot, check who else downloaded Remittance-Aug.lnk, reset m.reyes's credentials.",
+    "model": "WHAT: A downloaded shortcut ran mshta, which started hidden PowerShell, loaded sync.dll with rundll32 and set up beaconing and a scheduled task on PRG-FIN-0391 (user m.reyes). WHEN: 2026-08-04 01:46-01:49 UTC (03:46-03:49 +02), still beaconing at 01:49. IMPACT: One workstation compromised, persistence installed as task SyncHelper. No lateral movement or credential access seen in the events reviewed. EVIDENCE: Sysmon 1 chain explorer to mshta to powershell to rundll32; DNS and 443 to docs-share[.]example and 8443 to 198.51.100.77; file create sync.dll; schtasks at 01:48:20. NEXT: Isolate PRG-FIN-0391 and preserve memory before any reboot, check who else downloaded Remittance-Aug.lnk, reset m.reyes's credentials.",
     "how": {
      "work": "At work, an L1 analyst does this before escalating any confirmed incident: writes the five-line summary at the top of the ticket, because it is the only part most readers will read.",
      "job": "Write the five-line summary of the compromised host, so that a stranger could continue from it at 03:00.",
@@ -1850,19 +1960,19 @@
        "severity": "Medium",
        "time": "2026-08-04T02:03:15Z",
        "source": "EDR",
-       "host": "FIN-WS-0603",
+       "host": "PRG-FIN-0603",
        "user": "a.siddiqui",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "cmd.exe (PID 3872)",
         "parent": "EXCEL.EXE (PID 3516)",
-        "command_line": "cmd.exe /c start /min \\\\fin-fs-01\\shared\\tools\\refresh.bat"
+        "command_line": "cmd.exe /c start /min \\\\prg-fs-05\\shared\\tools\\refresh.bat"
        }
       }
      },
      {
       "type": "table",
-      "title": "FIN-WS-0603 Sysmon events received, 01:40-02:40Z",
+      "title": "PRG-FIN-0603 Sysmon events received, 01:40-02:40Z",
       "h": [
        "Time",
        "Event",
@@ -1879,8 +1989,8 @@
        [
         "01:52:40",
         "3 network",
-        "EXCEL.EXE (PID 3516)",
-        "10.20.5.33 to fin-fs-01:445"
+        "System (PID 4)",
+        "10.17.90.133 to prg-fs-05:445"
        ],
        [
         "01:52:41 to 02:31:06",
@@ -1897,29 +2007,29 @@
        [
         "02:31:40",
         "3 network",
-        "EXCEL.EXE (PID 3516)",
-        "10.20.5.33 to fin-fs-01:445"
+        "System (PID 4)",
+        "10.17.90.133 to prg-fs-05:445"
        ]
       ]
      },
      {
       "type": "log",
-      "title": "proxy.log, source 10.20.5.33, 01:40-02:40Z",
+      "title": "proxy.log, source 10.17.90.133, 01:40-02:40Z",
       "lines": [
-       "2026-08-04T01:41:20Z 10.20.5.33 GET intranet.client-a.example:443 200",
-       "2026-08-04T01:50:44Z 10.20.5.33 GET intranet.client-a.example:443 200",
-       "2026-08-04T02:34:10Z 10.20.5.33 GET intranet.client-a.example:443 200"
+       "2026-08-04T01:41:20Z 10.17.90.133 GET intranet.corp.enterprise.example:443 200",
+       "2026-08-04T01:50:44Z 10.17.90.133 GET intranet.corp.enterprise.example:443 200",
+       "2026-08-04T02:34:10Z 10.17.90.133 GET intranet.corp.enterprise.example:443 200"
       ]
      }
     ],
     "opt": [
      "Sysmon logged no cmd.exe on this host in the hour and the proxy shows nothing unusual, so two sources agree it did not happen",
      "Sysmon has a 38-minute gap that covers the alert time, so it neither confirms nor clears it and you must find out why",
-     "Sysmon shows EXCEL.EXE (PID 3516) running and reaching fin-fs-01 before and after, so a second source confirms the cmd.exe start",
+     "Sysmon shows EXCEL.EXE (PID 3516) running and the host reaching prg-fs-05 before and after, so a second source confirms the cmd.exe start",
      "Sysmon was recording this host throughout and has no cmd.exe event, which contradicts the EDR, so the EDR is the faulty source"
     ],
     "ans": 1,
-    "why": "There are no Sysmon events between 01:52:41 and 02:31:06, and the alert is at 02:03:15, so the second source is silent exactly when it was needed. A silent source is not exoneration. The proxy being quiet proves little, because a command on a file share does not touch the proxy. Sysmon was not recording throughout, so its lack of a cmd.exe row contradicts nothing. Seeing the same Excel PID before and after fits the alert, but it does not show cmd.exe starting, so it is not confirmation either.",
+    "why": "There are no Sysmon events between 01:52:41 and 02:31:06, and the alert is at 02:03:15, so the second source is silent exactly when it was needed. A silent source is not exoneration. The proxy being quiet proves little, because a command on a file share does not touch the proxy. Sysmon was not recording throughout, so its lack of a cmd.exe row contradicts nothing. Seeing Excel running, and the host on the file server before and after, fits the alert, but it does not show cmd.exe starting, so it is not confirmation either.",
     "how": {
      "work": "At work, an L1 analyst does this whenever only one tool has reported something: asks a second log source the same question, and works out what its answer, or its lack of one, really means.",
      "job": "Choose the statement that says what the second source tells you about the first source's claim.",
@@ -1987,6 +2097,68 @@
       "yes": "The log is in UTC+1, so 17:20:31 is 16:20:31 UTC: the same account and share, within a second of the EDR's time. It still says nothing about whether the access was approved.",
       "no": "Convert the log's times to UTC before you compare them. Then compare the account, the share and the time. What matches, and what does the log leave unsaid?"
      }
+    },
+    "reveal_chart": {
+     "kind": "timeline",
+     "unit": "UTC",
+     "from": "01:40",
+     "to": "02:40",
+     "rows": [
+      {
+       "label": "No Sysmon events",
+       "note": "38 minutes",
+       "from": "01:52:41",
+       "to": "02:31:06"
+      }
+     ],
+     "marks": {
+      "label": "What each source recorded",
+      "solidMeans": "Sysmon or the proxy",
+      "hollowMeans": "The EDR alone",
+      "items": [
+       {
+        "at": "01:41:20",
+        "label": "Proxy",
+        "note": "intranet request"
+       },
+       {
+        "at": "01:44:02",
+        "label": "Sysmon",
+        "note": "EXCEL.EXE starts"
+       },
+       {
+        "at": "01:50:44",
+        "label": "Proxy",
+        "note": "intranet request"
+       },
+       {
+        "at": "01:52:40",
+        "label": "Sysmon",
+        "note": "System to prg-fs-05"
+       },
+       {
+        "at": "02:03:15",
+        "label": "EDR alert",
+        "note": "EXCEL.EXE starts cmd.exe",
+        "hollow": true
+       },
+       {
+        "at": "02:31:07",
+        "label": "Sysmon",
+        "note": "service started"
+       },
+       {
+        "at": "02:31:40",
+        "label": "Sysmon",
+        "note": "System to prg-fs-05"
+       },
+       {
+        "at": "02:34:10",
+        "label": "Proxy",
+        "note": "intranet request"
+       }
+      ]
+     }
     }
    },
    {
@@ -2026,19 +2198,19 @@
        "severity": "Medium",
        "time": "2026-08-04T02:03:15Z",
        "source": "EDR",
-       "host": "FIN-WS-0603",
+       "host": "PRG-FIN-0603",
        "user": "a.siddiqui",
-       "tenant": "client-a",
+       "tenant": "enterprise-shared-services-group",
        "fields": {
         "process": "cmd.exe (PID 3872)",
         "parent": "EXCEL.EXE (PID 3516)",
-        "command_line": "cmd.exe /c start /min \\\\fin-fs-01\\shared\\tools\\refresh.bat"
+        "command_line": "cmd.exe /c start /min \\\\prg-fs-05\\shared\\tools\\refresh.bat"
        }
       }
      },
      {
       "type": "table",
-      "title": "FIN-WS-0603 Sysmon events received, 01:40-02:40Z",
+      "title": "PRG-FIN-0603 Sysmon events received, 01:40-02:40Z",
       "h": [
        "Time",
        "Event",
@@ -2055,8 +2227,8 @@
        [
         "01:52:40",
         "3 network",
-        "EXCEL.EXE (PID 3516)",
-        "10.20.5.33 to fin-fs-01:445"
+        "System (PID 4)",
+        "10.17.90.133 to prg-fs-05:445"
        ],
        [
         "01:52:41 to 02:31:06",
@@ -2073,23 +2245,23 @@
        [
         "02:31:40",
         "3 network",
-        "EXCEL.EXE (PID 3516)",
-        "10.20.5.33 to fin-fs-01:445"
+        "System (PID 4)",
+        "10.17.90.133 to prg-fs-05:445"
        ]
       ]
      },
      {
       "type": "log",
-      "title": "proxy.log, source 10.20.5.33, 01:40-02:40Z",
+      "title": "proxy.log, source 10.17.90.133, 01:40-02:40Z",
       "lines": [
-       "2026-08-04T01:41:20Z 10.20.5.33 GET intranet.client-a.example:443 200",
-       "2026-08-04T01:50:44Z 10.20.5.33 GET intranet.client-a.example:443 200",
-       "2026-08-04T02:34:10Z 10.20.5.33 GET intranet.client-a.example:443 200"
+       "2026-08-04T01:41:20Z 10.17.90.133 GET intranet.corp.enterprise.example:443 200",
+       "2026-08-04T01:50:44Z 10.17.90.133 GET intranet.corp.enterprise.example:443 200",
+       "2026-08-04T02:34:10Z 10.17.90.133 GET intranet.corp.enterprise.example:443 200"
       ]
      },
      {
       "type": "table",
-      "title": "Excel starting cmd.exe, Client A, last 30 days",
+      "title": "Excel starting cmd.exe, ESSG, last 30 days",
       "h": [
        "Date (UTC)",
        "Host",
@@ -2099,28 +2271,28 @@
       "r": [
        [
         "2026-07-14",
-        "FIN-WS-0603",
+        "PRG-FIN-0603",
         "11:20",
-        "cmd.exe /c start /min \\\\fin-fs-01\\shared\\tools\\refresh.bat"
+        "cmd.exe /c start /min \\\\prg-fs-05\\shared\\tools\\refresh.bat"
        ],
        [
         "2026-07-21",
-        "FIN-WS-0188",
+        "PRG-FIN-0188",
         "14:05",
-        "cmd.exe /c start /min \\\\fin-fs-01\\shared\\tools\\refresh.bat"
+        "cmd.exe /c start /min \\\\prg-fs-05\\shared\\tools\\refresh.bat"
        ],
        [
         "2026-07-28",
-        "FIN-WS-0603",
+        "PRG-FIN-0603",
         "10:42",
-        "cmd.exe /c start /min \\\\fin-fs-01\\shared\\tools\\refresh.bat"
+        "cmd.exe /c start /min \\\\prg-fs-05\\shared\\tools\\refresh.bat"
        ]
       ]
      },
      {
       "type": "text",
-      "title": "Client A analyst notes",
-      "md": "**Client A (finance business unit) analyst notes, Tuesday 2026-08-04. Local time is UTC+03.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by Client A.\n- **fin-fs-01.** Object-access auditing is not switched on for the share `\\\\fin-fs-01\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
+      "title": "ESSG analyst notes",
+      "md": "**Enterprise Shared Services Group (finance team, Prague) analyst notes, Tuesday 2026-08-04. Local time in Prague is UTC+02.**\n\n- **ReportAddin.** Contoso ReportAddin is the approved month-end reporting add-in for desktop Excel. Finance workbooks call encoded PowerShell through it. The detection rule excludes it with `filter_known_addins`, which matches the install path `\\Program Files\\Contoso\\ReportAddin\\`.\n- **CHG-6130** (approved, owner H. Varga): ReportAddin 3.2 was rolled out to finance hosts on 2026-08-01. The new installer puts the add-in in `\\Program Files (x86)\\Contoso\\ReportAddin\\`. Its files are signed by Contoso Ltd.\n- **Encoded PowerShell from any other location** is not approved by ESSG.\n- **prg-fs-05.** Object-access auditing is not switched on for the share `\\\\prg-fs-05\\shared\\tools`.\n- **refresh.bat.** A finance team script on that share that refreshes workbook data. Client IT knows it is used in working hours. It has no change record and nobody has reviewed what is in it.\n- **Sysmon.** The agent on some finance workstations has been unreliable since the 2026-08-02 update.\n- **Budgets.** Follow the loop: 60 s, 2 min, 2 min, 3 min, 60 s, 3 min, 60 s."
      }
     ],
     "tech_opt": [
@@ -2138,7 +2310,7 @@
       "T1059.003"
      ]
     },
-    "why": "Only the EDR saw Excel start cmd.exe, and Sysmon is silent for 38 minutes around it. The same command ran on this host and one other in July, but those were in working hours, and this one was at 05:03 local. Nobody can say whether refresh.bat was changed, because the share has no auditing. The evidence runs out, so this is indeterminate and goes up with a question: what did refresh.bat contain at 02:03Z? It would change if file history, EDR telemetry or the user confirmed what the script did. It is not a benign true positive: the script has no change record, and nobody can show tonight's run was the usual script. It is not a true positive either: nothing shows harm. Closing it on the July runs would be guessing.",
+    "why": "Only the EDR saw Excel start cmd.exe, and Sysmon is silent for 38 minutes around it. The same command ran on this host and one other in July, but those were in working hours, and this one was at 04:03 local. Nobody can say whether refresh.bat was changed, because the share has no auditing. The evidence runs out, so this is indeterminate and goes up with a question: what did refresh.bat contain at 02:03Z? It would change if file history, EDR telemetry or the user confirmed what the script did. It is not a benign true positive: the script has no change record, and nobody can show tonight's run was the usual script. It is not a true positive either: nothing shows harm. Closing it on the July runs would be guessing.",
     "how": {
      "work": "At work, an L1 analyst does this when the time budget is spent and the sources fall short: records the verdict the evidence can carry and says what is still unknown.",
      "job": "Record a verdict, an escalation decision and the technique, in words the sources can support.",
@@ -2164,7 +2336,7 @@
       },
       {
        "k": "example",
-       "x": "Invented: another client's alert, psexec.exe run from a jump host.\nYou write the four verdicts and, beside each, the one thing that must be true for it.\nFor 'real attack' that is a row showing a step an attacker would take. Then you look for that row in the data."
+       "x": "Invented: an alert about psexec.exe run from a jump host.\nYou write the four verdicts and, beside each, the one thing that must be true for it.\nFor 'real attack' that is a row showing a step an attacker would take. Then you look for that row in the data."
       },
       {
        "k": "you",
@@ -2327,19 +2499,37 @@
       "yes": "Review took 260 seconds against 240, and Archive took 65 against 45. Sign-off took exactly its 150 seconds, so it did not run over. Intake finished inside its budget.",
       "no": "Change each time to seconds and compare it with that stage's budget. Over means more than the budget, not equal to it."
      }
+    },
+    "reveal_chart": {
+     "kind": "bars",
+     "unit": "seconds over the budget",
+     "bars": [
+      {
+       "label": "2 Corroborate",
+       "value": 10
+      },
+      {
+       "label": "3 Contextualise",
+       "value": 280
+      },
+      {
+       "label": "6 Record",
+       "value": 20
+      }
+     ]
     }
    }
   ]
  },
  "task": {
-  "title": "Run the seven-step loop on three Client A alerts",
-  "obj": "Three Client A alerts each have a verdict reached through the loop, with one tuning recommendation, one five-line record and a check of the time budgets.",
+  "title": "Run the seven-step loop on three ESSG alerts",
+  "obj": "Three ESSG alerts each have a verdict reached through the loop, with one tuning recommendation, one five-line record and a check of the time budgets.",
   "owner": "Shift Lead",
   "hrs": 1.75,
   "skill": "Running a fixed triage loop on every alert: scope, corroborate, contextualise, reconstruct, decide, record, hand off.",
   "card": {
-   "do": "You work three alerts from Client A's finance business unit one at a time. For each you take the loop steps the data calls for and give a structured verdict. You also write a tuning recommendation and a five-line record, and check one run against the budgets.",
-   "read": "The loop table and the sections for Steps 1 to 7. In the lab: the Client A analyst notes, the three alerts, their event tables and the 30-day baselines.",
+   "do": "You work three alerts from ESSG's finance team in Prague one at a time. For each you take the loop steps the data calls for and give a structured verdict. You also write a tuning recommendation and a five-line record, and check one run against the budgets.",
+   "read": "The loop table and the sections for Steps 1 to 7. In the lab: the ESSG analyst notes, the three alerts, their event tables and the 30-day baselines.",
    "deliver": "Three investigation records: a verdict for each alert, one tuning recommendation and one five-line summary."
   },
   "subs": [
@@ -2428,6 +2618,8 @@
   "23 Dec 2026, step guides batch 4, final pass on V1-C02: specialist errors fixed (Sysmon event 5 had no exit code, now Security 4689 with an exit status; the three beacons now use three source ports; 'Dwell' is now 'Duration'; the Sigma note now says a contains list matches any one flag). Open verifier findings fixed: where cards on steps 3, 6, 9 and 10 name the section and no longer point at the paragraph, list item or row that holds the answer; the step 5 card about the three notes no longer claims they are the facts to quote; practices rebuilt for steps 3, 4, 5, 7, 8 and 9 so none copies the step's options, verdict or cause, and no two steps share a case. Step 5 and 8 check cards no longer list the facts the check looks for. Reading finds in the source lists made neutral on steps 3 to 10. No question, option, key, points, step id or order changed. Written by the platform; not reviewed by a practising SOC analyst.",
   "23 Dec 2026, repair round on V1-C02 after a fresh read. Step 10: the instruction now says 'Your timer shows 0:00 left' instead of 'You have used your budget', and the hint no longer names the local-hour and no-auditing reasons; it asks the learner to say, for each source, what it shows and what it cannot show. Step 4: the Security 4689 row now reads only 'exit status 0x0', and a separate row records an empty Sysmon search for network connections by that process, so the network fact is evidence and not a conclusion in a process-end row. Practices: step 5's right option now pins the file by checksum and folder (not path alone) and the wrong options match its length; step 8's wrong options carry names and times that are wrong or swapped against the log line now given in the question; step 3's wrong options are plain restatements with a wrong number, a wrong count or a wrong date range. No question, key, option, points or step order of any step changed.",
   "23 Dec 2026, typed search (docs/TASKS.md section 8), written by the platform and not reviewed by a practising SOC analyst. Step 6 changed from two fill boxes (the time and the image of the persistence event) to a search the learner types and runs: same step number, same 7 points, same event as the answer (schtasks.exe at 01:48:20). It is now all or nothing, where the two boxes earned half each. New evidence for step 6 only: the host's Sysmon events for 01:30-01:50Z, 36 rows, which are the eleven events of the chain unchanged plus 25 invented background rows (Windows Update to an internal WSUS server, Defender cache files, OneDrive, the user's browser, the search indexer, and an inventory agent that runs schtasks /query and reg query on the Run key). Three of them are there to be told apart from the answer: schtasks /query, the reg query, and the console window of the schtasks process. Steps 7 and 8 keep the eleven-row table. Guide and practice item rewritten for a typed search, on a Notepad example and a Run-key practice.",
-  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence."
+  "Chapter diagram, and the wrong-statement lists on the write steps, written for the platform; charts restate times already in the step's evidence.",
+  "24 Dec 2026, the owner's rule (a learner sees only their own two clients): T6.1 is set at Enterprise Shared Services Group, whose card is a finance shared-service centre, and follows the learner's own enterprise client (orgs/V1-C02.json). It was the generic 'Client A (finance business unit)'. The site is the Prague office, because Prague, Berlin and Budapest keep the same clock (UTC+02 in August; the card's +01:00 is for January), so one set of times is true at all three clients: ALR-3203 is at 04:03 local and the July runs are inside office hours. ALR-3201 moved one hour later in UTC (08:02Z) so that its local time, the key's answer in step 2, is still 10:02. Hosts take the site code (PRG-FIN-0391, prg-fs-05; were FIN-WS-0391, fin-fs-01), workstations and servers sit in the site's workstation and server ranges, and names use the client's own domain. The encoded command in steps 4 and 5 was made again so that it still decodes to the text shown. In step 6 the Windows Update server is now the site's domain controller, and the OneDrive and Defender background rows are now Excel on the file server and the Windows search index, because one of the three clients has neither product. In the reading the document came by webmail, not Outlook, for the same reason. No question, option, point, verdict or step changed.",
+  "24 Dec 2026, check of the change above: a connection to a file share on port 445 is now logged under System (PID 4) in steps 6, 9 and 10, as Sysmon records it, because the Windows kernel opens it and not the program that asked; the name lookup before it is under svchost.exe. It was EXCEL.EXE, which did not fit step 4, where PowerShell writes to the same server and has no connection of its own. One wrong option and the explanation of step 9 are reworded to match. No answer, point, verdict or step changed."
  ]
 }

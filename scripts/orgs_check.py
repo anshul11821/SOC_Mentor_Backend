@@ -11,6 +11,10 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app import orgs  # noqa: E402  (only for which clients a term file has to serve; the swap below is this script's own)
+
 SEED = Path(__file__).resolve().parent.parent / "_seed"
 ORGS = SEED / "soc" / "orgs"
 WORD = "A-Za-z0-9"
@@ -71,8 +75,8 @@ def main():
         ch.pop("written", None)  # the build log is not learner-facing
         canon = {"chapter": ch, "key": keys[cid]}
         nat, terms = m["native"], m["terms"]
-        others = [c for c in slots[m["role"]] if c != nat]
-        if nat not in cl or nat in others:
+        own, others = nat.split("|"), orgs.variants(m, slots)  # role "AB": two clients in one label, joined by "|"
+        if len(own) != len(m["role"]) or any(x not in slots[s] for x, s in zip(own, m["role"])):
             bad.append(f"{cid}: native {nat} is not a client of slot {m['role']}")
         rx_all = re.compile(rf"(?<![{WORD}])(?:{'|'.join(re.escape(k) for k in sorted(terms, key=len, reverse=True))})(?![{WORD}])", re.I)
         n_terms = dict.fromkeys(terms, 0)  # whole-term matches, longest first, so a host is not also counted as its company name
@@ -87,10 +91,11 @@ def main():
         if len({t.lower() for t in terms}) != len(terms):
             bad.append(f"(c) {cid}: two source terms differ only in case")
         for o in others:
-            if any(o not in v for v in terms.values()):
+            want = o.split("|")
+            if any(not any(set(slots[s]) - set(own) <= set(v) for s in m["role"]) for v in terms.values()):
                 bad.append(f"{cid}: a term has no form for {o}")
                 continue
-            pairs = {t: v[o] for t, v in terms.items()}
+            pairs = {t: next(v[x] for x in want if x in v) for t, v in terms.items() if set(want) & set(v)}
             fwd, back = swapper(pairs), swapper({v: k for k, v in pairs.items()})
             # (c) one target from two sources
             seen = {}
@@ -108,7 +113,7 @@ def main():
                             bad.append(f"(b) {cid}->{o}: {t!r} inside a longer word at {p}: ...{s[max(0, x.start()-15):x.end()+15]!r}")
             out = walk(canon, fwd)
             # (a) canonical term left behind: the map's own terms, plus the native client's patterns
-            pats = [rx_whole.pattern] + cl[nat]["native_patterns"] + m.get("also_native", [])  # also_native: a chapter's own extra pattern, e.g. a bare word too short to be a term
+            pats = [rx_whole.pattern] + [p for x in own if x not in want for p in cl[x]["native_patterns"]] + m.get("also_native", [])  # also_native: a chapter's own extra pattern, e.g. a bare word too short to be a term
             for p, s in strs(out):
                 for pat in pats:
                     for x in re.finditer(pat, s, re.I):
@@ -121,10 +126,11 @@ def main():
             for p, s in strs(canon):
                 for x in tgt.finditer(s):
                     bad.append(f"(e) {cid}->{o}: target form {x.group(0)!r} already in the canonical text at {p}")
-            # host shape of the target: every renamed host is <site>-<role>-<number>, site code of the target
-            for src, v in terms.items():
-                if re.fullmatch(r"[A-Z]+-[A-Z]+-\d+", src) and not re.fullmatch(cl[o]["host_prefix"] + r"-[A-Z]+-\d+", v[o]):
-                    bad.append(f"{cid}->{o}: host {src} -> {v[o]} does not fit {cl[o]['host_prefix']}-<role>-<number>")
+            # host shape of the target: every renamed host is <site>-<role>-<number>, a site code from the target's card
+            sites = "|".join(s for x in want for s in cl[x]["site_codes"])
+            for src, v in pairs.items():
+                if re.fullmatch(r"[A-Z]+-[A-Z]+-\d+", src) and not re.fullmatch(rf"(?:{sites})-[A-Z]+-\d+", v):
+                    bad.append(f"{cid}->{o}: host {src} -> {v} does not fit <{sites}>-<role>-<number>")
     # (f) forms of one client inside forms of another
     forms = {c: {x for k in ("name", "name_short", "short", "label", "domain", "corp_domain", "host_prefix", "netbios") for x in [cl[c][k]]} for c in cl}
     for a in cl:

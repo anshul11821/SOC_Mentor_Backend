@@ -3,6 +3,8 @@
     python scripts/build_checks.py    validate all 14 checks and both exams; write _seed/soc_checks.json (no answer in
                                       it) and _seed/soc_check_keys.json (read only by app/checks.py)
 
+A new question goes at the END of its file: a marked attempt had the first `total` of them (app/checks.py review).
+
 scripts/build_soc.py runs this as its last step, after the chapters, because a question cites a chapter's section.
 Source: _seed/soc/checks/KC-01.json … KC-14.json and _seed/soc/exams/SOC100.json, SOC101.json. Rules and shapes:
 docs/desk-parity/KC_EXAM.md. Run alone, it is also the check that every question has exactly the number of right
@@ -23,7 +25,7 @@ from app import soc  # noqa: E402  (stdlib only)
 SEED = Path(__file__).resolve().parent.parent / "_seed"
 # Lead defaults, 22 Dec 2026; the owner can change any of them here (an exam's minutes are in its own file).
 RULES = {"check": {"pass_mark": 80, "attempts": None, "minutes": None}, "exam": {"pass_mark": 70, "attempts": 3}}
-SIZE = {"check": (6, 8), "exam": (20, 60)}
+SIZE = {"check": (6, 9), "exam": (20, 60)}  # 9: week 9 had 8 questions when its third chapter came, and none may go
 SHOW = {"log": ("lines",), "text": ("md",), "table": ("h", "r")}
 WEEKS, EXAMS = 14, {"SOC100": "soc100", "SOC101": "soc101"}
 CATCH_ALL = re.compile(r"\b(all|none|both) of the (above|below)\b|\ball of these\b", re.I)
